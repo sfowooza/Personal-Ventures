@@ -5,6 +5,10 @@ import '../../../../core/constants/colors.dart' as core_colors;
 import '../../../savings/presentation/screens/savings_screen.dart';
 import '../../../investments/presentation/screens/investments_screen.dart';
 import '../screens/transactions_screen.dart';
+import '../../../creditors/presentation/screens/creditors_screen.dart';
+import '../../../debtors/presentation/screens/debtors_screen.dart';
+import '../../../planning/presentation/screens/planning_notes_screen.dart';
+import '../../../budgets/presentation/screens/budgets_screen.dart';
 import 'add_income_sheet.dart';
 import 'add_expense_sheet.dart';
 
@@ -50,21 +54,43 @@ class QuickActions extends ConsumerWidget {
             const SizedBox(width: 12),
             Expanded(
               child: _QuickActionButton(
-                icon: Icons.receipt_long_outlined,
-                label: 'View All',
-                color: theme.colorScheme.primary,
-                onTap: () => _navigateToTransactions(context),
+                icon: Icons.pie_chart,
+                label: 'Budgets',
+                color: const Color(0xFF6C68FF),
+                onTap: () => _navigateToBudgets(context),
               ),
             ).animate().fadeIn(delay: 200.ms).slideX(begin: 0.1, end: 0),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickActionButton(
+                icon: Icons.account_balance_wallet,
+                label: 'Debts Owed',
+                color: const Color(0xFFFF9800),
+                onTap: () => _navigateToCreditors(context),
+              ),
+            ).animate().fadeIn(delay: 300.ms).slideX(begin: -0.2, end: 0),
             const SizedBox(width: 12),
             Expanded(
               child: _QuickActionButton(
-                icon: Icons.add_circle_outline,
-                label: 'Add',
-                color: core_colors.AppColors.incomeColor,
-                onTap: () => _showQuickAddMenu(context),
+                icon: Icons.sentiment_satisfied,
+                label: 'Money Owed',
+                color: const Color(0xFF9C27B0),
+                onTap: () => _navigateToDebtors(context),
               ),
-            ).animate().fadeIn(delay: 300.ms).slideX(begin: 0.2, end: 0),
+            ).animate().fadeIn(delay: 400.ms).slideX(begin: -0.1, end: 0),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionButton(
+                icon: Icons.note_outlined,
+                label: 'Notes',
+                color: const Color(0xFF00BCD4),
+                onTap: () => _navigateToNotes(context),
+              ),
+            ).animate().fadeIn(delay: 500.ms).slideX(begin: 0.1, end: 0),
           ],
         ),
       ],
@@ -91,6 +117,38 @@ class QuickActions extends ConsumerWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => const TransactionsScreen(),
+      ),
+    );
+  }
+
+  void _navigateToBudgets(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const BudgetsScreen(),
+      ),
+    );
+  }
+
+  void _navigateToCreditors(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const CreditorsScreen(),
+      ),
+    );
+  }
+
+  void _navigateToDebtors(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const DebtorsScreen(),
+      ),
+    );
+  }
+
+  void _navigateToNotes(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const PlanningNotesScreen(),
       ),
     );
   }

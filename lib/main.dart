@@ -1,16 +1,19 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'core/theme/app_theme.dart';
 import 'core/theme/dark_theme.dart';
+import 'core/theme/theme_provider.dart';
 import 'services/database/drift_service.dart';
 import 'services/database/seed_data.dart';
+import 'services/security/secure_storage_service.dart';
 import 'features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'features/auth/presentation/screens/lock_screen.dart';
 import 'features/auth/presentation/screens/onboarding_screen.dart';
 import 'features/auth/presentation/screens/pin_setup_screen.dart';
 import 'features/auth/presentation/screens/pin_verify_screen.dart';
-import 'features/auth/presentation/screens/biometric_enrollment_screen.dart';
 import 'features/auth/presentation/providers/auth_notifier.dart';
 import 'features/auth/presentation/providers/auth_state.dart';
 
@@ -43,8 +46,6 @@ class VenturesApp extends ConsumerStatefulWidget {
 }
 
 class _VenturesAppState extends ConsumerState<VenturesApp> {
-  ThemeMode _themeMode = ThemeMode.system;
-
   @override
   void initState() {
     super.initState();
@@ -52,19 +53,34 @@ class _VenturesAppState extends ConsumerState<VenturesApp> {
   }
 
   Future<void> _loadThemePreference() async {
-    // Theme preference loading will be implemented with settings
-    // For now, use system default
-    setState(() {});
+    try {
+      final pref = await SecureStorageService.getSelectedTheme();
+      ThemeMode mode;
+      if (pref == 'dark') {
+        mode = ThemeMode.dark;
+      } else if (pref == 'light') {
+        mode = ThemeMode.light;
+      } else {
+        mode = ThemeMode.system;
+      }
+      // Update provider so UI can reactively switch themes
+      ref.read(themeModeProvider.notifier).state = mode;
+    } catch (_) {
+      // ignore, fall back to system
+      ref.read(themeModeProvider.notifier).state = ThemeMode.system;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final mode = ref.watch(themeModeProvider);
+
     return MaterialApp(
       title: 'Ventures',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppDarkTheme.darkTheme,
-      themeMode: _themeMode,
+      themeMode: mode,
       home: const AuthWrapper(),
     );
   }
@@ -84,7 +100,8 @@ class AuthWrapper extends ConsumerWidget {
       authenticated: (user) => const DashboardScreen(),
       unauthenticated: () => const _LockScreenFlow(),
       needsSetup: () => const _SetupFlow(),
-      lockedOut: (remainingTime) => _LockoutScreen(remainingTime: remainingTime),
+      lockedOut: (remainingTime) =>
+          _LockoutScreen(remainingTime: remainingTime),
       error: (message) => _ErrorScreen(message: message),
     );
   }
@@ -133,9 +150,9 @@ class _LoadingScreen extends StatelessWidget {
               Text(
                 'Ventures',
                 style: theme.textTheme.headlineMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 48),
               const CircularProgressIndicator(
@@ -179,15 +196,14 @@ class _ErrorScreen extends StatelessWidget {
               Text(
                 message,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: () {
-                  // Trigger a retry by refreshing auth state
-                  // In a real app, you'd have a retry mechanism
+                  // Retry handler can be wired to auth notifier in real app
                 },
                 child: const Text('Retry'),
               ),
@@ -199,57 +215,16 @@ class _ErrorScreen extends StatelessWidget {
   }
 }
 
-class _SetupFlow extends ConsumerStatefulWidget {
-  const _SetupFlow();
-
-  @override
-  ConsumerState<_SetupFlow> createState() => _SetupFlowState();
-}
-
-class _SetupFlowState extends ConsumerState<_SetupFlow> {
-  int _setupStep = 0;
-
+class _LoadingLockout extends StatelessWidget {
+  const _LoadingLockout();
   @override
   Widget build(BuildContext context) {
-    switch (_setupStep) {
-      case 0:
-        return OnboardingScreen(
-          onOnboardingComplete: () {
-            setState(() {
-              _setupStep = 1;
-            });
-          },
-        );
-      case 1:
-        return PinSetupScreen(
-          onSetupComplete: () {
-            setState(() {
-              _setupStep = 2;
-            });
-          },
-        );
-      case 2:
-        return BiometricEnrollmentScreen(
-          onEnrollComplete: () {
-            _completeSetup();
-          },
-          onSkip: () {
-            _completeSetup();
-          },
-        );
-      default:
-        return const SizedBox.shrink();
-    }
-  }
-
-  void _completeSetup() {
-    ref.read(authNotifierProvider.notifier).completeSetup();
+    return const SizedBox.shrink();
   }
 }
 
 class _LockScreenFlow extends StatelessWidget {
   const _LockScreenFlow();
-
   @override
   Widget build(BuildContext context) {
     return PinVerifyScreen(
@@ -336,15 +311,15 @@ class _LockoutScreenState extends State<_LockoutScreen> {
               Text(
                 'Too many attempts',
                 style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 16),
               Text(
                 'You have entered the wrong PIN too many times. Please wait before trying again.',
                 style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
@@ -357,9 +332,9 @@ class _LockoutScreenState extends State<_LockoutScreen> {
                 child: Text(
                   _formatDuration(_remaining),
                   style: theme.textTheme.displaySmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.error,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.error,
+                  ),
                 ),
               ),
             ],
@@ -373,5 +348,20 @@ class _LockoutScreenState extends State<_LockoutScreen> {
     final minutes = duration.inMinutes;
     final seconds = duration.inSeconds % 60;
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+}
+
+class _SetupFlow extends StatefulWidget {
+  const _SetupFlow();
+  @override
+  State<_SetupFlow> createState() => _SetupFlowState();
+}
+
+class _SetupFlowState extends State<_SetupFlow> {
+  int _setupStep = 0;
+  @override
+  Widget build(BuildContext context) {
+    // Navigate to onboarding screen for first-time setup
+    return const OnboardingScreen();
   }
 }

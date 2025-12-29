@@ -125,16 +125,16 @@ class SavingsAccounts extends Table {
   DateTimeColumn get updatedAt => dateTime()();
 }
 
-/// Creditor Table (people who owe you money)
+/// Creditor Table (people you owe money - debts)
 @DataClassName('CreditorData')
 class Creditors extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   TextColumn get name => text()();
-  TextColumn get contact => text().nullable()();
-  TextColumn get email => text().nullable()();
+  TextColumn get contactInfo => text().nullable()();
+  TextColumn get description => text().nullable()();
 
-  RealColumn get totalAmount => real()();
+  RealColumn get amountOwed => real()();
   RealColumn get amountPaid => real()();
 
   DateTimeColumn get borrowDate => dateTime()();
@@ -154,20 +154,21 @@ class Creditors extends Table {
   DateTimeColumn get updatedAt => dateTime()();
 }
 
-/// Debtor Table (people you owe money to)
+/// Debtor Table (people who owe you money)
 @DataClassName('DebtorData')
 class Debtors extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   TextColumn get name => text()();
-  TextColumn get contact => text().nullable()();
-  TextColumn get email => text().nullable()();
+  TextColumn get contactInfo => text().nullable()();
+  TextColumn get collateral => text().nullable()();
+  TextColumn get description => text().nullable()();
 
-  RealColumn get totalAmount => real()();
-  RealColumn get amountReceived => real()();
+  RealColumn get amountOwed => real()();
+  RealColumn get amountRepaid => real()();
 
   DateTimeColumn get lentDate => dateTime()();
-  DateTimeColumn get dueDate => dateTime().nullable()();
+  DateTimeColumn get repaymentDate => dateTime().nullable()();
 
   RealColumn get interestRate => real().nullable()();
   TextColumn get interestType => text().nullable()();
@@ -255,8 +256,10 @@ class Budgets extends Table {
   TextColumn get name => text()();
   TextColumn get category => text()(); // ExpenseCategory enum as string
 
-  RealColumn get allocatedAmount => real()();
-  RealColumn get spentAmount => real()();
+  RealColumn get amount => real()();
+  RealColumn get spent => real()();
+
+  RealColumn get alertThreshold => real().withDefault(const Constant(80))();
 
   DateTimeColumn get startDate => dateTime()();
   DateTimeColumn get endDate => dateTime()();

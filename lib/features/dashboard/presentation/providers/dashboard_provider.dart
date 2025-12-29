@@ -58,14 +58,14 @@ class DashboardNotifier extends _$DashboardNotifier {
       ..where((tbl) => tbl.status.equals(DebtStatus.active.name));
 
     final creditors = await creditorQuery.get();
-    final totalDebtOwed = creditors.fold<double>(0, (sum, item) => sum + (item.totalAmount - item.amountPaid));
+    final totalDebtOwed = creditors.fold<double>(0, (sum, item) => sum + (item.amountOwed - item.amountPaid));
 
     // Total owed to user (debtors)
     final debtorQuery = db.select(db.debtors)
       ..where((tbl) => tbl.status.equals(DebtStatus.active.name));
 
     final debtors = await debtorQuery.get();
-    final totalDebtOwedToYou = debtors.fold<double>(0, (sum, item) => sum + (item.totalAmount - item.amountReceived));
+    final totalDebtOwedToYou = debtors.fold<double>(0, (sum, item) => sum + (item.amountOwed - item.amountRepaid));
 
     // Recent transactions (last 10)
     final transactionData = await db.select(db.transactions)

@@ -1,4 +1,4 @@
-name: inome
+name: personal_ventures
 description: Personal Finance Tracker with AI Insights
 publish_to: 'none'
 version: 1.0.0+1
@@ -48,6 +48,9 @@ dependencies:
   # Data Handling
   csv: ^6.0.0
   pdf: ^3.11.1
+  excel: ^4.0.3
+  open_file: ^3.5.0
+  permission_handler: ^11.3.1
 
   # UI Enhancements
   shimmer: ^3.0.0
@@ -57,6 +60,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
   # Code Generation
   drift_dev: ^2.24.2
@@ -77,3 +81,8 @@ flutter:
     - assets/images/
     - assets/animations/
     - assets/models/
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/ventures.png
