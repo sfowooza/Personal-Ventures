@@ -38,7 +38,6 @@ class PieChartWidget extends StatelessWidget {
           sectionsSpace: 2,
           centerSpaceRadius: centerText != null ? 40 : 0,
           sections: data.entries.map((entry) {
-            final index = data.keys.toList().indexOf(entry.key);
             final value = entry.value;
             final total = data.values.reduce((a, b) => a + b);
             final percentage = (value / total * 100);

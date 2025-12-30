@@ -5,12 +5,14 @@ class AuthUser {
   final bool hasPin;
   final bool hasBiometric;
   final bool isSetupComplete;
+  final bool isOnboarded;
 
   const AuthUser({
     required this.id,
     required this.hasPin,
     required this.hasBiometric,
     required this.isSetupComplete,
+    this.isOnboarded = false,
   });
 
   bool get isAuthenticated => hasPin;
@@ -18,6 +20,8 @@ class AuthUser {
   bool get canUseBiometric => hasBiometric && hasPin;
 
   bool get needsSetup => !isSetupComplete;
+
+  bool get needsOnboarding => !isOnboarded;
 
   @override
   bool operator ==(Object other) {

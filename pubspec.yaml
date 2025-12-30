@@ -44,6 +44,10 @@ dependencies:
 
   # AI/ML
   http: ^1.2.2
+  # Note: Local LLM integration (llama_flutter_android) is disabled due to NDK compatibility issues
+  # The app can use cloud-based AI APIs (OpenAI, Gemini, etc.) instead
+  # dio: ^5.7.0
+  # llama_flutter_android: ^0.1.1
 
   # Data Handling
   csv: ^6.0.0
@@ -86,3 +90,7 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: assets/ventures.png
+  adaptive_icon_background: "#ffffff"
+  adaptive_icon_foreground: assets/ventures.png
+  remove_alpha_ios: true
+  remove_alpha_android: true

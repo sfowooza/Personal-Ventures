@@ -173,10 +173,10 @@ class InvestmentsRepository {
     return {
       'totalInvestments': allInvestments.length,
       'activeInvestments': activeInvestments.length,
-      'totalValue': totalValue,
-      'totalInvested': totalInvested,
-      'totalProfit': totalProfit,
-      'profitPercentage': profitPercentage,
+      'totalValue': totalValue.toDouble(),
+      'totalInvested': totalInvested.toDouble(),
+      'totalProfit': totalProfit.toDouble(),
+      'profitPercentage': profitPercentage.toDouble(),
       'byType': byType,
       'byRisk': byRisk,
     };

@@ -273,6 +273,38 @@ class Budgets extends Table {
   DateTimeColumn get updatedAt => dateTime()();
 }
 
+/// Financial Years Table
+/// Stores user-defined financial years with their status and metadata
+@DataClassName('FinancialYearData')
+class FinancialYears extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get name => text()(); // e.g., "FY 2024", "2023-2024"
+  TextColumn get description => text().nullable()(); // Optional description
+
+  DateTimeColumn get startDate => dateTime()(); // Year start date
+  DateTimeColumn get endDate => dateTime()(); // Year end date
+
+  TextColumn get status => text()(); // FinancialYearStatus: active, closed, archived
+
+  // Financial summary for the year
+  RealColumn get totalIncome => real().withDefault(const Constant(0))();
+  RealColumn get totalExpense => real().withDefault(const Constant(0))();
+  RealColumn get netProfit => real().withDefault(const Constant(0))();
+
+  // Metadata
+  DateTimeColumn get closedAt => dateTime().nullable()(); // When the year was closed
+  TextColumn get closedBy => text().nullable()(); // User identifier or note
+  TextColumn get notes => text().nullable()(); // Any notes about the financial year
+
+  // Encrypted data storage for closed years
+  TextColumn get encryptedData => text().nullable()(); // Encrypted JSON of all year data
+  TextColumn get dataChecksum => text().nullable()(); // For data integrity verification
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
 /// Main Database Class
 @DriftDatabase(tables: [
   Incomes,
@@ -285,6 +317,7 @@ class Budgets extends Table {
   AIInsights,
   Transactions,
   Budgets,
+  FinancialYears,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(QueryExecutor e) : super(e);
@@ -483,6 +516,30 @@ class DriftService {
         )
       ''');
     } catch (_) {}
+
+    // Create financial_years table
+    try {
+      rawDatabase.execute('''
+        CREATE TABLE IF NOT EXISTS financial_years (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          description TEXT,
+          start_date INTEGER NOT NULL,
+          end_date INTEGER NOT NULL,
+          status TEXT NOT NULL,
+          total_income REAL NOT NULL DEFAULT 0,
+          total_expense REAL NOT NULL DEFAULT 0,
+          net_profit REAL NOT NULL DEFAULT 0,
+          closed_at INTEGER,
+          closed_by TEXT,
+          notes TEXT,
+          encrypted_data TEXT,
+          data_checksum TEXT,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+    } catch (_) {}
   }
 
   static Future<void> close() async {
@@ -503,6 +560,7 @@ class DriftService {
       await _database!.delete(_database!.aIInsights).go();
       await _database!.delete(_database!.transactions).go();
       await _database!.delete(_database!.budgets).go();
+      await _database!.delete(_database!.financialYears).go();
     });
   }
 
@@ -520,6 +578,7 @@ class DriftService {
       'insight': await _database!.aIInsights.count().getSingle(),
       'transaction': await _database!.transactions.count().getSingle(),
       'budget': await _database!.budgets.count().getSingle(),
+      'financialYear': await _database!.financialYears.count().getSingle(),
     };
   }
 }

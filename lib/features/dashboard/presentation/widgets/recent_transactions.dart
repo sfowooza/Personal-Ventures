@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/constants/enums.dart';
+import '../../../../core/state/state_refresh_service.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../providers/dashboard_provider.dart';
@@ -142,17 +143,72 @@ class RecentTransactions extends ConsumerWidget {
   }
 }
 
-class _TransactionListItem extends StatelessWidget {
-  final TransactionData transaction;
+class _TransactionListItem extends ConsumerWidget {
+  final UnifiedTransaction transaction;
 
   const _TransactionListItem({
     required this.transaction,
   });
 
+  Future<void> _deleteTransaction(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Transaction'),
+        content: Text('Are you sure you want to delete "${transaction.description}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        final db = DriftService.instance;
+
+        // Delete from the appropriate table based on entityTable
+        if (transaction.entityTable == 'incomes') {
+          await (db.delete(db.incomes)..where((tbl) => tbl.id.equals(transaction.id))).go();
+        } else if (transaction.entityTable == 'expenses') {
+          await (db.delete(db.expenses)..where((tbl) => tbl.id.equals(transaction.id))).go();
+        }
+
+        // Refresh dashboard to update recent transactions
+        await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Transaction deleted'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error deleting transaction: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isCredit = transaction.type == TransactionType.credit.name;
+    final isCredit = transaction.type == 'income';
     final color = isCredit
         ? theme.colorScheme.primary
         : theme.colorScheme.error;
@@ -163,7 +219,10 @@ class _TransactionListItem extends StatelessWidget {
         children: [
           SlidableAction(
             onPressed: (_) {
-              // Edit
+              // TODO: Implement edit
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Edit feature coming soon')),
+              );
             },
             backgroundColor: theme.colorScheme.primaryContainer,
             foregroundColor: theme.colorScheme.primary,
@@ -171,9 +230,7 @@ class _TransactionListItem extends StatelessWidget {
             label: 'Edit',
           ),
           SlidableAction(
-            onPressed: (_) {
-              // Delete
-            },
+            onPressed: (_) => _deleteTransaction(context, ref),
             backgroundColor: theme.colorScheme.errorContainer,
             foregroundColor: theme.colorScheme.error,
             icon: Icons.delete,
@@ -260,26 +317,48 @@ class _TransactionListItem extends StatelessWidget {
     );
   }
 
-  IconData _getIconForTransaction(TransactionData transaction) {
-    if (transaction.reference != null) {
-      switch (transaction.reference?.toLowerCase()) {
-        case 'cash':
-          return Icons.money;
-        case 'card':
-        case 'debit':
-        case 'credit':
-          return Icons.credit_card;
-        case 'bank':
+  IconData _getIconForTransaction(UnifiedTransaction transaction) {
+    // Income icons
+    if (transaction.type == 'income') {
+      return Icons.arrow_downward;
+    }
+
+    // Expense icons based on category
+    if (transaction.category != null) {
+      switch (transaction.category?.toLowerCase()) {
+        case 'food':
+          return Icons.restaurant;
+        case 'transport':
+          return Icons.directions_car;
+        case 'family':
+          return Icons.home;
+        case 'healthcare':
+          return Icons.medical_services;
+        case 'entertainment':
+          return Icons.movie;
+        case 'shopping':
+          return Icons.shopping_cart;
+        case 'education':
+          return Icons.school;
+        case 'utilities':
+          return Icons.lightbulb;
+        case 'business':
+          return Icons.business;
+        case 'investment':
+          return Icons.trending_up;
+        case 'charity':
+          return Icons.volunteer_activism;
+        case 'taxes':
+          return Icons.receipt;
+        case 'insurance':
+          return Icons.security;
+        case 'debt':
           return Icons.account_balance;
-        case 'mobile':
-          return Icons.phone_android;
+        default:
+          return Icons.arrow_upward;
       }
     }
 
-    if (transaction.type == TransactionType.credit.name) {
-      return Icons.arrow_downward;
-    } else {
-      return Icons.arrow_upward;
-    }
+    return Icons.arrow_upward;
   }
 }

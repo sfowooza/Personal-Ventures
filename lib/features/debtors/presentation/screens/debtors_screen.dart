@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -235,6 +236,47 @@ class _DebtorCard extends ConsumerWidget {
 
   const _DebtorCard({required this.debtor});
 
+  Future<void> _deleteDebtor(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Debtor'),
+        content: Text('Are you sure you want to delete "${debtor.name}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final db = DriftService.instance;
+      await (db.delete(db.debtors)..where((tbl) => tbl.id.equals(debtor.id))).go();
+
+      // Refresh dashboard to update totals
+      await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Debtor deleted successfully'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -260,7 +302,7 @@ class _DebtorCard extends ConsumerWidget {
             label: 'Edit',
           ),
           SlidableAction(
-            onPressed: (_) => _deleteDebtor(context, debtor),
+            onPressed: (_) => _deleteDebtor(context, ref),
             backgroundColor: Colors.red,
             foregroundColor: Colors.white,
             icon: Icons.delete,
@@ -436,41 +478,6 @@ class _DebtorCard extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       builder: (context) => AddDebtorSheet(debtor: debtor),
     );
-  }
-
-  void _deleteDebtor(BuildContext context, DebtorData debtor) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Debtor'),
-        content: Text('Are you sure you want to delete "${debtor.name}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      final db = DriftService.instance;
-      await (db.delete(db.debtors)..where((tbl) => tbl.id.equals(debtor.id))).go();
-
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Debtor deleted successfully')),
-        );
-      }
-    }
   }
 
   void _showDebtorDetails(BuildContext context, DebtorData debtor) {

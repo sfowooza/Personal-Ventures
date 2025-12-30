@@ -1,7 +1,9 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart';
 import '../../data/repositories/savings_repository.dart';
 import '../../../../core/constants/enums.dart';
+import '../../../dashboard/presentation/providers/dashboard_provider.dart';
 import '../../../../services/database/drift_service.dart';
 
 part 'savings_provider.g.dart';
@@ -124,6 +126,8 @@ class SavingsNotifier extends _$SavingsNotifier {
       );
 
       await refresh();
+      // Also refresh dashboard to update totals
+      ref.read(dashboardNotifierProvider.notifier).refresh();
       return true;
     } catch (e) {
       state = state.copyWith(error: e.toString());
@@ -135,7 +139,10 @@ class SavingsNotifier extends _$SavingsNotifier {
     try {
       final repository = ref.read(savingsRepositoryProvider);
       final success = await repository.updateSavings(savings);
-      if (success) await refresh();
+      if (success) {
+        await refresh();
+        ref.read(dashboardNotifierProvider.notifier).refresh();
+      }
       return success;
     } catch (e) {
       state = state.copyWith(error: e.toString());
@@ -147,7 +154,10 @@ class SavingsNotifier extends _$SavingsNotifier {
     try {
       final repository = ref.read(savingsRepositoryProvider);
       final success = await repository.deleteSavings(id);
-      if (success) await refresh();
+      if (success) {
+        await refresh();
+        ref.read(dashboardNotifierProvider.notifier).refresh();
+      }
       return success;
     } catch (e) {
       state = state.copyWith(error: e.toString());
@@ -159,7 +169,10 @@ class SavingsNotifier extends _$SavingsNotifier {
     try {
       final repository = ref.read(savingsRepositoryProvider);
       final success = await repository.addContribution(id, amount);
-      if (success) await refresh();
+      if (success) {
+        await refresh();
+        ref.read(dashboardNotifierProvider.notifier).refresh();
+      }
       return success;
     } catch (e) {
       state = state.copyWith(error: e.toString());
@@ -171,7 +184,10 @@ class SavingsNotifier extends _$SavingsNotifier {
     try {
       final repository = ref.read(savingsRepositoryProvider);
       final success = await repository.withdraw(id, amount);
-      if (success) await refresh();
+      if (success) {
+        await refresh();
+        ref.read(dashboardNotifierProvider.notifier).refresh();
+      }
       return success;
     } catch (e) {
       state = state.copyWith(error: e.toString());

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../../../core/constants/enums.dart';
+import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 
@@ -61,10 +62,25 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
   Future<void> _saveExpense() async {
     if (!_formKey.currentState!.validate()) return;
 
+    // Check if amount has valid value
+    final amountText = _amountController.text.replaceAll(',', '');
+    final amount = double.tryParse(amountText);
+    if (amount == null || amount <= 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please enter a valid amount'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
     final now = DateTime.now();
     final expense = ExpensesCompanion.insert(
       dateSpent: _selectedDate,
-      amount: double.parse(_amountController.text.replaceAll(',', '')),
+      amount: amount,
       description: _descriptionController.text,
       category: _selectedCategory.name,
       subcategory: _selectedSubcategory != null
@@ -96,16 +112,25 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
       final db = DriftService.instance;
       await db.into(db.expenses).insert(expense);
 
+      // Refresh dashboard to update UI
+      await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
+
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Expense added successfully')),
+          const SnackBar(
+            content: Text('Expense added successfully'),
+            backgroundColor: Colors.green,
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error adding expense: $e')),
+          SnackBar(
+            content: Text('Error adding expense: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }

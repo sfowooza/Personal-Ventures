@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:intl/intl.dart';
+import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -119,18 +120,77 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
         );
       }
 
+      // Refresh all related providers
+      await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
+
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(widget.debtor == null ? 'Debtor added successfully' : 'Debtor updated successfully'),
+            backgroundColor: Colors.green,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving debtor: $e')),
+          SnackBar(
+            content: Text('Error saving debtor: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteDebtor() async {
+    if (widget.debtor == null) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Debtor'),
+        content: const Text('Are you sure you want to delete this debtor?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      final db = DriftService.instance;
+      await (db.delete(db.debtors)..where((tbl) => tbl.id.equals(widget.debtor!.id))).go();
+
+      // Refresh all related providers
+      await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
+
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Debtor deleted'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error deleting debtor: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -142,13 +202,14 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
     final isEditing = widget.debtor != null;
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.8,
+      height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         children: [
+          // Handle bar
           Container(
             margin: const EdgeInsets.symmetric(vertical: 12),
             width: 40,
@@ -159,6 +220,7 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
             ),
           ),
 
+          // Header
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Row(
@@ -175,6 +237,13 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                   ),
                 ),
                 const Spacer(),
+                if (isEditing)
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    color: Colors.red,
+                    onPressed: _deleteDebtor,
+                    tooltip: 'Delete',
+                  ),
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.pop(context),
@@ -185,6 +254,7 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
 
           const Divider(),
 
+          // Form
           Expanded(
             child: Form(
               key: _formKey,
@@ -196,6 +266,8 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Debtor Name *',
                       hintText: 'e.g., Jane Doe, Friend Name',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.person),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -213,10 +285,16 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       FilteringTextInputFormatter.digitsOnly,
                       _ThousandsSeparatorInputFormatter(),
                     ],
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Amount Owed *',
                       prefixText: 'UGX ',
                       hintText: '0',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.money),
+                      helperText: 'Amount in Ugandan Shillings (UGX)',
+                      helperStyle: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -238,6 +316,8 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       labelText: 'Amount Repaid (Optional)',
                       prefixText: 'UGX ',
                       hintText: '0',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.payments),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -258,6 +338,7 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       decoration: const InputDecoration(
                         labelText: 'Repayment Date',
                         suffixIcon: Icon(Icons.calendar_today),
+                        border: OutlineInputBorder(),
                       ),
                       child: Text(
                         _repaymentDate != null
@@ -273,6 +354,8 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Contact Information (Optional)',
                       hintText: 'Phone number or email',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.phone),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -282,6 +365,8 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Collateral (Optional)',
                       hintText: 'e.g., Watch, Laptop, Car documents',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.inventory_2),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -292,6 +377,8 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Description (Optional)',
                       hintText: 'What is this loan for?',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.description),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -301,6 +388,8 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Additional Notes (Optional)',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.note),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -309,6 +398,7 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
             ),
           ),
 
+          // Save Button
           Padding(
             padding: const EdgeInsets.all(24),
             child: CustomButton(

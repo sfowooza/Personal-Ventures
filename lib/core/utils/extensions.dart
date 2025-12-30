@@ -55,10 +55,8 @@ extension DateTimeExtensions on DateTime {
 
   // Check if date is in same week as other
   bool isSameWeek(DateTime other) {
-    final startOfWeek = this.subtract(Duration(days: weekday - 1));
-    final endOfWeek = startOfWeek.add(Duration(days: 6));
-    return other.isAfter(startOfDay.subtract(Duration(days: 1))) &&
-        other.isBefore(endOfDay.add(Duration(days: 1)));
+    return other.isAfter(startOfDay.subtract(Duration(days: weekday))) &&
+        other.isBefore(endOfDay.add(Duration(days: 7 - weekday)));
   }
 
   // Check if date is in same month as other
@@ -320,7 +318,7 @@ extension ColorExtensions on Color {
   String toHex({bool leadingHashSign = true}) {
     final buffer = StringBuffer();
     if (leadingHashSign) buffer.write('#');
-    buffer.write('${value.toRadixString(16).substring(2).toUpperCase()}');
+    buffer.write(value.toRadixString(16).substring(2).toUpperCase());
     return buffer.toString();
   }
 

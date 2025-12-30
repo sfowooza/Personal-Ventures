@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../../../services/security/secure_storage_service.dart';
 import 'auth_state.dart';
 
 part 'auth_notifier.g.dart';
@@ -23,6 +24,12 @@ class AuthNotifier extends _$AuthNotifier {
 
       if (user == null) {
         state = const AuthState.needsSetup();
+        return;
+      }
+
+      // Check if user needs onboarding (first time user)
+      if (!user.isOnboarded) {
+        state = const AuthState.needsOnboarding();
         return;
       }
 
@@ -178,6 +185,20 @@ class AuthNotifier extends _$AuthNotifier {
       state = AuthState.error('Failed to complete setup: $e');
     }
   }
+
+  // Complete onboarding
+  Future<void> completeOnboarding() async {
+    try {
+      final storage = _storage;
+      await storage.setOnboarded();
+      await _initAuth();
+    } catch (e) {
+      state = AuthState.error('Failed to complete onboarding: $e');
+    }
+  }
+
+  // Get storage service (access via repository)
+  SecureStorageService get _storage => SecureStorageService();
 
   // Reset error state
   void resetError() {

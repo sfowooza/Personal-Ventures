@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:intl/intl.dart';
+import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -142,18 +143,25 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
         );
       }
 
+      // Refresh all related providers
+      await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
+
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(widget.budget == null ? 'Budget created successfully' : 'Budget updated successfully'),
+            backgroundColor: Colors.green,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving budget: $e')),
+          SnackBar(
+            content: Text('Error saving budget: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -260,6 +268,8 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Budget Name (Optional)',
                       hintText: 'e.g., Monthly Food Budget',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.label),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -276,6 +286,8 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                       labelText: 'Budget Amount *',
                       prefixText: 'UGX ',
                       hintText: '0',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.money),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -306,6 +318,7 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                             decoration: const InputDecoration(
                               labelText: 'Start Date',
                               suffixIcon: Icon(Icons.calendar_today),
+                              border: OutlineInputBorder(),
                             ),
                             child: Text(
                               _startDate != null
@@ -333,6 +346,7 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                             decoration: const InputDecoration(
                               labelText: 'End Date',
                               suffixIcon: Icon(Icons.calendar_today),
+                              border: OutlineInputBorder(),
                             ),
                             child: Text(
                               _endDate != null
@@ -357,6 +371,8 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                             labelText: 'Alert Threshold %',
                             suffixText: '%',
                             hintText: '80',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.notifications),
                           ),
                         ),
                       ),
@@ -394,6 +410,8 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Notes (Optional)',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.note),
                     ),
                   ),
                   const SizedBox(height: 24),

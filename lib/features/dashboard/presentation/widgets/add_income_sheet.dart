@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../../../core/constants/enums.dart';
+import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 
@@ -41,48 +42,73 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
   Future<void> _saveIncome() async {
     if (!_formKey.currentState!.validate()) return;
 
+    // Check if amount has valid value
+    final amountText = _amountController.text.replaceAll(',', '');
+    final amount = double.tryParse(amountText);
+    if (amount == null || amount <= 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please enter a valid amount'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
     final now = DateTime.now();
-    final income = IncomesCompanion.insert(
-      dateEarned: _selectedDate,
-      amount: double.parse(_amountController.text.replaceAll(',', '')),
-      description: _descriptionController.text,
-      type: _selectedType.name,
-      status: _selectedStatus.name,
-      medium: _selectedMedium.name,
-      accountReference: _accountRefController.text.isEmpty
-          ? const drift.Value.absent()
-          : drift.Value(_accountRefController.text),
-      transactionReference: _transactionRefController.text.isEmpty
-          ? const drift.Value.absent()
-          : drift.Value(_transactionRefController.text),
-      notes: _notesController.text.isEmpty
-          ? const drift.Value.absent()
-          : drift.Value(_notesController.text),
-      tags: [],
-      isRecurring: _isRecurring,
-      recurringDay: _isRecurring && _recurringDay != null
-          ? drift.Value(_recurringDay)
-          : const drift.Value.absent(),
-      recurringFrequency: _isRecurring ? const drift.Value('monthly') : const drift.Value.absent(),
-      receiptPaths: [],
-      createdAt: now,
-      updatedAt: now,
-    );
 
     try {
       final db = DriftService.instance;
-      await db.into(db.incomes).insert(income);
+      await db.into(db.incomes).insert(
+        IncomesCompanion.insert(
+          dateEarned: _selectedDate,
+          amount: amount,
+          description: _descriptionController.text,
+          type: _selectedType.name,
+          status: _selectedStatus.name,
+          medium: _selectedMedium.name,
+          accountReference: _accountRefController.text.isEmpty
+              ? const drift.Value.absent()
+              : drift.Value(_accountRefController.text),
+          transactionReference: _transactionRefController.text.isEmpty
+              ? const drift.Value.absent()
+              : drift.Value(_transactionRefController.text),
+          notes: _notesController.text.isEmpty
+              ? const drift.Value.absent()
+              : drift.Value(_notesController.text),
+          tags: const [],
+          isRecurring: _isRecurring,
+          recurringDay: _isRecurring && _recurringDay != null
+              ? drift.Value(_recurringDay)
+              : const drift.Value.absent(),
+          recurringFrequency: _isRecurring ? const drift.Value('monthly') : const drift.Value.absent(),
+          receiptPaths: const [],
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      // Refresh dashboard to update UI
+      await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
 
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Income added successfully')),
+          const SnackBar(
+            content: Text('Income added successfully'),
+            backgroundColor: Colors.green,
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error adding income: $e')),
+          SnackBar(
+            content: Text('Error adding income: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }

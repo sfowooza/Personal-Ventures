@@ -23,13 +23,39 @@ void main() async {
   // Initialize Drift database
   await DriftService.initialize();
 
-  // Seed sample data for testing (will only add if tables are empty)
+  // Clear all existing data for fresh start (REMOVE THIS IN PRODUCTION)
   try {
-    await SeedData.seedAll();
+    await DriftService.clearAll();
+    print('Database cleared for fresh start');
   } catch (e) {
-    // Ignore seeding errors - app will work without sample data
-    print('Note: Sample data not added: $e');
+    print('Note: Could not clear database: $e');
   }
+
+  // Reset secure storage for fresh start (REMOVE THIS IN PRODUCTION)
+  try {
+    final storage = SecureStorageService();
+    await storage.clearAppDataOnly();
+    print('App data cleared for fresh start');
+  } catch (e) {
+    print('Note: Could not clear app data: $e');
+  }
+
+  // Also clear onboarding flag for testing
+  try {
+    final storage = SecureStorageService();
+    // Reset onboarding by deleting the key
+    await storage.delete('onboarded');
+    print('Onboarding flag cleared');
+  } catch (e) {
+    print('Note: Could not clear onboarding: $e');
+  }
+
+  // Seed sample data for testing - DISABLED for fresh start
+  // try {
+  //   await SeedData.seedAll();
+  // } catch (e) {
+  //   print('Note: Sample data not added: $e');
+  // }
 
   runApp(
     const ProviderScope(
@@ -100,6 +126,7 @@ class AuthWrapper extends ConsumerWidget {
       authenticated: (user) => const DashboardScreen(),
       unauthenticated: () => const _LockScreenFlow(),
       needsSetup: () => const _SetupFlow(),
+      needsOnboarding: () => const _OnboardingFlow(),
       lockedOut: (remainingTime) =>
           _LockoutScreen(remainingTime: remainingTime),
       error: (message) => _ErrorScreen(message: message),
@@ -115,51 +142,39 @@ class _LoadingScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              theme.colorScheme.primary,
-              theme.colorScheme.primary.withOpacity(0.7),
-            ],
-          ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Image.asset('assets/ventures.png'),
+      backgroundColor: Colors.white,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // App Logo
+            Image.asset(
+              'assets/ventures.png',
+              width: 120,
+              height: 120,
+            ),
+            const SizedBox(height: 24),
+            // App Name
+            Text(
+              'Ventures',
+              style: theme.textTheme.headlineMedium?.copyWith(
+                color: Colors.black87,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.5,
               ),
-              const SizedBox(height: 32),
-              Text(
-                'Ventures',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Personal Finance Tracker',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: Colors.grey[600],
               ),
-              const SizedBox(height: 48),
-              const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 48),
+            const CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.black54),
+            ),
+          ],
         ),
       ),
     );
@@ -361,7 +376,21 @@ class _SetupFlowState extends State<_SetupFlow> {
   int _setupStep = 0;
   @override
   Widget build(BuildContext context) {
-    // Navigate to onboarding screen for first-time setup
-    return const OnboardingScreen();
+    // Navigate to PIN setup for users who haven't completed setup
+    return const PinSetupScreen();
+  }
+}
+
+class _OnboardingFlow extends ConsumerWidget {
+  const _OnboardingFlow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return OnboardingScreen(
+      onOnboardingComplete: () async {
+        // Mark onboarding as complete and re-evaluate auth state
+        await ref.read(authNotifierProvider.notifier).completeOnboarding();
+      },
+    );
   }
 }

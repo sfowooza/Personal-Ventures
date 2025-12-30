@@ -140,6 +140,11 @@ class _LockScreenUI extends ConsumerWidget {
         title: 'Ventures is locked',
         subtitle: 'Enter your PIN to unlock',
       ),
+      needsOnboarding: () => PinVerifyScreen(
+        onVerified: onUnlock,
+        title: 'Ventures is locked',
+        subtitle: 'Enter your PIN to unlock',
+      ),
       lockedOut: (remainingTime) => _LockoutScreen(
         remainingTime: remainingTime,
       ),
@@ -292,6 +297,7 @@ class AppLockHandler extends ConsumerWidget {
       authenticated: (user) => child,
       unauthenticated: () => LockScreen(child: child),
       needsSetup: () => const _SetupFlow(),
+      needsOnboarding: () => const _SetupFlow(),
       lockedOut: (remainingTime) => LockScreen(child: child),
       error: (message) => LockScreen(child: child),
     );

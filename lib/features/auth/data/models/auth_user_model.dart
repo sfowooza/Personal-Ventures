@@ -6,6 +6,7 @@ class AuthUserModel extends AuthUser {
     required super.hasPin,
     required super.hasBiometric,
     required super.isSetupComplete,
+    super.isOnboarded = false,
   });
 
   factory AuthUserModel.create() {
@@ -14,6 +15,7 @@ class AuthUserModel extends AuthUser {
       hasPin: false,
       hasBiometric: false,
       isSetupComplete: false,
+      isOnboarded: false,
     );
   }
 
@@ -22,12 +24,14 @@ class AuthUserModel extends AuthUser {
     bool? hasPin,
     bool? hasBiometric,
     bool? isSetupComplete,
+    bool? isOnboarded,
   }) {
     return AuthUserModel(
       id: id ?? this.id,
       hasPin: hasPin ?? this.hasPin,
       hasBiometric: hasBiometric ?? this.hasBiometric,
       isSetupComplete: isSetupComplete ?? this.isSetupComplete,
+      isOnboarded: isOnboarded ?? this.isOnboarded,
     );
   }
 
@@ -37,6 +41,7 @@ class AuthUserModel extends AuthUser {
       'hasPin': hasPin,
       'hasBiometric': hasBiometric,
       'isSetupComplete': isSetupComplete,
+      'isOnboarded': isOnboarded,
     };
   }
 
@@ -46,6 +51,7 @@ class AuthUserModel extends AuthUser {
       hasPin: json['hasPin'] as bool? ?? false,
       hasBiometric: json['hasBiometric'] as bool? ?? false,
       isSetupComplete: json['isSetupComplete'] as bool? ?? false,
+      isOnboarded: json['isOnboarded'] as bool? ?? false,
     );
   }
 }

@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../../../core/constants/enums.dart';
+import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 
 class AddSavingsSheet extends ConsumerStatefulWidget {
-  const AddSavingsSheet({super.key});
+  final SavingsAccountData? savings;
+
+  const AddSavingsSheet({super.key, this.savings});
 
   @override
   ConsumerState<AddSavingsSheet> createState() => _AddSavingsSheetState();
@@ -30,6 +33,37 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
   String? _selectedInterestFrequency;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.savings != null) {
+      _initializeFromSavings(widget.savings!);
+    }
+  }
+
+  void _initializeFromSavings(SavingsAccountData savings) {
+    _accountNameController.text = savings.accountName;
+    _currentBalanceController.text = savings.currentBalance.toString();
+    _targetAmountController.text = savings.targetAmount.toString();
+    _accountNumberController.text = savings.accountNumber ?? '';
+    _institutionController.text = savings.institution ?? '';
+    _interestRateController.text = savings.interestRate?.toString() ?? '';
+    _notesController.text = savings.notes ?? '';
+    _openingDate = savings.openingDate;
+    _maturityDate = savings.maturityDate;
+    _selectedType = SavingsType.values.firstWhere(
+      (e) => e.name == savings.type,
+      orElse: () => SavingsType.other,
+    );
+    _selectedStatus = SavingsStatus.values.firstWhere(
+      (e) => e.name == savings.status,
+      orElse: () => SavingsStatus.active,
+    );
+    if (savings.interestFrequency != null) {
+      _selectedInterestFrequency = savings.interestFrequency;
+    }
+  }
+
+  @override
   void dispose() {
     _accountNameController.dispose();
     _currentBalanceController.dispose();
@@ -45,6 +79,11 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();
+    final amount = double.parse(_currentBalanceController.text.replaceAll(',', ''));
+    final targetAmount = _targetAmountController.text.isEmpty
+        ? 0.0
+        : double.parse(_targetAmountController.text.replaceAll(',', ''));
+
     final savings = SavingsAccountsCompanion.insert(
       accountName: _accountNameController.text,
       type: _selectedType.name,
@@ -54,10 +93,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
       institution: _institutionController.text.isEmpty
           ? const drift.Value.absent()
           : drift.Value(_institutionController.text),
-      currentBalance: double.parse(_currentBalanceController.text.replaceAll(',', '')),
-      targetAmount: _targetAmountController.text.isEmpty
-          ? 0.0
-          : double.parse(_targetAmountController.text.replaceAll(',', '')),
+      currentBalance: amount,
+      targetAmount: targetAmount,
       interestRate: _interestRateController.text.isEmpty
           ? const drift.Value.absent()
           : drift.Value(double.tryParse(_interestRateController.text) ?? 0.0),
@@ -67,28 +104,113 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
       openingDate: _openingDate,
       maturityDate: _maturityDate != null ? drift.Value(_maturityDate!) : const drift.Value.absent(),
       status: drift.Value(_selectedStatus.name),
-      isActive: true,
+      isActive: _selectedStatus == SavingsStatus.active,
       notes: _notesController.text.isEmpty
           ? const drift.Value.absent()
           : drift.Value(_notesController.text),
-      createdAt: now,
+      createdAt: widget.savings?.createdAt ?? now,
       updatedAt: now,
     );
 
     try {
       final db = DriftService.instance;
-      await db.into(db.savingsAccounts).insert(savings);
+
+      if (widget.savings == null) {
+        await db.into(db.savingsAccounts).insert(savings);
+      } else {
+        await db.update(db.savingsAccounts).replace(
+          SavingsAccountData(
+            id: widget.savings!.id,
+            accountName: _accountNameController.text,
+            type: _selectedType.name,
+            accountNumber: _accountNumberController.text.isEmpty ? null : _accountNumberController.text,
+            institution: _institutionController.text.isEmpty ? null : _institutionController.text,
+            currentBalance: amount,
+            targetAmount: targetAmount,
+            interestRate: _interestRateController.text.isEmpty ? null : double.tryParse(_interestRateController.text),
+            interestFrequency: _selectedInterestFrequency,
+            openingDate: _openingDate,
+            maturityDate: _maturityDate,
+            status: _selectedStatus.name,
+            isActive: _selectedStatus == SavingsStatus.active,
+            notes: _notesController.text.isEmpty ? null : _notesController.text,
+            createdAt: widget.savings!.createdAt,
+            updatedAt: now,
+          ),
+        );
+      }
+
+      // Refresh all related providers
+      await ref.read(stateRefreshServiceProvider).refreshSavings(ref);
 
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Savings account added successfully')),
+          SnackBar(
+            content: Text(widget.savings == null ? 'Savings account added successfully' : 'Savings account updated successfully'),
+            backgroundColor: Colors.green,
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error adding savings: $e')),
+          SnackBar(
+            content: Text('Error saving savings: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteSavings() async {
+    if (widget.savings == null) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Savings Account'),
+        content: const Text('Are you sure you want to delete this savings account?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      final db = DriftService.instance;
+      await (db.delete(db.savingsAccounts)..where((tbl) => tbl.id.equals(widget.savings!.id))).go();
+
+      // Refresh all related providers
+      await ref.read(stateRefreshServiceProvider).refreshSavings(ref);
+
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Savings account deleted'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error deleting savings: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -97,6 +219,7 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isEditing = widget.savings != null;
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
@@ -128,12 +251,19 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Add Savings Account',
+                  isEditing ? 'Edit Savings Account' : 'Add Savings Account',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const Spacer(),
+                if (isEditing)
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    color: Colors.red,
+                    onPressed: _deleteSavings,
+                    tooltip: 'Delete',
+                  ),
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.pop(context),
@@ -154,9 +284,11 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                   // Account Name
                   TextFormField(
                     controller: _accountNameController,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Account Name',
                       hintText: 'e.g., Emergency Fund',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.account_balance_wallet),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -175,10 +307,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       FilteringTextInputFormatter.digitsOnly,
                       _ThousandsSeparatorInputFormatter(),
                     ],
-                    decoration: const InputDecoration(
-                      labelText: 'Current Balance (UGX)',
-                      prefixText: 'UGX ',
+                    decoration: InputDecoration(
+                      labelText: 'Current Balance',
                       hintText: '0',
+                      border: const OutlineInputBorder(),
+                      prefixText: 'UGX ',
+                      prefixIcon: const Icon(Icons.money),
+                      helperText: 'Amount in Ugandan Shillings (UGX)',
+                      helperStyle: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -197,10 +336,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       FilteringTextInputFormatter.digitsOnly,
                       _ThousandsSeparatorInputFormatter(),
                     ],
-                    decoration: const InputDecoration(
-                      labelText: 'Target Amount (UGX) - Optional',
-                      prefixText: 'UGX ',
+                    decoration: InputDecoration(
+                      labelText: 'Target Amount (Optional)',
                       hintText: '0',
+                      border: const OutlineInputBorder(),
+                      prefixText: 'UGX ',
+                      prefixIcon: const Icon(Icons.flag),
+                      helperText: 'Savings goal amount in Ugandan Shillings (UGX)',
+                      helperStyle: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -221,7 +367,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                     child: InputDecorator(
                       decoration: const InputDecoration(
                         labelText: 'Opening Date',
-                        suffixIcon: Icon(Icons.calendar_today),
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.calendar_today),
                       ),
                       child: Text(_formatDate(_openingDate)),
                     ),
@@ -244,7 +391,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                     child: InputDecorator(
                       decoration: const InputDecoration(
                         labelText: 'Maturity Date (Optional)',
-                        suffixIcon: Icon(Icons.calendar_today),
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.event),
                       ),
                       child: Text(_maturityDate != null ? _formatDate(_maturityDate!) : 'Select date'),
                     ),
@@ -256,6 +404,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                     value: _selectedType,
                     decoration: const InputDecoration(
                       labelText: 'Account Type',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.category),
                     ),
                     items: SavingsType.values.map((type) {
                       return DropdownMenuItem(
@@ -276,6 +426,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                     value: _selectedStatus,
                     decoration: const InputDecoration(
                       labelText: 'Status',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.check_circle),
                     ),
                     items: SavingsStatus.values.map((status) {
                       return DropdownMenuItem(
@@ -297,6 +449,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Institution (Optional)',
                       hintText: 'e.g., Equity Bank',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.business),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -306,6 +460,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                     controller: _accountNumberController,
                     decoration: const InputDecoration(
                       labelText: 'Account Number (Optional)',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.numbers),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -314,9 +470,15 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                   TextFormField(
                     controller: _interestRateController,
                     keyboardType: TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Interest Rate % (Optional)',
+                      border: const OutlineInputBorder(),
                       suffixText: '%',
+                      prefixIcon: const Icon(Icons.percent),
+                      helperText: 'Annual interest rate as a percentage (e.g., 5.5 for 5.5%)',
+                      helperStyle: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -327,6 +489,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       value: _selectedInterestFrequency,
                       decoration: const InputDecoration(
                         labelText: 'Interest Frequency',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.schedule),
                       ),
                       items: const [
                         DropdownMenuItem(value: 'daily', child: Text('Daily')),
@@ -339,7 +503,7 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                         setState(() => _selectedInterestFrequency = value);
                       },
                     ),
-                  const SizedBox(height: 16),
+                  if (_interestRateController.text.isNotEmpty) const SizedBox(height: 16),
 
                   // Notes
                   TextFormField(
@@ -347,6 +511,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Notes (Optional)',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.note),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -359,7 +525,7 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
           Padding(
             padding: const EdgeInsets.all(24),
             child: CustomButton(
-              text: 'Save Account',
+              text: isEditing ? 'Update Account' : 'Save Account',
               onPressed: _saveSavings,
               icon: Icons.check,
             ),

@@ -20,9 +20,16 @@ class AuthRepository {
       final isSetupComplete = await _storage.isPinSetupCompleted();
       final hasPin = await _storage.isPinSet();
       final biometricEnabled = await _storage.isBiometricEnabled();
+      final isOnboarded = await _storage.isOnboarded();
 
       if (!isSetupComplete) {
-        return AuthUserModel.create();
+        return AuthUserModel(
+          id: 'local_user',
+          hasPin: hasPin,
+          hasBiometric: biometricEnabled,
+          isSetupComplete: isSetupComplete,
+          isOnboarded: isOnboarded,
+        );
       }
 
       return AuthUserModel(
@@ -30,6 +37,7 @@ class AuthRepository {
         hasPin: hasPin,
         hasBiometric: biometricEnabled,
         isSetupComplete: isSetupComplete,
+        isOnboarded: isOnboarded,
       );
     } catch (e) {
       print('Error getting current user: $e');

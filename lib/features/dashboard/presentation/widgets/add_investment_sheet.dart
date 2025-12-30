@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../../../core/constants/enums.dart';
+import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 
 class AddInvestmentSheet extends ConsumerStatefulWidget {
-  const AddInvestmentSheet({super.key});
+  final InvestmentData? investment;
+
+  const AddInvestmentSheet({super.key, this.investment});
 
   @override
   ConsumerState<AddInvestmentSheet> createState() => _AddInvestmentSheetState();
@@ -30,6 +33,40 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
   String? _selectedInterestFrequency;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.investment != null) {
+      _initializeFromInvestment(widget.investment!);
+    }
+  }
+
+  void _initializeFromInvestment(InvestmentData investment) {
+    _nameController.text = investment.name;
+    _amountController.text = investment.initialInvestment.toString();
+    _institutionController.text = investment.institution ?? '';
+    _accountNumberController.text = investment.accountNumber ?? '';
+    _interestRateController.text = investment.interestRate?.toString() ?? '';
+    _notesController.text = investment.notes ?? '';
+    _startDate = investment.startDate;
+    _maturityDate = investment.maturityDate;
+    _selectedType = InvestmentType.values.firstWhere(
+      (e) => e.name == investment.type,
+      orElse: () => InvestmentType.other,
+    );
+    _selectedRiskLevel = RiskLevel.values.firstWhere(
+      (e) => e.name == investment.riskLevel,
+      orElse: () => RiskLevel.medium,
+    );
+    _selectedStatus = InvestmentStatus.values.firstWhere(
+      (e) => e.name == investment.status,
+      orElse: () => InvestmentStatus.active,
+    );
+    if (investment.interestFrequency != null) {
+      _selectedInterestFrequency = investment.interestFrequency;
+    }
+  }
+
+  @override
   void dispose() {
     _nameController.dispose();
     _amountController.dispose();
@@ -44,13 +81,15 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();
+    final amount = double.parse(_amountController.text.replaceAll(',', ''));
+
     final investment = InvestmentsCompanion.insert(
       name: _nameController.text,
       type: _selectedType.name,
       startDate: _startDate,
       maturityDate: _maturityDate != null ? drift.Value(_maturityDate!) : const drift.Value.absent(),
-      initialInvestment: double.parse(_amountController.text.replaceAll(',', '')),
-      currentValue: double.parse(_amountController.text.replaceAll(',', '')),
+      initialInvestment: amount,
+      currentValue: widget.investment?.currentValue ?? amount,
       expectedReturn: _interestRateController.text.isEmpty
           ? const drift.Value.absent()
           : drift.Value(double.tryParse(_interestRateController.text) ?? 0.0),
@@ -71,25 +110,116 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
       notes: _notesController.text.isEmpty
           ? const drift.Value.absent()
           : drift.Value(_notesController.text),
-      documents: [],
-      createdAt: now,
+      documents: widget.investment?.documents ?? const [],
+      createdAt: widget.investment?.createdAt ?? now,
       updatedAt: now,
     );
 
     try {
       final db = DriftService.instance;
-      await db.into(db.investments).insert(investment);
+
+      if (widget.investment == null) {
+        await db.into(db.investments).insert(investment);
+      } else {
+        await db.update(db.investments).replace(
+          InvestmentData(
+            id: widget.investment!.id,
+            name: _nameController.text,
+            type: _selectedType.name,
+            startDate: _startDate,
+            maturityDate: _maturityDate,
+            initialInvestment: widget.investment!.initialInvestment,
+            currentValue: widget.investment!.currentValue,
+            expectedReturn: _interestRateController.text.isEmpty
+                ? null
+                : double.tryParse(_interestRateController.text),
+            riskLevel: _selectedRiskLevel.name,
+            status: _selectedStatus.name,
+            institution: _institutionController.text.isEmpty ? null : _institutionController.text,
+            accountNumber: _accountNumberController.text.isEmpty ? null : _accountNumberController.text,
+            interestRate: _interestRateController.text.isEmpty
+                ? null
+                : double.tryParse(_interestRateController.text),
+            interestFrequency: _selectedInterestFrequency,
+            notes: _notesController.text.isEmpty ? null : _notesController.text,
+            documents: widget.investment!.documents,
+            createdAt: widget.investment!.createdAt,
+            updatedAt: now,
+          ),
+        );
+      }
+
+      // Refresh all related providers
+      await ref.read(stateRefreshServiceProvider).refreshInvestments(ref);
 
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Investment added successfully')),
+          SnackBar(
+            content: Text(widget.investment == null ? 'Investment added successfully' : 'Investment updated successfully'),
+            backgroundColor: Colors.green,
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error adding investment: $e')),
+          SnackBar(
+            content: Text('Error saving investment: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteInvestment() async {
+    if (widget.investment == null) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Investment'),
+        content: const Text('Are you sure you want to delete this investment?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      final db = DriftService.instance;
+      await (db.delete(db.investments)..where((tbl) => tbl.id.equals(widget.investment!.id))).go();
+
+      // Refresh all related providers
+      await ref.read(stateRefreshServiceProvider).refreshInvestments(ref);
+
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Investment deleted'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error deleting investment: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -98,6 +228,7 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isEditing = widget.investment != null;
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
@@ -129,12 +260,19 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Add Investment',
+                  isEditing ? 'Edit Investment' : 'Add Investment',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const Spacer(),
+                if (isEditing)
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    color: Colors.red,
+                    onPressed: _deleteInvestment,
+                    tooltip: 'Delete',
+                  ),
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.pop(context),
@@ -158,6 +296,8 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Investment Name',
                       hintText: 'e.g., MTN Shares',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.show_chart),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -176,10 +316,16 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       FilteringTextInputFormatter.digitsOnly,
                       _ThousandsSeparatorInputFormatter(),
                     ],
-                    decoration: const InputDecoration(
-                      labelText: 'Initial Investment (UGX)',
-                      prefixText: 'UGX ',
+                    decoration: InputDecoration(
+                      labelText: 'Initial Investment',
                       hintText: '0',
+                      border: const OutlineInputBorder(),
+                      prefixText: 'UGX ',
+                      prefixIcon: const Icon(Icons.money),
+                      helperText: 'Amount in Ugandan Shillings (UGX)',
+                      helperStyle: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -206,7 +352,8 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     child: InputDecorator(
                       decoration: const InputDecoration(
                         labelText: 'Start Date',
-                        suffixIcon: Icon(Icons.calendar_today),
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.calendar_today),
                       ),
                       child: Text(_formatDate(_startDate)),
                     ),
@@ -229,7 +376,8 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     child: InputDecorator(
                       decoration: const InputDecoration(
                         labelText: 'Maturity Date (Optional)',
-                        suffixIcon: Icon(Icons.calendar_today),
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.event),
                       ),
                       child: Text(_maturityDate != null ? _formatDate(_maturityDate!) : 'Select date'),
                     ),
@@ -241,6 +389,8 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     value: _selectedType,
                     decoration: const InputDecoration(
                       labelText: 'Investment Type',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.category),
                     ),
                     items: InvestmentType.values.map((type) {
                       return DropdownMenuItem(
@@ -261,6 +411,8 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     value: _selectedRiskLevel,
                     decoration: const InputDecoration(
                       labelText: 'Risk Level',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.warning),
                     ),
                     items: RiskLevel.values.map((level) {
                       return DropdownMenuItem(
@@ -281,6 +433,8 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     value: _selectedStatus,
                     decoration: const InputDecoration(
                       labelText: 'Status',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.check_circle),
                     ),
                     items: InvestmentStatus.values.map((status) {
                       return DropdownMenuItem(
@@ -302,6 +456,8 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Institution (Optional)',
                       hintText: 'e.g., Equity Bank',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.business),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -311,17 +467,25 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     controller: _accountNumberController,
                     decoration: const InputDecoration(
                       labelText: 'Account Number (Optional)',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.numbers),
                     ),
                   ),
                   const SizedBox(height: 16),
 
-                  // Interest Rate
+                  // Expected Return / Interest Rate
                   TextFormField(
                     controller: _interestRateController,
                     keyboardType: TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Expected Return / Interest Rate % (Optional)',
+                    decoration: InputDecoration(
+                      labelText: 'Expected Return % (Optional)',
+                      border: const OutlineInputBorder(),
                       suffixText: '%',
+                      prefixIcon: const Icon(Icons.percent),
+                      helperText: 'Annual expected return as a percentage (e.g., 10.5 for 10.5%)',
+                      helperStyle: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -331,7 +495,9 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     DropdownButtonFormField<String>(
                       value: _selectedInterestFrequency,
                       decoration: const InputDecoration(
-                        labelText: 'Interest Frequency',
+                        labelText: 'Return Frequency',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.schedule),
                       ),
                       items: const [
                         DropdownMenuItem(value: 'daily', child: Text('Daily')),
@@ -344,7 +510,7 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         setState(() => _selectedInterestFrequency = value);
                       },
                     ),
-                  const SizedBox(height: 16),
+                  if (_interestRateController.text.isNotEmpty) const SizedBox(height: 16),
 
                   // Notes
                   TextFormField(
@@ -352,6 +518,8 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Notes (Optional)',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.note),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -364,7 +532,7 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
           Padding(
             padding: const EdgeInsets.all(24),
             child: CustomButton(
-              text: 'Save Investment',
+              text: isEditing ? 'Update Investment' : 'Save Investment',
               onPressed: _saveInvestment,
               icon: Icons.check,
             ),

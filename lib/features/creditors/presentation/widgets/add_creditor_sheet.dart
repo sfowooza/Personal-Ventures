@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:intl/intl.dart';
+import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -75,10 +76,26 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();
-    final amountOwed = double.parse(_amountController.text);
-    final amountPaid = _paidController.text.isEmpty
-        ? 0.0
-        : double.parse(_paidController.text);
+
+    // Parse amount with thousands separator handling
+    final amountText = _amountController.text.replaceAll(',', '');
+    final amountOwed = double.tryParse(amountText);
+    if (amountOwed == null || amountOwed <= 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please enter a valid amount'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
+    // Parse amount paid with thousands separator handling
+    final paidText = _paidController.text.replaceAll(',', '');
+    final amountPaid = paidText.isEmpty ? 0.0 : (double.tryParse(paidText) ?? 0.0);
+
     final interestRate = _interestRateController.text.isEmpty
         ? null
         : double.tryParse(_interestRateController.text);
@@ -133,18 +150,25 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
         );
       }
 
+      // Refresh all related providers
+      await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
+
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(widget.creditor == null ? 'Debt added successfully' : 'Debt updated successfully'),
+            backgroundColor: Colors.green,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving debt: $e')),
+          SnackBar(
+            content: Text('Error saving debt: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }

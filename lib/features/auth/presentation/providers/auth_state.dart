@@ -10,6 +10,7 @@ class AuthState with _$AuthState {
   const factory AuthState.authenticated(AuthUser user) = _Authenticated;
   const factory AuthState.unauthenticated() = _Unauthenticated;
   const factory AuthState.needsSetup() = _NeedsSetup;
+  const factory AuthState.needsOnboarding() = _NeedsOnboarding;
   const factory AuthState.lockedOut(Duration remainingTime) = _LockedOut;
   const factory AuthState.error(String message) = _Error;
 }

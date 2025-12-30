@@ -7,6 +7,27 @@ import '../../../../core/utils/date_utils.dart';
 
 part 'dashboard_provider.g.dart';
 
+/// Unified transaction item for recent transactions list
+class UnifiedTransaction {
+  final int id;
+  final DateTime date;
+  final double amount;
+  final String description;
+  final String type; // 'income' or 'expense'
+  final String? category;
+  final String entityTable; // 'incomes' or 'expenses'
+
+  const UnifiedTransaction({
+    required this.id,
+    required this.date,
+    required this.amount,
+    required this.description,
+    required this.type,
+    this.category,
+    required this.entityTable,
+  });
+}
+
 @riverpod
 class DashboardNotifier extends _$DashboardNotifier {
   @override
@@ -67,12 +88,45 @@ class DashboardNotifier extends _$DashboardNotifier {
     final debtors = await debtorQuery.get();
     final totalDebtOwedToYou = debtors.fold<double>(0, (sum, item) => sum + (item.amountOwed - item.amountRepaid));
 
-    // Recent transactions (last 10)
-    final transactionData = await db.select(db.transactions)
-      ..orderBy([(tbl) => OrderingTerm.desc(tbl.date)])
-      ..limit(10);
+    // Recent transactions - combine incomes and expenses
+    final recentIncomes = await (db.select(db.incomes)
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.dateEarned)])
+      ..limit(10)
+    ).get();
 
-    final recentTransactions = await transactionData.get();
+    final recentExpenses = await (db.select(db.expenses)
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.dateSpent)])
+      ..limit(10)
+    ).get();
+
+    // Convert to unified transactions
+    final unifiedTransactions = <UnifiedTransaction>[];
+    for (final income in recentIncomes) {
+      unifiedTransactions.add(UnifiedTransaction(
+        id: income.id,
+        date: income.dateEarned,
+        amount: income.amount,
+        description: income.description,
+        type: 'income',
+        category: income.type,
+        entityTable: 'incomes',
+      ));
+    }
+    for (final expense in recentExpenses) {
+      unifiedTransactions.add(UnifiedTransaction(
+        id: expense.id,
+        date: expense.dateSpent,
+        amount: expense.amount,
+        description: expense.description,
+        type: 'expense',
+        category: expense.category,
+        entityTable: 'expenses',
+      ));
+    }
+
+    // Sort by date (most recent first) and take top 10
+    unifiedTransactions.sort((a, b) => b.date.compareTo(a.date));
+    final recentTransactions = unifiedTransactions.take(10).toList();
 
     // Expense breakdown by category
     final categoryBreakdown = <ExpenseCategory, double>{};

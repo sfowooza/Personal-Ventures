@@ -1600,29 +1600,28 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                       ),
                       const SizedBox(height: 16),
 
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildAnimatedTextField(
-                              _initialInvestmentController,
-                              'Initial Investment',
-                              Icons.money,
-                              500,
-                              keyboardType: TextInputType.number,
-                              validator: (v) => v!.isEmpty ? 'Required' : null,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _buildAnimatedTextField(
-                              _expectedReturnController,
-                              'Expected Return',
-                              Icons.trending_up,
-                              550,
-                              keyboardType: TextInputType.number,
-                            ),
-                          ),
-                        ],
+                      // Initial Investment - Full Row
+                      _buildAnimatedTextField(
+                        _initialInvestmentController,
+                        'Initial Investment',
+                        Icons.money,
+                        500,
+                        keyboardType: TextInputType.number,
+                        helperText: 'Amount in Ugandan Shillings (UGX)',
+                        prefixText: 'UGX ',
+                        validator: (v) => v!.isEmpty ? 'Required' : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Expected Return - Full Row
+                      _buildAnimatedTextField(
+                        _expectedReturnController,
+                        'Expected Return',
+                        Icons.trending_up,
+                        550,
+                        keyboardType: TextInputType.number,
+                        helperText: 'Expected amount in Ugandan Shillings (UGX)',
+                        prefixText: 'UGX ',
                       ),
                       const SizedBox(height: 16),
 
@@ -1725,27 +1724,24 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                       ).animate().fadeIn(delay: 700.ms),
                       const SizedBox(height: 16),
 
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildAnimatedTextField(
-                              _interestRateController,
-                              'Interest Rate %',
-                              Icons.percent,
-                              750,
-                              keyboardType: TextInputType.number,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _buildAnimatedTextField(
-                              _accountNumberController,
-                              'Account #',
-                              Icons.account_balance,
-                              800,
-                            ),
-                          ),
-                        ],
+                      // Interest Rate - Full Row
+                      _buildAnimatedTextField(
+                        _interestRateController,
+                        'Interest Rate %',
+                        Icons.percent,
+                        750,
+                        keyboardType: TextInputType.number,
+                        helperText: 'Annual interest rate as percentage (e.g., 5.5 for 5.5%)',
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Account Number - Full Row
+                      _buildAnimatedTextField(
+                        _accountNumberController,
+                        'Account #',
+                        Icons.account_balance,
+                        800,
+                        helperText: 'Optional account number',
                       ),
                       const SizedBox(height: 16),
 
@@ -1818,6 +1814,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
     int delay, {
     String? hintText,
     String? helperText,
+    String? prefixText,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
     int maxLines = 1,
@@ -1829,6 +1826,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
         prefixIcon: Icon(icon),
         hintText: hintText,
         helperText: helperText,
+        prefixText: prefixText,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -1847,6 +1845,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
         ),
         filled: true,
         fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       keyboardType: keyboardType,
       validator: validator,
@@ -2020,7 +2019,8 @@ class _UpdateValueDialogState extends ConsumerState<UpdateValueDialog>
           decoration: InputDecoration(
             labelText: 'New Value',
             prefixIcon: const Icon(Icons.money),
-            prefixText: 'KES ',
+            prefixText: 'UGX ',
+            helperText: 'Amount in Ugandan Shillings',
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
             ),
@@ -2162,7 +2162,8 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
               decoration: InputDecoration(
                 labelText: 'Amount',
                 prefixIcon: const Icon(Icons.money),
-                prefixText: 'KES ',
+                prefixText: 'UGX ',
+                helperText: 'Amount in Ugandan Shillings',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
