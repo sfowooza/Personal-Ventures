@@ -36,23 +36,19 @@ class AppDateUtils {
     final now = DateTime.now();
     final difference = now.difference(date);
 
-    if (difference.inSeconds < 60) {
-      return 'Just now';
-    } else if (difference.inMinutes < 60) {
-      return '${difference.inMinutes}m ago';
-    } else if (difference.inHours < 24) {
-      return '${difference.inHours}h ago';
+    // For today, show time
+    if (isSameDay(date, now)) {
+      return 'Today';
+    } else if (difference.inDays == 1 && date.day > now.day) {
+      // Yesterday (accounting for month boundary)
+      return 'Yesterday';
     } else if (difference.inDays < 7) {
-      return '${difference.inDays}d ago';
-    } else if (difference.inDays < 30) {
-      final weeks = (difference.inDays / 7).floor();
-      return '${weeks}w ago';
-    } else if (difference.inDays < 365) {
-      final months = (difference.inDays / 30).floor();
-      return '${months}mo ago';
+      // Show day of week for recent dates
+      const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      return weekdays[date.weekday - 1];
     } else {
-      final years = (difference.inDays / 365).floor();
-      return '${years}y ago';
+      // Show actual date for older transactions
+      return formatShort(date);
     }
   }
 

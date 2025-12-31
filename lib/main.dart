@@ -13,7 +13,7 @@ import 'features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'features/auth/presentation/screens/lock_screen.dart';
 import 'features/auth/presentation/screens/onboarding_screen.dart';
 import 'features/auth/presentation/screens/pin_setup_screen.dart';
-import 'features/auth/presentation/screens/pin_verify_screen.dart';
+import 'features/auth/presentation/screens/pin_verify_screen.dart' as auth_pin;
 import 'features/auth/presentation/providers/auth_notifier.dart';
 import 'features/auth/presentation/providers/auth_state.dart';
 
@@ -242,7 +242,7 @@ class _LockScreenFlow extends StatelessWidget {
   const _LockScreenFlow();
   @override
   Widget build(BuildContext context) {
-    return PinVerifyScreen(
+    return auth_pin.PinVerifyScreen(
       onVerified: () {
         // Navigate to dashboard after verification
         Navigator.of(context).pushReplacement(

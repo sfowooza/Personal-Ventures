@@ -80,7 +80,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                       ),
                 ).animate().shake(),
 
-              const Spacer(),
+              const SizedBox(height: 32),
 
               // Number pad
               _buildNumberPad(theme),
@@ -202,6 +202,30 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                 ),
           ),
         ),
+      ),
+    );
+  }
+
+  // Hidden keyboard input for testing via adb
+  Widget _buildHiddenKeyboardInput() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 400),
+      child: TextField(
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        obscureText: false,
+        decoration: const InputDecoration(
+          border: InputBorder.none,
+          counterText: '',
+        ),
+        onChanged: (value) {
+          if (value.isNotEmpty) {
+            final lastChar = value.substring(value.length - 1);
+            if (lastChar.contains(RegExp(r'[0-9]'))) {
+              _onNumberPressed(lastChar);
+            }
+          }
+        },
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:personal_ventures/core/theme/theme_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:path_provider/path_provider.dart';
 import '../../../../services/data/data_service.dart';
 import '../../../../services/security/secure_storage_service.dart';
 import '../../../../services/database/drift_service.dart';
@@ -263,20 +264,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             const Text('Select what to export:'),
             const SizedBox(height: 16),
-            ListTile(
-              leading: const Icon(Icons.file_present, color: Colors.green),
-              title: const Text('Export as CSV'),
-              onTap: () => _exportData(context, ExportFormat.csv),
+            InkWell(
+              onTap: () {
+                Navigator.pop(context);
+                _exportData(context, ExportFormat.csv);
+              },
+              child: const ListTile(
+                leading: Icon(Icons.file_present, color: Colors.green),
+                title: Text('Export as CSV'),
+              ),
             ),
-            ListTile(
-              leading: const Icon(Icons.table_chart, color: Colors.blue),
-              title: const Text('Export as Excel'),
-              onTap: () => _exportData(context, ExportFormat.excel),
+            InkWell(
+              onTap: () {
+                Navigator.pop(context);
+                _exportData(context, ExportFormat.excel);
+              },
+              child: const ListTile(
+                leading: Icon(Icons.table_chart, color: Colors.blue),
+                title: Text('Export as Excel'),
+              ),
             ),
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
-              title: const Text('Export as PDF'),
-              onTap: () => _exportData(context, ExportFormat.pdf),
+            InkWell(
+              onTap: () {
+                Navigator.pop(context);
+                _exportData(context, ExportFormat.pdf);
+              },
+              child: const ListTile(
+                leading: Icon(Icons.picture_as_pdf, color: Colors.red),
+                title: Text('Export as PDF'),
+              ),
             ),
           ],
         ),
@@ -356,12 +372,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       final filePath = await DataService.backupData();
 
+      // Extract just the filename for display
+      final fileName = filePath.split('/').last;
+
       if (context.mounted) {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Backup Successful'),
-            content: Text('Encrypted backup saved to:\n$filePath'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Your data has been backed up to:'),
+                const SizedBox(height: 8),
+                Text(
+                  fileName,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Location:',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const Text(
+                  '/Android/data/com.inome.inome/files/',
+                  style: TextStyle(fontFamily: 'monospace', fontSize: 11),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  '💡 Save this file to Google Drive, Dropbox, or email it to yourself for safekeeping.',
+                  style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+                ),
+              ],
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -372,7 +420,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Navigator.pop(context);
                   DataService.openFile(filePath);
                 },
-                child: const Text('View'),
+                child: const Text('View File'),
               ),
             ],
           ),
@@ -388,11 +436,151 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _restoreData(BuildContext context) async {
-    // Use file picker to select backup file
-    // This would require file_picker package
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text('Restore feature - select backup file from device')),
+    // Show instructions for restoring data
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Restore Data'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'To restore your data:',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            const Text('1. Copy your backup file to:'),
+            const Text(
+              '/Android/data/com.inome.inome/files/',
+              style: TextStyle(fontFamily: 'monospace', fontSize: 11),
+            ),
+            const SizedBox(height: 8),
+            const Text('2. The backup file is named:'),
+            const Text(
+              'ventures_backup_YYYY-MM-DDTHH-MM-SS.json',
+              style: TextStyle(fontFamily: 'monospace', fontSize: 11),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              '3. Enter the backup filename below:',
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              decoration: const InputDecoration(
+                hintText: 'ventures_backup_2024-01-15T10-30-00.json',
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: (value) async {
+                if (value.isEmpty) return;
+                Navigator.pop(context);
+
+                // Show loading dialog
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (context) => const AlertDialog(
+                    content: Row(
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(width: 16),
+                        Text('Restoring data...'),
+                      ],
+                    ),
+                  ),
+                );
+
+                try {
+                  final dir = await getExternalStorageDirectory();
+                  if (dir == null) throw Exception('External storage not available');
+
+                  final filePath = '${dir.path}/$value';
+                  final result = await DataService.restoreData(filePath);
+
+                  if (context.mounted) {
+                    Navigator.pop(context); // Close loading dialog
+
+                    if (result['success'] == true) {
+                      showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Restore Successful'),
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Backup from: ${result['backup_date']}'),
+                              const SizedBox(height: 12),
+                              Text('Restored:'),
+                              if (result['incomes_restored'] != null)
+                                Text('  • ${result['incomes_restored']} incomes'),
+                              if (result['expenses_restored'] != null)
+                                Text('  • ${result['expenses_restored']} expenses'),
+                              if (result['investments_restored'] != null)
+                                Text('  • ${result['investments_restored']} investments'),
+                              if (result['savings_restored'] != null)
+                                Text('  • ${result['savings_restored']} savings'),
+                              if (result['creditors_restored'] != null)
+                                Text('  • ${result['creditors_restored']} creditors'),
+                              if (result['debtors_restored'] != null)
+                                Text('  • ${result['debtors_restored']} debtors'),
+                              if (result['budgets_restored'] != null)
+                                Text('  • ${result['budgets_restored']} budgets'),
+                              if (result['notes_restored'] != null)
+                                Text('  • ${result['notes_restored']} notes'),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Note: You will need to set up your PIN again for security.',
+                                style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+                              ),
+                            ],
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                // Restart app to apply changes
+                                Navigator.of(context).pushAndRemoveUntil(
+                                  MaterialPageRoute(builder: (context) => const OnboardingScreen()),
+                                  (route) => false,
+                                );
+                              },
+                              child: const Text('OK'),
+                            ),
+                          ],
+                        ),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Restore failed: ${result['error']}'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    Navigator.pop(context); // Close loading dialog
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Restore failed: $e'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
     );
   }
 

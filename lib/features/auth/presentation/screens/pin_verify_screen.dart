@@ -109,33 +109,7 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
                       ),
                 ).animate().shake(),
 
-              const Spacer(),
-
-              // Biometric button (if available)
-              Consumer(
-                builder: (context, ref, child) {
-                  return FutureBuilder<bool>(
-                    future: ref.read(authNotifierProvider.notifier).isBiometricAvailable(),
-                    builder: (context, snapshot) {
-                      if (snapshot.data == true) {
-                        return IconButton(
-                          onPressed: _isLoading ? null : _authenticateBiometric,
-                          icon: Icon(
-                            Icons.fingerprint,
-                            size: 32,
-                            color: _isLoading
-                                ? theme.colorScheme.outlineVariant
-                                : theme.colorScheme.primary,
-                          ),
-                        ).animate().fadeIn(delay: 300.ms);
-                      }
-                      return const SizedBox.shrink();
-                    },
-                  );
-                },
-              ),
-
-              const SizedBox(height: 32),
+              const SizedBox(height: 16),
 
               // Number pad
               _buildNumberPad(theme),
@@ -283,24 +257,6 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
         _pin.removeLast();
         _isError = false;
       });
-    }
-  }
-
-  Future<void> _authenticateBiometric() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    final success = await ref.read(authNotifierProvider.notifier).authenticateWithBiometric();
-
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
-
-      if (success) {
-        widget.onVerified?.call();
-      }
     }
   }
 }

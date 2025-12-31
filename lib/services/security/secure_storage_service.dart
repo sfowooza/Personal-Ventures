@@ -22,6 +22,8 @@ class SecureStorageService {
   static const String _selectedThemeKey = 'selected_theme';
   static const String _lastBackupKey = 'last_backup';
   static const String _pinSetupCompletedKey = 'pin_setup_completed';
+  static const String _appLockRequiredKey = 'app_lock_required';
+  static const String _lastAuthTimeKey = 'last_auth_time';
 
   // ==================== Master Key ====================
   Future<void> saveMasterKey(String key) async {
@@ -213,5 +215,51 @@ class SecureStorageService {
       totalSize += entry.key.length + entry.value.length;
     }
     return totalSize;
+  }
+
+  // ==================== App Lock State ====================
+  Future<void> setAppLockRequired(bool required) async {
+    await _storage.write(key: _appLockRequiredKey, value: required.toString());
+  }
+
+  Future<bool> isAppLockRequired() async {
+    final value = await _storage.read(key: _appLockRequiredKey);
+    return value == 'true';
+  }
+
+  Future<void> setLastAuthTime(DateTime time) async {
+    await _storage.write(key: _lastAuthTimeKey, value: time.toIso8601String());
+  }
+
+  Future<DateTime?> getLastAuthTime() async {
+    final value = await _storage.read(key: _lastAuthTimeKey);
+    if (value == null) return null;
+    try {
+      return DateTime.parse(value);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Future<bool> shouldLockOnStartup() async {
+    // Check if PIN is set
+    if (!await isPinSet()) return false;
+
+    // Check if app lock is required (was backgrounded or manually locked)
+    final lockRequired = await isAppLockRequired();
+    if (lockRequired) return true;
+
+    // Also lock if it's been more than 5 minutes since last auth
+    final lastAuth = await getLastAuthTime();
+    if (lastAuth != null) {
+      final elapsed = DateTime.now().difference(lastAuth);
+      if (elapsed.inMinutes >= 5) return true;
+    }
+
+    return false;
+  }
+
+  Future<void> clearAppLockRequired() async {
+    await _storage.delete(key: _appLockRequiredKey);
   }
 }

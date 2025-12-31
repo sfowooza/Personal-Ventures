@@ -5,7 +5,6 @@ import 'package:csv/csv.dart';
 import 'package:excel/excel.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-// removed unused printing import
 
 import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
@@ -16,12 +15,12 @@ import 'package:open_file/open_file.dart';
 import 'dart:typed_data';
 import 'package:drift/drift.dart';
 import '../database/drift_service.dart';
+import '../security/secure_storage_service.dart';
 import '../../core/utils/currency_formatter.dart';
 
 typedef EncryptKey = enc.Key;
 
 enum ExportFormat { csv, excel, pdf }
-
 enum ExportType {
   all,
   incomes,
@@ -300,8 +299,6 @@ class DataService {
     final sheetName = excel.getDefaultSheet();
     if (sheetName == null) return '';
     final sheet = excel[sheetName];
-    sheet.cell(CellIndex.indexByString('A1')).value =
-        TextCellValue('Exported Data');
 
     // Add headers
     if (data.isNotEmpty) {
@@ -330,11 +327,10 @@ class DataService {
     if (dir == null) throw Exception('External storage not available');
     final file = File('${dir.path}/$filename.xlsx');
 
-    // Save and encrypt
+    // Save as binary Excel file (not encrypted for compatibility)
     final bytes = excel.encode();
     if (bytes == null) throw Exception('Failed to encode Excel file');
-    final encryptedData = _encryptData(base64Encode(bytes), key);
-    await file.writeAsString(encryptedData);
+    await file.writeAsBytes(bytes);
 
     return file.path;
   }
@@ -421,18 +417,22 @@ class DataService {
     }
   }
 
-  // Backup all data
+  // Backup all data including settings, PIN, and financial years
   static Future<String> backupData() async {
     final status = await Permission.storage.request();
     if (!status.isGranted) {
       throw Exception('Storage permission not granted');
     }
 
-    final key = await _getEncryptionKey();
     final db = DriftService.instance;
 
-    // Get all data
+    // Get all application data
     final allData = {
+      'version': '1.0',
+      'backup_date': DateTime.now().toIso8601String(),
+      'app_version': '1.0.0',
+
+      // Financial data
       'incomes': await db.select(db.incomes).get(),
       'expenses': await db.select(db.expenses).get(),
       'investments': await db.select(db.investments).get(),
@@ -442,40 +442,443 @@ class DataService {
       'notes': await db.select(db.planningNotes).get(),
       'budgets': await db.select(db.budgets).get(),
       'insights': await db.select(db.aIInsights).get(),
-      'backup_date': DateTime.now().toIso8601String(),
+      'transactions': await db.select(db.transactions).get(),
+
+      // Financial years
+      'financial_years': await db.select(db.financialYears).get(),
+
+      // Settings (from secure storage) - using static methods
+      'settings': {
+        'selected_currency': await SecureStorageService.getSelectedCurrency(),
+        'selected_theme': await SecureStorageService.getSelectedTheme(),
+        // Note: PIN hash and setup status are NOT included for security reasons
+        // User will need to set up PIN again after restore
+      },
     };
 
     final jsonString = jsonEncode(allData);
-    final encryptedData = _encryptData(jsonString, key);
 
     final dir = await getExternalStorageDirectory();
     if (dir == null) throw Exception('External storage not available');
-    final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-');
+    final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').split('.')[0];
     final file = File('${dir.path}/ventures_backup_$timestamp.json');
-    await file.writeAsString(encryptedData);
+    await file.writeAsString(jsonString);
 
     return file.path;
   }
 
-  // Restore data from backup
-  static Future<bool> restoreData(String filePath) async {
+  // Restore data from backup file
+  static Future<Map<String, dynamic>> restoreData(String filePath) async {
     try {
-      final key = await _getEncryptionKey();
       final file = File(filePath);
-      final encryptedData = await file.readAsString();
-      final decryptedData = _decryptData(encryptedData, key);
-      final allData = jsonDecode(decryptedData) as Map<String, dynamic>;
+      if (!await file.exists()) {
+        throw Exception('Backup file not found');
+      }
+
+      final jsonString = await file.readAsString();
+      final allData = jsonDecode(jsonString) as Map<String, dynamic>;
+
+      // Verify backup version
+      final version = allData['version'] as String?;
+      if (version == null) {
+        throw Exception('Invalid backup file format');
+      }
 
       final db = DriftService.instance;
+      final results = <String, dynamic>{};
 
-      // Restore data (simplified - in production, use transactions)
-      // TODO: Implement proper restore with transaction support
+      // Use transaction for atomic restore
+      await db.transaction(() async {
+        // Clear existing data
+        await _clearAllTables(db);
 
-      return true;
+        // Restore incomes
+        final incomes = allData['incomes'] as List?;
+        if (incomes != null && incomes.isNotEmpty) {
+          int count = 0;
+          for (final item in incomes) {
+            try {
+              final data = _parseIncomeData(item);
+              await db.into(db.incomes).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring income: $e');
+            }
+          }
+          results['incomes_restored'] = count;
+        }
+
+        // Restore expenses
+        final expenses = allData['expenses'] as List?;
+        if (expenses != null && expenses.isNotEmpty) {
+          int count = 0;
+          for (final item in expenses) {
+            try {
+              final data = _parseExpenseData(item);
+              await db.into(db.expenses).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring expense: $e');
+            }
+          }
+          results['expenses_restored'] = count;
+        }
+
+        // Restore investments
+        final investments = allData['investments'] as List?;
+        if (investments != null && investments.isNotEmpty) {
+          int count = 0;
+          for (final item in investments) {
+            try {
+              final data = _parseInvestmentData(item);
+              await db.into(db.investments).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring investment: $e');
+            }
+          }
+          results['investments_restored'] = count;
+        }
+
+        // Restore savings
+        final savings = allData['savings'] as List?;
+        if (savings != null && savings.isNotEmpty) {
+          int count = 0;
+          for (final item in savings) {
+            try {
+              final data = _parseSavingsData(item);
+              await db.into(db.savingsAccounts).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring savings: $e');
+            }
+          }
+          results['savings_restored'] = count;
+        }
+
+        // Restore creditors
+        final creditors = allData['creditors'] as List?;
+        if (creditors != null && creditors.isNotEmpty) {
+          int count = 0;
+          for (final item in creditors) {
+            try {
+              final data = _parseCreditorData(item);
+              await db.into(db.creditors).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring creditor: $e');
+            }
+          }
+          results['creditors_restored'] = count;
+        }
+
+        // Restore debtors
+        final debtors = allData['debtors'] as List?;
+        if (debtors != null && debtors.isNotEmpty) {
+          int count = 0;
+          for (final item in debtors) {
+            try {
+              final data = _parseDebtorData(item);
+              await db.into(db.debtors).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring debtor: $e');
+            }
+          }
+          results['debtors_restored'] = count;
+        }
+
+        // Restore budgets
+        final budgets = allData['budgets'] as List?;
+        if (budgets != null && budgets.isNotEmpty) {
+          int count = 0;
+          for (final item in budgets) {
+            try {
+              final data = _parseBudgetData(item);
+              await db.into(db.budgets).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring budget: $e');
+            }
+          }
+          results['budgets_restored'] = count;
+        }
+
+        // Restore notes
+        final notes = allData['notes'] as List?;
+        if (notes != null && notes.isNotEmpty) {
+          int count = 0;
+          for (final item in notes) {
+            try {
+              final data = _parseNotesData(item);
+              await db.into(db.planningNotes).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring note: $e');
+            }
+          }
+          results['notes_restored'] = count;
+        }
+
+        // Restore insights
+        final insights = allData['insights'] as List?;
+        if (insights != null && insights.isNotEmpty) {
+          int count = 0;
+          for (final item in insights) {
+            try {
+              final data = _parseInsightsData(item);
+              await db.into(db.aIInsights).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring insight: $e');
+            }
+          }
+          results['insights_restored'] = count;
+        }
+
+        // Restore financial years
+        final financialYears = allData['financial_years'] as List?;
+        if (financialYears != null && financialYears.isNotEmpty) {
+          int count = 0;
+          for (final item in financialYears) {
+            try {
+              final data = _parseFinancialYearData(item);
+              await db.into(db.financialYears).insert(data);
+              count++;
+            } catch (e) {
+              debugPrint('Error restoring financial year: $e');
+            }
+          }
+          results['financial_years_restored'] = count;
+        }
+      });
+
+      // Restore settings
+      final settings = allData['settings'] as Map<String, dynamic>?;
+      if (settings != null) {
+        try {
+          final currency = settings['selected_currency'] as String?;
+          if (currency != null) {
+            await SecureStorageService.setSelectedCurrency(currency);
+          }
+
+          final theme = settings['selected_theme'] as String?;
+          if (theme != null) {
+            await SecureStorageService.setSelectedTheme(theme);
+          }
+
+          results['settings_restored'] = true;
+        } catch (e) {
+          debugPrint('Error restoring settings: $e');
+          results['settings_restored'] = false;
+        }
+      }
+
+      results['success'] = true;
+      results['backup_date'] = allData['backup_date'];
+      return results;
     } catch (e) {
-      print('Restore error: $e');
-      return false;
+      debugPrint('Restore error: $e');
+      return {
+        'success': false,
+        'error': e.toString(),
+      };
     }
+  }
+
+  // Helper: Clear all tables
+  static Future<void> _clearAllTables(AppDatabase db) async {
+    await db.delete(db.incomes).go();
+    await db.delete(db.expenses).go();
+    await db.delete(db.investments).go();
+    await db.delete(db.savingsAccounts).go();
+    await db.delete(db.creditors).go();
+    await db.delete(db.debtors).go();
+    await db.delete(db.planningNotes).go();
+    await db.delete(db.budgets).go();
+    await db.delete(db.aIInsights).go();
+    await db.delete(db.transactions).go();
+    await db.delete(db.financialYears).go();
+  }
+
+  // Helper parsers for restore
+  static IncomesCompanion _parseIncomeData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return IncomesCompanion.insert(
+      dateEarned: DateTime.parse(map['date_earned'] as String),
+      amount: map['amount'] as double,
+      description: map['description'] as String,
+      type: map['type'] as String,
+      status: map['status'] as String? ?? 'pending',
+      medium: map['medium'] as String? ?? 'other',
+      tags: map['tags'] as List<String>? ?? [],
+      isRecurring: map['is_recurring'] as bool? ?? false,
+      receiptPaths: map['receipt_paths'] as List<String>? ?? [],
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+      updatedAt: now,
+    );
+  }
+
+  static ExpensesCompanion _parseExpenseData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return ExpensesCompanion.insert(
+      dateSpent: DateTime.parse(map['date_spent'] as String),
+      amount: map['amount'] as double,
+      description: map['description'] as String,
+      category: map['category'] as String,
+      method: map['method'] as String? ?? 'cash',
+      isPlanned: map['is_planned'] as bool? ?? false,
+      tags: map['tags'] as List<String>? ?? [],
+      isRecurring: map['is_recurring'] as bool? ?? false,
+      receiptPaths: map['receipt_paths'] as List<String>? ?? [],
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+      updatedAt: now,
+    );
+  }
+
+  static InvestmentsCompanion _parseInvestmentData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return InvestmentsCompanion.insert(
+      name: map['name'] as String,
+      type: map['type'] as String,
+      startDate: DateTime.parse(map['start_date'] as String),
+      initialInvestment: map['initial_investment'] as double,
+      currentValue: map['current_value'] as double,
+      riskLevel: map['risk_level'] as String? ?? 'medium',
+      status: map['status'] as String? ?? 'active',
+      documents: map['documents'] as List<String>? ?? [],
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+      updatedAt: now,
+    );
+  }
+
+  static SavingsAccountsCompanion _parseSavingsData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return SavingsAccountsCompanion.insert(
+      accountName: map['account_name'] as String,
+      type: map['type'] as String,
+      currentBalance: map['current_balance'] as double,
+      targetAmount: map['target_amount'] as double? ?? 0,
+      openingDate: DateTime.parse(map['opening_date'] as String),
+      isActive: map['is_active'] as bool? ?? true,
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+      updatedAt: now,
+    );
+  }
+
+  static CreditorsCompanion _parseCreditorData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return CreditorsCompanion.insert(
+      name: map['name'] as String,
+      amountOwed: map['amount_owed'] as double,
+      amountPaid: map['amount_paid'] as double? ?? 0,
+      borrowDate: DateTime.parse(map['borrow_date'] as String),
+      status: map['status'] as String? ?? 'active',
+      documents: map['documents'] as List<String>? ?? [],
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+      updatedAt: now,
+    );
+  }
+
+  static DebtorsCompanion _parseDebtorData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return DebtorsCompanion.insert(
+      name: map['name'] as String,
+      amountOwed: map['amount_owed'] as double,
+      amountRepaid: map['amount_repaid'] as double? ?? 0,
+      lentDate: DateTime.parse(map['lent_date'] as String),
+      status: map['status'] as String? ?? 'active',
+      documents: map['documents'] as List<String>? ?? [],
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+      updatedAt: now,
+    );
+  }
+
+  static BudgetsCompanion _parseBudgetData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return BudgetsCompanion.insert(
+      name: map['name'] as String,
+      category: map['category'] as String,
+      amount: map['amount'] as double,
+      spent: map['spent'] as double? ?? 0,
+      startDate: DateTime.parse(map['start_date'] as String),
+      endDate: DateTime.parse(map['end_date'] as String),
+      period: map['period'] as String? ?? 'monthly',
+      isActive: map['is_active'] as bool? ?? true,
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+      updatedAt: now,
+    );
+  }
+
+  static PlanningNotesCompanion _parseNotesData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return PlanningNotesCompanion.insert(
+      title: map['title'] as String,
+      content: map['content'] as String,
+      category: map['category'] as String? ?? 'general',
+      tags: map['tags'] as List<String>? ?? [],
+      isCompleted: map['is_completed'] as bool? ?? false,
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+      updatedAt: now,
+    );
+  }
+
+  static AIInsightsCompanion _parseInsightsData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return AIInsightsCompanion.insert(
+      generatedAt: map['generated_at'] != null
+          ? DateTime.parse(map['generated_at'] as String)
+          : now,
+      type: map['type'] as String? ?? 'general',
+      title: map['title'] as String? ?? 'Insight',
+      description: map['description'] as String? ?? map['content'] as String? ?? '',
+      isRead: map['is_read'] as bool? ?? false,
+      isActioned: map['is_actioned'] as bool? ?? false,
+      actions: map['actions'] as List<String>? ?? [],
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+    );
+  }
+
+  static FinancialYearsCompanion _parseFinancialYearData(dynamic item) {
+    final map = item as Map<String, dynamic>;
+    final now = DateTime.now();
+    return FinancialYearsCompanion.insert(
+      name: map['name'] as String,
+      startDate: DateTime.parse(map['start_date'] as String),
+      endDate: DateTime.parse(map['end_date'] as String),
+      status: map['status'] as String,
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : now,
+      updatedAt: now,
+    );
   }
 
   // Open exported file
