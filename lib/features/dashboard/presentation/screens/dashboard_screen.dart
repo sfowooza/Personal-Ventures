@@ -193,49 +193,61 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
               ),
 
-              // GitHub ribbon at top right corner
+              // GitHub ribbon at bottom left corner
               Positioned(
-                top: 0,
-                right: 0,
+                bottom: 20,
+                left: -50,
                 child: GestureDetector(
                   onTap: () async {
                     final uri = Uri.parse('https://github.com/sfowooza');
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    debugPrint('GitHub ribbon tapped, launching: $uri');
+                    try {
+                      final launched = await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                      debugPrint('GitHub launch result: $launched');
+                      if (!launched) {
+                        debugPrint('Could not launch GitHub URL');
+                      }
+                    } catch (e) {
+                      debugPrint('Error launching GitHub URL: $e');
                     }
                   },
                   child: Transform.rotate(
                     angle: 0.785398, // 45 degrees in radians
-                    alignment: Alignment.topRight,
                     child: Container(
-                      width: 180,
+                      width: 200,
                       height: 40,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF6e5494), Color(0xFF8a63d2)],
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF9C27B0), Color(0xFF7B1FA2)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.code,
-                            color: Colors.white,
-                            size: 14,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Fork Me on GitHub',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
                           ),
                         ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'Fork me on GitHub',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          shadows: [
+                            Shadow(
+                              color: Color(0x4D000000),
+                              offset: Offset(1, 1),
+                              blurRadius: 2,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

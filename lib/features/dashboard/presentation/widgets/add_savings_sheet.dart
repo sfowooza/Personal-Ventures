@@ -311,13 +311,11 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       labelText: 'Current Balance',
                       hintText: '0',
                       border: const OutlineInputBorder(),
-                      prefixText: 'UGX ',
                       prefixIcon: const Icon(Icons.money),
                       helperText: 'Amount in Ugandan Shillings (UGX)',
                       helperStyle: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.primary,
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -340,13 +338,11 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       labelText: 'Target Amount (Optional)',
                       hintText: '0',
                       border: const OutlineInputBorder(),
-                      prefixText: 'UGX ',
                       prefixIcon: const Icon(Icons.flag),
                       helperText: 'Savings goal amount in Ugandan Shillings (UGX)',
                       helperStyle: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.primary,
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                     ),
                   ),
                   const SizedBox(height: 16),

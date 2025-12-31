@@ -186,20 +186,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 subtitle: const Text('1.0.0'),
               ),
               ListTile(
-                leading: const Icon(Icons.description),
+                leading: const Icon(Icons.privacy_tip_outlined),
                 title: const Text('Privacy Policy'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // Show privacy policy
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.gavel),
-                title: const Text('Terms of Service'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // Show terms
-                },
+                onTap: () => _showPrivacyPolicy(context),
               ),
             ],
           ),
@@ -644,5 +634,163 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         }
       }
     }
+  }
+
+  void _showPrivacyPolicy(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Privacy Policy'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: const [
+              Text(
+                'Ventures - Personal Finance Tracker',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              SizedBox(height: 16),
+              Text(
+                'Last Updated: December 2024',
+                style: TextStyle(color: Colors.grey, fontSize: 12),
+              ),
+              SizedBox(height: 20),
+
+              Text(
+                '1. Data Storage',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Ventures is a locally-installed application that stores all your personal and financial data locally on your device. Your data never leaves your device unless you explicitly choose to export or backup it.',
+              ),
+              SizedBox(height: 16),
+
+              Text(
+                '2. Data We Collect',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'The app collects and stores the following information locally on your device:',
+              ),
+              SizedBox(height: 8),
+              Text('• Personal Finance Data:', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('  - Income transactions and sources'),
+              Text('  - Expense records and categories'),
+              Text('  - Investment and savings account details'),
+              Text('  - Creditor and debtor information'),
+              Text('  - Budget targets and planning notes'),
+              SizedBox(height: 8),
+              Text('• Security Data:', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('  - PIN code for app lock (encrypted with AES-256)'),
+              Text('  - App preferences (theme, currency)'),
+              SizedBox(height: 16),
+
+              Text(
+                '3. PIN Security',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Your PIN code is encrypted using AES-256 encryption and stored securely on your device using Flutter Secure Storage. The PIN is never transmitted over any network or stored on any external servers.',
+              ),
+              SizedBox(height: 16),
+
+              Text(
+                '4. Data Backup & Export',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'You can choose to export your data as CSV, Excel, or PDF files or create backup files. These files are stored locally on your device. It is your responsibility to handle these files securely if you choose to share or store them elsewhere (cloud storage, email, etc.).',
+              ),
+              SizedBox(height: 16),
+
+              Text(
+                '5. No Online Accounts',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Ventures does not require you to create an online account. No user data is collected, transmitted, or stored on any external servers. All functionality works completely offline.',
+              ),
+              SizedBox(height: 16),
+
+              Text(
+                '6. Permissions',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text('The app may request the following permissions:'),
+              Text('  • Storage: To save export/backup files to your device'),
+              SizedBox(height: 16),
+
+              Text(
+                '7. Children\'s Privacy',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'This app is not intended for use by children under the age of 13. We do not knowingly collect any data from children.',
+              ),
+              SizedBox(height: 16),
+
+              Text(
+                '8. Data Retention & Deletion',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'You can delete all your data at any time through the "Clear All Data" option in Settings. This will permanently remove all transactions, accounts, PIN, and preferences from your device.',
+              ),
+              SizedBox(height: 16),
+
+              Text(
+                '9. Third-Party Services',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'This app does not integrate with any third-party services that collect your data. Any links to external websites (such as GitHub) are provided for convenience and are not covered by this privacy policy.',
+              ),
+              SizedBox(height: 16),
+
+              Text(
+                '10. Changes to This Policy',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'We may update this privacy policy from time to time. Any changes will be reflected in this section of the app.',
+              ),
+              SizedBox(height: 16),
+
+              Text(
+                '11. Contact Us',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'If you have questions about this privacy policy or how your data is handled, please visit our GitHub repository: https://github.com/sfowooza',
+              ),
+              SizedBox(height: 20),
+
+              Text(
+                'By using Ventures, you agree to this privacy policy and the handling of your data as described above.',
+                style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 }
