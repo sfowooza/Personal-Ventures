@@ -5,6 +5,7 @@ import '../../../../core/constants/colors.dart' as core_colors;
 import '../../../savings/presentation/screens/savings_screen.dart';
 import '../../../investments/presentation/screens/investments_screen.dart';
 import '../screens/transactions_screen.dart';
+import '../screens/monthly_reports_screen.dart';
 import '../../../creditors/presentation/screens/creditors_screen.dart';
 import '../../../debtors/presentation/screens/debtors_screen.dart';
 import '../../../planning/presentation/screens/planning_notes_screen.dart';
@@ -38,12 +39,21 @@ class QuickActions extends ConsumerWidget {
           children: [
             Expanded(
               child: _QuickActionButton(
-                icon: Icons.calendar_today,
-                label: 'Reports',
+                icon: Icons.bar_chart,
+                label: 'Monthly',
                 color: const Color(0xFF7C4DFF),
-                onTap: () => _navigateToFinancialYears(context),
+                onTap: () => _navigateToMonthlyReports(context),
               ),
             ).animate().fadeIn(delay: 0.ms).slideX(begin: -0.2, end: 0),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionButton(
+                icon: Icons.calendar_today,
+                label: 'Fin. Years',
+                color: const Color(0xFF5E35B1),
+                onTap: () => _navigateToFinancialYears(context),
+              ),
+            ).animate().fadeIn(delay: 50.ms).slideX(begin: -0.15, end: 0),
             const SizedBox(width: 12),
             Expanded(
               child: _QuickActionButton(
@@ -57,20 +67,11 @@ class QuickActions extends ConsumerWidget {
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.show_chart,
-                label: 'Investments',
+                label: 'Invest',
                 color: core_colors.AppColors.investmentColor,
                 onTap: () => _navigateToInvestments(context),
               ),
-            ).animate().fadeIn(delay: 200.ms).slideX(begin: 0.1, end: 0),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionButton(
-                icon: Icons.analytics,
-                label: 'Health',
-                color: const Color(0xFF00BCD4),
-                onTap: () => _navigateToAIInsights(context),
-              ),
-            ).animate().fadeIn(delay: 250.ms).slideX(begin: 0.2, end: 0),
+            ).animate().fadeIn(delay: 150.ms).slideX(begin: 0.1, end: 0),
           ],
         ),
         const SizedBox(height: 12),
@@ -78,12 +79,21 @@ class QuickActions extends ConsumerWidget {
           children: [
             Expanded(
               child: _QuickActionButton(
+                icon: Icons.analytics,
+                label: 'Health',
+                color: const Color(0xFF00BCD4),
+                onTap: () => _navigateToAIInsights(context),
+              ),
+            ).animate().fadeIn(delay: 200.ms).slideX(begin: -0.2, end: 0),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionButton(
                 icon: Icons.pie_chart,
                 label: 'Budgets',
                 color: const Color(0xFF6C68FF),
                 onTap: () => _navigateToBudgets(context),
               ),
-            ).animate().fadeIn(delay: 300.ms).slideX(begin: -0.2, end: 0),
+            ).animate().fadeIn(delay: 250.ms).slideX(begin: -0.1, end: 0),
             const SizedBox(width: 12),
             Expanded(
               child: _QuickActionButton(
@@ -92,16 +102,16 @@ class QuickActions extends ConsumerWidget {
                 color: const Color(0xFFFF9800),
                 onTap: () => _navigateToCreditors(context),
               ),
-            ).animate().fadeIn(delay: 400.ms).slideX(begin: -0.1, end: 0),
+            ).animate().fadeIn(delay: 300.ms).slideX(begin: 0, end: 0),
             const SizedBox(width: 12),
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.sentiment_satisfied,
-                label: 'Money Owed',
+                label: 'Owed to You',
                 color: const Color(0xFF9C27B0),
                 onTap: () => _navigateToDebtors(context),
               ),
-            ).animate().fadeIn(delay: 500.ms).slideX(begin: 0.1, end: 0),
+            ).animate().fadeIn(delay: 350.ms).slideX(begin: 0.1, end: 0),
           ],
         ),
         const SizedBox(height: 12),
@@ -109,15 +119,51 @@ class QuickActions extends ConsumerWidget {
           children: [
             Expanded(
               child: _QuickActionButton(
+                icon: Icons.arrow_circle_down,
+                label: 'Income',
+                color: const Color(0xFF4CAF50),
+                onTap: () => _showIncomeSheet(context),
+              ),
+            ).animate().fadeIn(delay: 400.ms).slideX(begin: -0.2, end: 0),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionButton(
+                icon: Icons.arrow_circle_up,
+                label: 'Expenses',
+                color: const Color(0xFFF44336),
+                onTap: () => _showExpenseSheet(context),
+              ),
+            ).animate().fadeIn(delay: 500.ms).slideX(begin: -0.1, end: 0),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionButton(
                 icon: Icons.note_outlined,
                 label: 'Notes',
                 color: const Color(0xFF00BCD4),
                 onTap: () => _navigateToNotes(context),
               ),
-            ).animate().fadeIn(delay: 600.ms).slideX(begin: -0.2, end: 0),
+            ).animate().fadeIn(delay: 600.ms).slideX(begin: 0, end: 0),
           ],
         ),
       ],
+    );
+  }
+
+  void _showIncomeSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => const AddIncomeSheet(),
+    );
+  }
+
+  void _showExpenseSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => const AddExpenseSheet(),
     );
   }
 
@@ -125,6 +171,14 @@ class QuickActions extends ConsumerWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => const FinancialYearsScreen(),
+      ),
+    );
+  }
+
+  void _navigateToMonthlyReports(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const MonthlyReportsScreen(),
       ),
     );
   }

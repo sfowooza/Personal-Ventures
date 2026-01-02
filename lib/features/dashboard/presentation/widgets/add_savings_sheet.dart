@@ -307,15 +307,11 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       FilteringTextInputFormatter.digitsOnly,
                       _ThousandsSeparatorInputFormatter(),
                     ],
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: 'Current Balance',
                       hintText: '0',
-                      border: const OutlineInputBorder(),
-                      prefixIcon: const Icon(Icons.money),
-                      helperText: 'Amount in Ugandan Shillings (UGX)',
-                      helperStyle: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.money),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -324,7 +320,7 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
 
                   // Target Amount
                   TextFormField(
@@ -334,18 +330,14 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       FilteringTextInputFormatter.digitsOnly,
                       _ThousandsSeparatorInputFormatter(),
                     ],
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: 'Target Amount (Optional)',
                       hintText: '0',
-                      border: const OutlineInputBorder(),
-                      prefixIcon: const Icon(Icons.flag),
-                      helperText: 'Savings goal amount in Ugandan Shillings (UGX)',
-                      helperStyle: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.flag),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
 
                   // Opening Date Picker
                   InkWell(

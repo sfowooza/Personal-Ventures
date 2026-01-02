@@ -23,39 +23,7 @@ void main() async {
   // Initialize Drift database
   await DriftService.initialize();
 
-  // Clear all existing data for fresh start (REMOVE THIS IN PRODUCTION)
-  try {
-    await DriftService.clearAll();
-    print('Database cleared for fresh start');
-  } catch (e) {
-    print('Note: Could not clear database: $e');
-  }
-
-  // Reset secure storage for fresh start (REMOVE THIS IN PRODUCTION)
-  try {
-    final storage = SecureStorageService();
-    await storage.clearAppDataOnly();
-    print('App data cleared for fresh start');
-  } catch (e) {
-    print('Note: Could not clear app data: $e');
-  }
-
-  // Also clear onboarding flag for testing
-  try {
-    final storage = SecureStorageService();
-    // Reset onboarding by deleting the key
-    await storage.delete('onboarded');
-    print('Onboarding flag cleared');
-  } catch (e) {
-    print('Note: Could not clear onboarding: $e');
-  }
-
-  // Seed sample data for testing - DISABLED for fresh start
-  // try {
-  //   await SeedData.seedAll();
-  // } catch (e) {
-  //   print('Note: Sample data not added: $e');
-  // }
+  // NOTE: Data clearing code removed for production - data now persists
 
   runApp(
     const ProviderScope(
