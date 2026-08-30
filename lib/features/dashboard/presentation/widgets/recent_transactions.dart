@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:widget_and_text_animator/widget_and_text_animator.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import '../../../../services/database/drift_service.dart';
-import '../../../../core/constants/enums.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/theme/page_routes.dart';
 import '../providers/dashboard_provider.dart';
 import '../screens/transactions_screen.dart';
 
@@ -20,53 +22,96 @@ class RecentTransactions extends ConsumerWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withOpacity(0.5),
+          color: theme.colorScheme.primary.withOpacity(0.15),
+          width: 1,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  theme.colorScheme.surface.withOpacity(0.75),
+                  theme.colorScheme.surface.withOpacity(0.45),
+                ],
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+          // Header — fade-in on load
           Padding(
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                      colors: [
+                        theme.colorScheme.primaryContainer,
+                        theme.colorScheme.primaryContainer.withOpacity(0.7),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
                     Icons.receipt_long,
-                    size: 20,
+                    size: 22,
                     color: theme.colorScheme.primary,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  'Recent Transactions',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextAnimator(
+                        'Recent Transactions',
+                        incomingEffect:
+                            WidgetTransitionEffects.incomingSlideInFromLeft(
+                          duration: const Duration(milliseconds: 500),
+                        ),
+                        characterDelay: const Duration(milliseconds: 20),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                            ),
                       ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Latest activity',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
+                      ),
+                    ],
+                  ),
                 ),
-                const Spacer(),
-                TextButton(
+                TextButton.icon(
                   onPressed: () {
-                    Navigator.push(
+                    NavigatorExtension.pushSlideRight(
                       context,
-                      MaterialPageRoute(
-                        builder: (context) => const TransactionsScreen(),
-                      ),
+                      const TransactionsScreen(),
                     );
                   },
-                  child: const Text('See all'),
+                  icon: const Icon(Icons.arrow_forward, size: 16),
+                  label: const Text('See all'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.primary,
+                    textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
-            ).animate().fadeIn(),
+            ).animate().fadeIn(duration: 400.ms, curve: Curves.easeOutCubic).slideX(begin: -0.3, end: 0, duration: 400.ms, curve: Curves.easeOutCubic),
           ),
 
           // Transaction list
@@ -78,31 +123,58 @@ class RecentTransactions extends ConsumerWidget {
 
               return Column(
                 children: [
-                  ...data.recentTransactions.take(5).map((transaction) {
+                  ...data.recentTransactions.take(5).toList().asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final transaction = entry.value;
                     return _TransactionListItem(
                       transaction: transaction,
-                    ).animate(delay: 50.ms).fadeIn().slideX(begin: 0.1, end: 0);
-                  }).toList(),
+                      index: index,
+                    );
+                  }),
                   const SizedBox(height: 8),
                 ],
               );
             },
-            loading: () => const Padding(
-              padding: EdgeInsets.all(40),
+            loading: () => Padding(
+              padding: const EdgeInsets.all(40),
               child: Center(
-                child: CircularProgressIndicator(),
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    theme.colorScheme.primary,
+                  ),
+                ),
               ),
             ),
-            error: (_, __) => const Padding(
-              padding: EdgeInsets.all(40),
+            error: (_, __) => Padding(
+              padding: const EdgeInsets.all(40),
               child: Center(
-                child: Icon(Icons.error_outline, size: 48),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: theme.colorScheme.error,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Failed to load transactions',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
       ),
-    );
+    ),
+  ),
+),
+);
   }
 
   Widget _buildEmptyState(ThemeData theme, BuildContext context) {
@@ -126,11 +198,9 @@ class RecentTransactions extends ConsumerWidget {
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: () {
-                Navigator.push(
+                NavigatorExtension.pushSlideRight(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const TransactionsScreen(),
-                  ),
+                  const TransactionsScreen(),
                 );
               },
               icon: const Icon(Icons.add),
@@ -145,9 +215,11 @@ class RecentTransactions extends ConsumerWidget {
 
 class _TransactionListItem extends ConsumerWidget {
   final UnifiedTransaction transaction;
+  final int index;
 
   const _TransactionListItem({
     required this.transaction,
+    required this.index,
   });
 
   Future<void> _deleteTransaction(BuildContext context, WidgetRef ref) async {
@@ -213,21 +285,27 @@ class _TransactionListItem extends ConsumerWidget {
         ? theme.colorScheme.primary
         : theme.colorScheme.error;
 
+    // Staggered entrance animation per item
+    final staggerDelay = Duration(milliseconds: 60 * index);
+
     return Slidable(
       endActionPane: ActionPane(
-        motion: const ScrollMotion(),
+        motion: const StretchMotion(),
         children: [
           SlidableAction(
             onPressed: (_) {
-              // TODO: Implement edit
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Edit feature coming soon')),
+                const SnackBar(
+                  content: Text('Edit feature coming soon'),
+                  backgroundColor: Colors.orange,
+                ),
               );
             },
             backgroundColor: theme.colorScheme.primaryContainer,
             foregroundColor: theme.colorScheme.primary,
             icon: Icons.edit,
             label: 'Edit',
+            borderRadius: BorderRadius.circular(12),
           ),
           SlidableAction(
             onPressed: (_) => _deleteTransaction(context, ref),
@@ -235,11 +313,26 @@ class _TransactionListItem extends ConsumerWidget {
             foregroundColor: theme.colorScheme.error,
             icon: Icons.delete,
             label: 'Delete',
+            borderRadius: BorderRadius.circular(12),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              color.withOpacity(0.05),
+              color.withOpacity(0.02),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: color.withOpacity(0.15),
+            width: 1,
+          ),
+        ),
         child: Row(
           children: [
             // Icon
@@ -247,74 +340,164 @@ class _TransactionListItem extends ConsumerWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                gradient: LinearGradient(
+                  colors: [
+                    color.withOpacity(0.15),
+                    color.withOpacity(0.08),
+                  ],
+                ),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 _getIconForTransaction(transaction),
                 color: color,
+                size: 24,
               ),
             ),
 
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
 
-            // Details
+            // Details — Expanded prevents right overflow
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    transaction.description,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
+                  // Main line: description + type badge
                   Row(
                     children: [
-                      if (transaction.category != null) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            transaction.category!,
-                            style: theme.textTheme.bodySmall,
-                          ),
+                      // Description text (flexible — truncates on overflow)
+                      Flexible(
+                        child: Text(
+                          transaction.description,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(width: 8),
-                      ],
+                      ),
+                      const SizedBox(width: 8),
+                      // Income / Expense badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: color.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          isCredit ? 'INCOME' : 'EXPENSE',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
+                                fontSize: 9,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+
+                  // Subtitle line: date + category
+                  Row(
+                    children: [
+                      // Date icon + formatted date
+                      Icon(
+                        Icons.calendar_today_outlined,
+                        size: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 4),
                       Text(
-                        AppDateUtils.formatRelative(transaction.date),
+                        AppDateUtils.formatDisplay(transaction.date),
                         style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
                             ),
+                        overflow: TextOverflow.ellipsis,
                       ),
+
+                      if (transaction.category != null) ...[
+                        const SizedBox(width: 8),
+                        // Category chip
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  color.withOpacity(0.12),
+                                  color.withOpacity(0.06),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: color.withOpacity(0.2),
+                                width: 0.5,
+                              ),
+                            ),
+                            child: Text(
+                              transaction.category!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: color,
+                                    fontSize: 11,
+                                  ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
               ),
             ),
 
-            // Amount
-            Text(
-              '${isCredit ? '+' : '-'}${CurrencyFormatter.format(transaction.amount)}',
-              style: theme.textTheme.titleMedium?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
+            const SizedBox(width: 12),
+
+            // Amount — wrapped in Flexible to prevent overflow
+            Flexible(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      color.withOpacity(0.15),
+                      color.withOpacity(0.08),
+                    ],
                   ),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: color.withOpacity(0.3),
+                    width: 1.5,
+                  ),
+                ),
+                child: Text(
+                  '${isCredit ? '+' : '-'}${CurrencyFormatter.format(transaction.amount)}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                      ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
             ),
           ],
         ),
       ),
-    );
+    ).animate(delay: staggerDelay)
+     .fadeIn(duration: 400.ms, curve: Curves.easeOutCubic)
+     .slideX(begin: -0.2, end: 0, duration: 400.ms, curve: Curves.easeOutCubic);
   }
 
   IconData _getIconForTransaction(UnifiedTransaction transaction) {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import '../../../../services/ai/local_llama_service.dart';
 import '../providers/model_download_provider.dart';
 
@@ -40,11 +42,17 @@ class ModelDownloadScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         children: [
           // Info card
-          _buildInfoCard(context, theme),
+          _buildInfoCard(context, theme)
+              .animate(delay: (0 * 50).ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
           const SizedBox(height: 24),
 
           // Current model info
-          _buildCurrentModelCard(context, theme, ref),
+          _buildCurrentModelCard(context, theme, ref)
+              .animate(delay: (1 * 50).ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
           const SizedBox(height: 24),
 
           // Available models header
@@ -53,26 +61,35 @@ class ModelDownloadScreen extends ConsumerWidget {
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
             ),
-          ),
+          )
+              .animate(delay: (2 * 50).ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
           const SizedBox(height: 16),
 
           // Model list
-          ...state.models.entries.map((entry) {
-            final fileName = entry.key;
-            final model = entry.value;
+          ...state.models.entries.toList().asMap().entries.map((entry) {
+            final fileName = entry.value.key;
+            final model = entry.value.value;
             return _ModelCard(
               model: model,
               fileName: fileName,
               isDownloading: state.currentDownload == fileName,
               onDownload: () => ref.read(modelDownloadProvider.notifier).downloadModel(fileName),
               onDelete: () => _showDeleteDialog(context, ref, fileName),
-            );
-          }).toList(),
+            )
+                .animate(delay: ((3 + entry.key) * 50).ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve);
+          }),
 
           const SizedBox(height: 32),
 
           // Help section
-          _buildHelpSection(context, theme),
+          _buildHelpSection(context, theme)
+              .animate(delay: (8 * 50).ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
         ],
       ),
     );
@@ -315,7 +332,9 @@ class _ModelCard extends ConsumerWidget {
                 LinearProgressIndicator(
                   value: model.progress,
                   backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                ),
+                )
+                    .animate()
+                    .fadeIn(duration: AppTheme.fastAnimation),
                 const SizedBox(height: 4),
                 Text(
                   '${(model.progress * 100).toInt()}% - Downloading...',
@@ -342,7 +361,15 @@ class _ModelCard extends ConsumerWidget {
                       ),
                     ),
                   ],
-                ),
+                )
+                    .animate()
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .scale(
+                      begin: const Offset(0.8, 0.8),
+                      end: const Offset(1.0, 1.0),
+                      curve: Curves.elasticOut,
+                      duration: AppTheme.slowAnimation,
+                    ),
                 TextButton.icon(
                   onPressed: onDelete,
                   icon: const Icon(Icons.delete_outline, size: 18),
@@ -392,7 +419,14 @@ class _ModelCard extends ConsumerWidget {
                 foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 40),
               ),
-            ),
+            )
+                .animate(onPlay: (controller) => controller.repeat(reverse: true))
+                .scale(
+                  begin: const Offset(1.0, 1.0),
+                  end: const Offset(1.02, 1.02),
+                  duration: 1500.ms,
+                  curve: Curves.easeInOut,
+                ),
           ],
         ],
       ),

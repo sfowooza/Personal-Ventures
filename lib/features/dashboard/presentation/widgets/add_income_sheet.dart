@@ -2,13 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:personal_ventures/core/widgets/widgets.dart';
 import '../../../../core/constants/enums.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/state/entity_context_provider.dart';
 
 class AddIncomeSheet extends ConsumerStatefulWidget {
-  const AddIncomeSheet({super.key});
+  final IncomeData? incomeToEdit;
+
+  const AddIncomeSheet({super.key, this.incomeToEdit});
 
   @override
   ConsumerState<AddIncomeSheet> createState() => _AddIncomeSheetState();
@@ -28,6 +36,39 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
   PaymentMedium _selectedMedium = PaymentMedium.bankTransfer;
   bool _isRecurring = false;
   int? _recurringDay;
+  List<String> _receiptPaths = [];
+  final ImagePicker _picker = ImagePicker();
+
+  bool get _isEditMode => widget.incomeToEdit != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isEditMode) {
+      final income = widget.incomeToEdit!;
+      _amountController.text = income.amount.toStringAsFixed(0);
+      _descriptionController.text = income.description;
+      _accountRefController.text = income.accountReference ?? '';
+      _transactionRefController.text = income.transactionReference ?? '';
+      _notesController.text = income.notes ?? '';
+      _selectedDate = income.dateEarned;
+      _selectedType = IncomeType.values.firstWhere(
+        (t) => t.name == income.type,
+        orElse: () => IncomeType.other,
+      );
+      _selectedStatus = IncomeStatus.values.firstWhere(
+        (s) => s.name == income.status,
+        orElse: () => IncomeStatus.pending,
+      );
+      _selectedMedium = PaymentMedium.values.firstWhere(
+        (m) => m.name == income.medium,
+        orElse: () => PaymentMedium.other,
+      );
+      _isRecurring = income.isRecurring;
+      _recurringDay = income.recurringDay;
+      _receiptPaths = List.from(income.receiptPaths);
+    }
+  }
 
   @override
   void dispose() {
@@ -42,7 +83,6 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
   Future<void> _saveIncome() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Check if amount has valid value
     final amountText = _amountController.text.replaceAll(',', '');
     final amount = double.tryParse(amountText);
     if (amount == null || amount <= 0) {
@@ -61,43 +101,89 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
 
     try {
       final db = DriftService.instance;
-      await db.into(db.incomes).insert(
-        IncomesCompanion.insert(
-          dateEarned: _selectedDate,
-          amount: amount,
-          description: _descriptionController.text,
-          type: _selectedType.name,
-          status: _selectedStatus.name,
-          medium: _selectedMedium.name,
-          accountReference: _accountRefController.text.isEmpty
-              ? const drift.Value.absent()
-              : drift.Value(_accountRefController.text),
-          transactionReference: _transactionRefController.text.isEmpty
-              ? const drift.Value.absent()
-              : drift.Value(_transactionRefController.text),
-          notes: _notesController.text.isEmpty
-              ? const drift.Value.absent()
-              : drift.Value(_notesController.text),
-          tags: const [],
-          isRecurring: _isRecurring,
-          recurringDay: _isRecurring && _recurringDay != null
-              ? drift.Value(_recurringDay)
-              : const drift.Value.absent(),
-          recurringFrequency: _isRecurring ? const drift.Value('monthly') : const drift.Value.absent(),
-          receiptPaths: const [],
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
 
-      // Refresh dashboard to update UI
+      if (_isEditMode) {
+        await db.update(db.incomes).replace(
+          IncomeData(
+            id: widget.incomeToEdit!.id,
+            entityId: widget.incomeToEdit!.entityId,
+            dateEarned: _selectedDate,
+            amount: amount,
+            description: _descriptionController.text,
+            type: _selectedType.name,
+            status: _selectedStatus.name,
+            medium: _selectedMedium.name,
+            accountReference: _accountRefController.text.isEmpty
+                ? null
+                : _accountRefController.text,
+            transactionReference: _transactionRefController.text.isEmpty
+                ? null
+                : _transactionRefController.text,
+            notes: _notesController.text.isEmpty
+                ? null
+                : _notesController.text,
+            tags: [],
+            isRecurring: _isRecurring,
+            recurringDay: _isRecurring && _recurringDay != null
+                ? _recurringDay
+                : null,
+            recurringFrequency: _isRecurring ? 'monthly' : null,
+            receiptPaths: _receiptPaths,
+            createdAt: widget.incomeToEdit!.createdAt,
+            updatedAt: now,
+          ),
+        );
+
+        final odoo = OdooService.instance;
+        if (odoo.isAuthenticated) {
+          await odoo.pushSingleIncome(widget.incomeToEdit!.id);
+        }
+      } else {
+        final newId = await db.into(db.incomes).insert(
+          IncomesCompanion.insert(
+            entityId: ref.read(entityContextProvider) != null
+                ? drift.Value(ref.read(entityContextProvider)!)
+                : const drift.Value.absent(),
+            dateEarned: _selectedDate,
+            amount: amount,
+            description: _descriptionController.text,
+            type: _selectedType.name,
+            status: _selectedStatus.name,
+            medium: _selectedMedium.name,
+            accountReference: _accountRefController.text.isEmpty
+                ? const drift.Value.absent()
+                : drift.Value(_accountRefController.text),
+            transactionReference: _transactionRefController.text.isEmpty
+                ? const drift.Value.absent()
+                : drift.Value(_transactionRefController.text),
+            notes: _notesController.text.isEmpty
+                ? const drift.Value.absent()
+                : drift.Value(_notesController.text),
+            tags: const [],
+            isRecurring: _isRecurring,
+            recurringDay: _isRecurring && _recurringDay != null
+                ? drift.Value(_recurringDay)
+                : const drift.Value.absent(),
+            recurringFrequency: _isRecurring ? const drift.Value('monthly') : const drift.Value.absent(),
+            receiptPaths: _receiptPaths,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+        final odoo = OdooService.instance;
+        if (odoo.isAuthenticated) {
+          await odoo.pushSingleIncome(newId);
+        }
+      }
+
       await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
 
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Income added successfully'),
+          SnackBar(
+            content: Text(_isEditMode ? 'Income updated successfully' : 'Income added successfully'),
             backgroundColor: Colors.green,
           ),
         );
@@ -106,12 +192,67 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error adding income: $e'),
+            content: Text('Error: $e'),
             backgroundColor: Colors.red,
           ),
         );
       }
     }
+  }
+
+  Future<void> _deleteIncome() async {
+    if (!_isEditMode) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Income'),
+        content: Text('Are you sure you want to delete "${widget.incomeToEdit!.description}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final db = DriftService.instance;
+      await (db.delete(db.incomes)..where((tbl) => tbl.id.equals(widget.incomeToEdit!.id))).go();
+
+      await ref.read(stateRefreshServiceProvider).refreshAll(ref);
+
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Income deleted successfully')),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickReceiptImage() async {
+    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+    if (image != null && mounted) {
+      setState(() {
+        _receiptPaths.add(image.path);
+      });
+    }
+  }
+
+  void _removeReceipt(int index) {
+    setState(() {
+      _receiptPaths.removeAt(index);
+    });
   }
 
   @override
@@ -121,8 +262,23 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerLowest,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -135,7 +291,10 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
               color: theme.colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: 200.ms)
+              .slideY(begin: -0.3, end: 0),
 
           // Header
           Padding(
@@ -143,12 +302,12 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
             child: Row(
               children: [
                 Icon(
-                  Icons.add_circle,
-                  color: theme.colorScheme.primary,
+                  _isEditMode ? Icons.edit : Icons.add_circle,
+                  color: Colors.green,
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Add Income',
+                  _isEditMode ? 'Edit Income' : 'Add Income',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -160,9 +319,14 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 50.ms)
+              .fadeIn(duration: 250.ms)
+              .slideY(begin: -0.2, end: 0),
 
-          const Divider(),
+          const Divider()
+              .animate(delay: 100.ms)
+              .fadeIn(duration: 200.ms),
 
           // Form
           Expanded(
@@ -177,12 +341,18 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
-                      ThousandsSeparatorInputFormatter(),
+                      _ThousandsSeparatorInputFormatter(),
                     ],
-                    decoration: const InputDecoration(
-                      labelText: 'Amount (UGX)',
-                      prefixText: 'UGX ',
+                    decoration: InputDecoration(
+                      labelText: 'Amount',
                       hintText: '0',
+                      border: const OutlineInputBorder(),
+                      prefixText: 'UGX ',
+                      prefixIcon: const Icon(Icons.money),
+                      helperText: 'Amount in Ugandan Shillings (UGX)',
+                      helperStyle: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -190,7 +360,10 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 150.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Description
@@ -199,6 +372,8 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Description',
                       hintText: 'e.g., Monthly Salary',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.description),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -206,7 +381,10 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 200.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Date Picker
@@ -225,11 +403,15 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     child: InputDecorator(
                       decoration: const InputDecoration(
                         labelText: 'Date Earned',
-                        suffixIcon: Icon(Icons.calendar_today),
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.calendar_today),
                       ),
                       child: Text(_formatDate(_selectedDate)),
                     ),
-                  ),
+                  )
+                      .animate(delay: 250.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Income Type Dropdown
@@ -237,6 +419,8 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     value: _selectedType,
                     decoration: const InputDecoration(
                       labelText: 'Income Type',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.category),
                     ),
                     items: IncomeType.values.map((type) {
                       return DropdownMenuItem(
@@ -249,7 +433,10 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                         setState(() => _selectedType = value);
                       }
                     },
-                  ),
+                  )
+                      .animate(delay: 300.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Status Dropdown
@@ -257,6 +444,8 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     value: _selectedStatus,
                     decoration: const InputDecoration(
                       labelText: 'Status',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.check_circle),
                     ),
                     items: IncomeStatus.values.map((status) {
                       return DropdownMenuItem(
@@ -269,7 +458,10 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                         setState(() => _selectedStatus = value);
                       }
                     },
-                  ),
+                  )
+                      .animate(delay: 350.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Payment Medium Dropdown
@@ -277,6 +469,8 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     value: _selectedMedium,
                     decoration: const InputDecoration(
                       labelText: 'Payment Medium',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.payment),
                     ),
                     items: PaymentMedium.values.map((medium) {
                       return DropdownMenuItem(
@@ -289,7 +483,10 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                         setState(() => _selectedMedium = value);
                       }
                     },
-                  ),
+                  )
+                      .animate(delay: 400.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Account Reference
@@ -298,8 +495,13 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Account Reference (Optional)',
                       hintText: 'e.g., EQB-001',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.account_balance),
                     ),
-                  ),
+                  )
+                      .animate(delay: 450.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Transaction Reference
@@ -308,8 +510,13 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     decoration: const InputDecoration(
                       labelText: 'Transaction Reference (Optional)',
                       hintText: 'e.g., SAL-2024-12',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.receipt_long),
                     ),
-                  ),
+                  )
+                      .animate(delay: 500.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Recurring Toggle
@@ -320,13 +527,18 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     onChanged: (value) {
                       setState(() => _isRecurring = value);
                     },
-                  ),
+                  )
+                      .animate(delay: 550.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   if (_isRecurring) ...[
                     const SizedBox(height: 16),
                     DropdownButtonFormField<int>(
                       value: _recurringDay,
                       decoration: const InputDecoration(
                         labelText: 'Recurring Day',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.event_repeat),
                       ),
                       items: List.generate(28, (index) => index + 1).map((day) {
                         return DropdownMenuItem(
@@ -337,7 +549,10 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                       onChanged: (value) {
                         setState(() => _recurringDay = value);
                       },
-                    ),
+                    )
+                        .animate(delay: 600.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
                   ],
                   const SizedBox(height: 16),
 
@@ -347,8 +562,82 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     maxLines: 3,
                     decoration: const InputDecoration(
                       labelText: 'Notes (Optional)',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.note),
                     ),
-                  ),
+                  )
+                      .animate(delay: 650.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
+                  const SizedBox(height: 16),
+
+                  // Receipt Attachments
+                  Row(
+                    children: [
+                      const Icon(Icons.receipt, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Receipts (${_receiptPaths.length})',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: _pickReceiptImage,
+                        icon: const Icon(Icons.add_a_photo, size: 18),
+                        label: const Text('Add'),
+                      ),
+                    ],
+                  )
+                      .animate(delay: 700.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
+                  if (_receiptPaths.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 100,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _receiptPaths.length,
+                        itemBuilder: (context, index) {
+                          return Stack(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.file(
+                                    File(_receiptPaths[index]),
+                                    width: 100,
+                                    height: 100,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                top: 4,
+                                right: 12,
+                                child: GestureDetector(
+                                  onTap: () => _removeReceipt(index),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.red,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.close,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                 ],
               ),
@@ -358,10 +647,30 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
           // Save Button
           Padding(
             padding: const EdgeInsets.all(24),
-            child: CustomButton(
-              text: 'Save Income',
-              onPressed: _saveIncome,
-              icon: Icons.check,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CustomButton(
+                  text: _isEditMode ? 'Update Income' : 'Save Income',
+                  onPressed: _saveIncome,
+                  icon: _isEditMode ? Icons.update : Icons.check,
+                )
+                    .animate(delay: 750.ms)
+                    .fadeIn(duration: 300.ms)
+                    .slideY(begin: 0.2, end: 0),
+                if (_isEditMode) ...[
+                  const SizedBox(height: 12),
+                  CustomButton(
+                    text: 'Delete Income',
+                    onPressed: _deleteIncome,
+                    icon: Icons.delete,
+                    color: Colors.red,
+                  )
+                      .animate(delay: 800.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.2, end: 0),
+                ],
+              ],
             ),
           ),
         ],
@@ -391,8 +700,7 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
   }
 }
 
-// Thousands separator formatter
-class ThousandsSeparatorInputFormatter extends TextInputFormatter {
+class _ThousandsSeparatorInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,

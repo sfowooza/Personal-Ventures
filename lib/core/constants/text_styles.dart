@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'colors.dart';
 
 class AppTextStyles {
   // Heading Styles
@@ -178,9 +179,4 @@ class AppTextStyles {
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
   }
-}
-
-class AppColors {
-  static const Color incomeColor = Color(0xFF00C853);
-  static const Color expenseColor = Color(0xFFFF5252);
 }

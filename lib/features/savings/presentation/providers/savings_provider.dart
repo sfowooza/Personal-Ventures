@@ -5,6 +5,7 @@ import '../../data/repositories/savings_repository.dart';
 import '../../../../core/constants/enums.dart';
 import '../../../dashboard/presentation/providers/dashboard_provider.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../core/state/entity_context_provider.dart';
 
 part 'savings_provider.g.dart';
 
@@ -46,16 +47,21 @@ class SavingsState {
 class SavingsNotifier extends _$SavingsNotifier {
   @override
   SavingsState build() {
+    // Watch entity context to reload when entity changes
+    ref.watch(entityContextProvider);
     _loadSavings();
     return const SavingsState(isLoading: true);
   }
 
+  int? get _entityId => ref.read(entityContextProvider);
+
   Future<void> _loadSavings() async {
     try {
+      final entityId = _entityId;
       final repository = ref.read(savingsRepositoryProvider);
-      final allSavings = await repository.getAllSavings();
-      final activeSavings = await repository.getActiveSavings();
-      final stats = await repository.getSavingsStatistics();
+      final allSavings = await repository.getAllSavings(entityId: entityId);
+      final activeSavings = await repository.getActiveSavings(entityId: entityId);
+      final stats = await repository.getSavingsStatistics(entityId: entityId);
 
       // Build balance by type map
       final byType = <SavingsType, double>{};
@@ -107,6 +113,7 @@ class SavingsNotifier extends _$SavingsNotifier {
 
       final id = await repository.addSavings(
         SavingsAccountsCompanion.insert(
+          entityId: _entityId != null ? Value(_entityId!) : const Value.absent(),
           accountName: accountName,
           type: type.name,
           accountNumber: accountNumber != null ? Value(accountNumber) : const Value.absent(),

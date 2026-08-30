@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_inome_income,inome.income,model_inome_income,base.group_user,1,1,1,1
+access_inome_expense,inome.expense,model_inome_expense,base.group_user,1,1,1,1
+access_inome_investment,inome.investment,model_inome_investment,base.group_user,1,1,1,1
+access_inome_savings,inome.savings,model_inome_savings,base.group_user,1,1,1,1
+access_inome_creditor,inome.creditor,model_inome_creditor,base.group_user,1,1,1,1
+access_inome_debtor,inome.debtor,model_inome_debtor,base.group_user,1,1,1,1
+access_inome_business,inome.business,model_inome_business,base.group_user,1,1,1,1
+access_inome_business_selector,inome.business.selector,model_inome_business_selector,base.group_user,1,1,1,1

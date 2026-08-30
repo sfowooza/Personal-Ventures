@@ -1,7 +1,9 @@
 class AppConstants {
   // App Info
   static const String appName = 'Inome';
-  static const String appVersion = '1.0.0';
+  // Version is read at runtime via package_info_plus in settings_screen.dart.
+  // This constant is a fallback only and should match pubspec.yaml.
+  static const String appVersion = '1.0.1';
 
   // Storage Keys
   static const String keyIsLoggedIn = 'is_logged_in';

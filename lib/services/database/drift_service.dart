@@ -12,6 +12,9 @@ part 'drift_service.g.dart';
 class Incomes extends Table {
   IntColumn get id => integer().autoIncrement()();
 
+  IntColumn get userId => integer().nullable()(); // null = legacy/default user
+  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+
   DateTimeColumn get dateEarned => dateTime()();
   DateTimeColumn get expectedDate => dateTime().nullable()();
   RealColumn get amount => real()();
@@ -42,6 +45,9 @@ class Incomes extends Table {
 @DataClassName('ExpenseData')
 class Expenses extends Table {
   IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get userId => integer().nullable()(); // null = legacy/default user
+  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
 
   DateTimeColumn get dateSpent => dateTime()();
   RealColumn get amount => real()();
@@ -74,6 +80,9 @@ class Expenses extends Table {
 class Investments extends Table {
   IntColumn get id => integer().autoIncrement()();
 
+  IntColumn get userId => integer().nullable()(); // null = legacy/default user
+  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+
   TextColumn get name => text()();
   TextColumn get type => text()(); // InvestmentType enum as string
   DateTimeColumn get startDate => dateTime()();
@@ -103,6 +112,9 @@ class Investments extends Table {
 class SavingsAccounts extends Table {
   IntColumn get id => integer().autoIncrement()();
 
+  IntColumn get userId => integer().nullable()(); // null = legacy/default user
+  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+
   TextColumn get accountName => text()();
   TextColumn get type => text()(); // SavingsType enum as string
   TextColumn get accountNumber => text().nullable()();
@@ -129,6 +141,9 @@ class SavingsAccounts extends Table {
 @DataClassName('CreditorData')
 class Creditors extends Table {
   IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get userId => integer().nullable()(); // null = legacy/default user
+  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
 
   TextColumn get name => text()();
   TextColumn get contactInfo => text().nullable()();
@@ -159,6 +174,9 @@ class Creditors extends Table {
 class Debtors extends Table {
   IntColumn get id => integer().autoIncrement()();
 
+  IntColumn get userId => integer().nullable()(); // null = legacy/default user
+  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+
   TextColumn get name => text()();
   TextColumn get contactInfo => text().nullable()();
   TextColumn get collateral => text().nullable()();
@@ -178,6 +196,56 @@ class Debtors extends Table {
   TextColumn get status => text()(); // DebtStatus enum as string
 
   TextColumn get notes => text().nullable()();
+  TextColumn get documents => text().map(const TagConverter())();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+/// Users Table (for multi-user account support)
+@DataClassName('UserData')
+class Users extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get email => text().unique()();
+  TextColumn get name => text()();
+  TextColumn get passwordHash => text()();
+  TextColumn get passwordSalt => text()();
+
+  TextColumn get avatarPath => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+/// Business Table (for tracking separate business entities)
+@DataClassName('BusinessData')
+class Businesses extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get userId => integer().nullable()(); // null = legacy/default user
+
+  TextColumn get name => text()();
+  TextColumn get type => text()(); // BusinessType enum: retail, service, manufacturing, agriculture, other
+  TextColumn get description => text().nullable()();
+
+  // Financial tracking
+  RealColumn get revenue => real().withDefault(const Constant(0))();
+  RealColumn get expenses => real().withDefault(const Constant(0))();
+  RealColumn get profit => real().withDefault(const Constant(0))();
+
+  // Business details
+  TextColumn get location => text().nullable()();
+  TextColumn get contactInfo => text().nullable()();
+  TextColumn get registrationNumber => text().nullable()();
+  TextColumn get taxId => text().nullable()();
+
+  // Status
+  TextColumn get status => text().withDefault(const Constant('active'))(); // BusinessStatus: active, inactive, closed
+
+  // Metadata
+  TextColumn get notes => text().nullable()();
+  TextColumn get tags => text().map(const TagConverter())();
   TextColumn get documents => text().map(const TagConverter())();
 
   DateTimeColumn get createdAt => dateTime()();
@@ -305,25 +373,69 @@ class FinancialYears extends Table {
   DateTimeColumn get updatedAt => dateTime()();
 }
 
+/// Net Worth History Table
+/// Stores daily snapshots of net worth for trend analysis over time.
+@DataClassName('NetWorthHistoryData')
+class NetWorthHistory extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  DateTimeColumn get snapshotDate => dateTime()(); // The day this snapshot was taken
+  RealColumn get totalAssets => real().withDefault(const Constant(0))(); // savings + investments
+  RealColumn get totalLiabilities => real().withDefault(const Constant(0))(); // debts owed
+  RealColumn get netWorth => real().withDefault(const Constant(0))(); // assets - liabilities
+  RealColumn get totalIncome => real().withDefault(const Constant(0))(); // period income
+  RealColumn get totalExpenses => real().withDefault(const Constant(0))(); // period expenses
+  RealColumn get savingsRate => real().withDefault(const Constant(0))(); // % saved
+
+  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+  IntColumn get userId => integer().nullable()(); // for multi-user support
+
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+/// Transaction Rules Table
+/// User-defined rules for auto-categorizing and tagging transactions.
+@DataClassName('TransactionRuleData')
+class TransactionRules extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get name => text()(); // Rule name, e.g., "MTN Airtime"
+  TextColumn get ruleType => text()(); // 'income' or 'expense'
+  TextColumn get conditions => text()(); // JSON: [{field, operator, value}]
+  TextColumn get actions => text()(); // JSON: {category, subcategory, tags, description}
+  IntColumn get priority => integer().withDefault(const Constant(0))(); // higher = first
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+
+  IntColumn get matchCount => integer().withDefault(const Constant(0))(); // how many times matched
+  DateTimeColumn get lastMatchedAt => dateTime().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
 /// Main Database Class
 @DriftDatabase(tables: [
+  Users,
   Incomes,
   Expenses,
   Investments,
   SavingsAccounts,
   Creditors,
   Debtors,
+  Businesses,
   PlanningNotes,
   AIInsights,
   Transactions,
   Budgets,
   FinancialYears,
+  NetWorthHistory,
+  TransactionRules,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(QueryExecutor e) : super(e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration {
@@ -333,7 +445,31 @@ class AppDatabase extends _$AppDatabase {
         await m.createAll();
       },
       onUpgrade: (Migrator m, int from, int to) async {
-        // Handle migrations when schema version changes
+        if (from < 2) {
+          await m.createTable(businesses);
+        }
+        if (from < 3) {
+          await m.addColumn(incomes, incomes.entityId);
+          await m.addColumn(expenses, expenses.entityId);
+          await m.addColumn(investments, investments.entityId);
+          await m.addColumn(savingsAccounts, savingsAccounts.entityId);
+          await m.addColumn(creditors, creditors.entityId);
+          await m.addColumn(debtors, debtors.entityId);
+        }
+        if (from < 4) {
+          await m.createTable(users);
+          await m.addColumn(incomes, incomes.userId);
+          await m.addColumn(expenses, expenses.userId);
+          await m.addColumn(investments, investments.userId);
+          await m.addColumn(savingsAccounts, savingsAccounts.userId);
+          await m.addColumn(creditors, creditors.userId);
+          await m.addColumn(debtors, debtors.userId);
+          await m.addColumn(businesses, businesses.userId);
+        }
+        if (from < 5) {
+          await m.createTable(netWorthHistory);
+          await m.createTable(transactionRules);
+        }
       },
     );
   }
@@ -359,6 +495,7 @@ class TagConverter extends TypeConverter<List<String>, String> {
 class DriftService {
   static AppDatabase? _database;
   static bool _initialized = false;
+  static File? _databaseFile;
 
   static AppDatabase get instance {
     if (_database == null) {
@@ -369,11 +506,21 @@ class DriftService {
 
   static bool get isInitialized => _initialized;
 
+  /// Return the on-disk `File` backing the SQLite database.
+  /// Throws [StateError] if [initialize] has not been called.
+  static Future<File> getDatabaseFile() async {
+    if (_databaseFile != null) return _databaseFile!;
+    // Fallback: resolve the path the same way initialize() does.
+    final dbFolder = await getApplicationDocumentsDirectory();
+    return File(p.join(dbFolder.path, 'inome.db'));
+  }
+
   static Future<void> initialize() async {
     if (_initialized) return;
 
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'inome.db'));
+    _databaseFile = file;
 
     // Create a NativeDatabase that opens immediately
     final nativeDb = NativeDatabase(
@@ -386,11 +533,58 @@ class DriftService {
 
         // Create tables if they don't exist (manual approach since Drift's onCreate isn't being triggered)
         _createTablesIfNotExists(rawDatabase);
+
+        // Add entity_id column to existing tables if not present (schema v3 migration)
+        _addColumnIfNotExists(rawDatabase, 'incomes', 'entity_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'expenses', 'entity_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'investments', 'entity_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'savings_accounts', 'entity_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'creditors', 'entity_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'debtors', 'entity_id', 'INTEGER');
+
+        // Create users table if not present (schema v4 migration)
+        _createUsersTableIfNotExists(rawDatabase);
+
+        // Add user_id column to existing tables if not present (schema v4 migration)
+        _addColumnIfNotExists(rawDatabase, 'incomes', 'user_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'expenses', 'user_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'investments', 'user_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'savings_accounts', 'user_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'creditors', 'user_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'debtors', 'user_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'businesses', 'user_id', 'INTEGER');
       },
     );
 
     _database = AppDatabase(nativeDb);
     _initialized = true;
+  }
+
+  static void _addColumnIfNotExists(dynamic rawDatabase, String table, String column, String type) {
+    try {
+      rawDatabase.execute('ALTER TABLE $table ADD COLUMN $column $type');
+    } catch (_) {
+      // Column already exists
+    }
+  }
+
+  static void _createUsersTableIfNotExists(dynamic rawDatabase) {
+    try {
+      rawDatabase.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          email TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL,
+          password_hash TEXT NOT NULL,
+          password_salt TEXT NOT NULL,
+          avatar_path TEXT,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+    } catch (_) {
+      // Table already exists
+    }
   }
 
   static void _createTablesIfNotExists(dynamic rawDatabase) {
@@ -546,6 +740,7 @@ class DriftService {
     await _database?.close();
     _database = null;
     _initialized = false;
+    // Keep _databaseFile so callers can still locate the file after close.
   }
 
   static Future<void> clearAll() async {
@@ -556,6 +751,7 @@ class DriftService {
       await _database!.delete(_database!.savingsAccounts).go();
       await _database!.delete(_database!.creditors).go();
       await _database!.delete(_database!.debtors).go();
+      await _database!.delete(_database!.businesses).go();
       await _database!.delete(_database!.planningNotes).go();
       await _database!.delete(_database!.aIInsights).go();
       await _database!.delete(_database!.transactions).go();
@@ -574,6 +770,7 @@ class DriftService {
       'savings': await _database!.savingsAccounts.count().getSingle(),
       'creditor': await _database!.creditors.count().getSingle(),
       'debtor': await _database!.debtors.count().getSingle(),
+      'business': await _database!.businesses.count().getSingle(),
       'note': await _database!.planningNotes.count().getSingle(),
       'insight': await _database!.aIInsights.count().getSingle(),
       'transaction': await _database!.transactions.count().getSingle(),

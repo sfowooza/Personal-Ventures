@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../services/security/secure_storage_service.dart';
 import '../../../../services/security/biometric_service.dart';
 import '../../../../services/security/encryption_service.dart';
+import '../../../../services/security/pin_backup_service.dart';
+import '../../../../utils/secure_logger.dart';
 import '../../domain/entities/auth_user.dart';
 import '../models/auth_user_model.dart';
 
@@ -40,7 +42,7 @@ class AuthRepository {
         isOnboarded: isOnboarded,
       );
     } catch (e) {
-      print('Error getting current user: $e');
+      SecureLogger.error('Error getting current user', error: e);
       return null;
     }
   }
@@ -48,12 +50,42 @@ class AuthRepository {
   // Setup PIN
   Future<bool> setupPin(String pin) async {
     try {
-      final pinHash = EncryptionService.hashPIN(pin);
+      final salt = EncryptionService.generatePinSalt();
+      final pinHash = EncryptionService.hashPIN(pin, salt: salt);
+      await _storage.savePinSalt(salt);
       await _storage.savePinHash(pinHash);
       await _storage.setPinSetupCompleted(true);
+      // Persist a backup so the PIN survives app reinstall.
+      await PinBackupService.savePinBackup(pinHash: pinHash, pinSalt: salt);
       return true;
     } catch (e) {
-      print('Error setting up PIN: $e');
+      SecureLogger.error('Error setting up PIN', error: e);
+      return false;
+    }
+  }
+
+  /// Restore the PIN from the backup file written to shared storage.
+  /// Returns true if a backup was found and restored, false otherwise.
+  Future<bool> restorePinFromBackup() async {
+    try {
+      final backup = await PinBackupService.loadPinBackup();
+      if (backup == null) return false;
+      await _storage.savePinHash(backup.pinHash);
+      await _storage.savePinSalt(backup.pinSalt);
+      await _storage.setPinSetupCompleted(true);
+      SecureLogger.info('PIN restored from backup');
+      return true;
+    } catch (e) {
+      SecureLogger.error('Error restoring PIN from backup', error: e);
+      return false;
+    }
+  }
+
+  /// Quick check whether a PIN hash exists in secure storage.
+  Future<bool> hasPin() async {
+    try {
+      return await _storage.isPinSet();
+    } catch (_) {
       return false;
     }
   }
@@ -63,7 +95,7 @@ class AuthRepository {
     try {
       return await _storage.verifyPin(pin);
     } catch (e) {
-      print('Error verifying PIN: $e');
+      SecureLogger.error('Error verifying PIN', error: e);
       return false;
     }
   }
@@ -77,7 +109,7 @@ class AuthRepository {
       }
       return await setupPin(newPin);
     } catch (e) {
-      print('Error changing PIN: $e');
+      SecureLogger.error('Error changing PIN', error: e);
       return false;
     }
   }
@@ -89,7 +121,7 @@ class AuthRepository {
       final isSupported = await _biometric.isDeviceSupported();
       return canCheck && isSupported;
     } catch (e) {
-      print('Error checking biometric availability: $e');
+      SecureLogger.error('Error checking biometric availability', error: e);
       return false;
     }
   }
@@ -100,7 +132,7 @@ class AuthRepository {
       final types = await _biometric.getAvailableBiometrics();
       return types.map((t) => t.name).toList();
     } catch (e) {
-      print('Error getting available biometrics: $e');
+      SecureLogger.error('Error getting available biometrics', error: e);
       return [];
     }
   }
@@ -114,12 +146,12 @@ class AuthRepository {
       );
 
       if (authenticated) {
-        await _storage.setBiometricEnabled(true);
+        await SecureStorageService.setBiometricEnabled(true);
         return true;
       }
       return false;
     } catch (e) {
-      print('Error enabling biometric: $e');
+      SecureLogger.error('Error enabling biometric', error: e);
       return false;
     }
   }
@@ -127,10 +159,10 @@ class AuthRepository {
   // Disable biometric
   Future<bool> disableBiometric() async {
     try {
-      await _storage.setBiometricEnabled(false);
+      await SecureStorageService.setBiometricEnabled(false);
       return true;
     } catch (e) {
-      print('Error disabling biometric: $e');
+      SecureLogger.error('Error disabling biometric', error: e);
       return false;
     }
   }
@@ -142,7 +174,7 @@ class AuthRepository {
         localizedReason: 'Authenticate to access Inome',
       );
     } catch (e) {
-      print('Biometric authentication error: $e');
+      SecureLogger.error('Biometric authentication error', error: e);
       return false;
     }
   }
@@ -152,7 +184,7 @@ class AuthRepository {
     try {
       await _storage.setOnboarded();
     } catch (e) {
-      print('Error marking setup complete: $e');
+      SecureLogger.error('Error marking setup complete', error: e);
     }
   }
 
@@ -166,9 +198,10 @@ class AuthRepository {
   Future<bool> deleteAccount() async {
     try {
       await _storage.clearAll();
+      await PinBackupService.clearPinBackup();
       return true;
     } catch (e) {
-      print('Error deleting account: $e');
+      SecureLogger.error('Error deleting account', error: e);
       return false;
     }
   }
@@ -189,7 +222,7 @@ class AuthRepository {
       final current = await getFailedAttemptCount();
       await _storage.set('failed_attempts', (current + 1).toString());
     } catch (e) {
-      print('Error incrementing failed attempts: $e');
+      SecureLogger.error('Error incrementing failed attempts', error: e);
     }
   }
 
@@ -198,7 +231,7 @@ class AuthRepository {
     try {
       await _storage.delete('failed_attempts');
     } catch (e) {
-      print('Error resetting failed attempts: $e');
+      SecureLogger.error('Error resetting failed attempts', error: e);
     }
   }
 
@@ -227,7 +260,7 @@ class AuthRepository {
     try {
       await _storage.set(key, value);
     } catch (e) {
-      print('Error setting value: $e');
+      SecureLogger.error('Error setting value', error: e);
     }
   }
 
@@ -235,7 +268,7 @@ class AuthRepository {
     try {
       return await _storage.get(key);
     } catch (e) {
-      print('Error getting value: $e');
+      SecureLogger.error('Error getting value', error: e);
       return null;
     }
   }

@@ -110,18 +110,26 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper> with WidgetsBin
     debugPrint('AppLockWrapper: lifecycle state changed to $state');
     switch (state) {
       case AppLifecycleState.paused:
-      case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
-      case AppLifecycleState.hidden:
-        // App went to background - mark as should lock in persistent storage
+        // App went to background — mark as should lock in persistent storage.
+        // Only lock on `paused`/`detached`, NOT on `inactive`/`hidden`:
+        // `inactive` fires during normal system UI interactions (notification
+        // shade, accessibility scans, permission dialogs) and locking then
+        // would trap the user behind the PIN screen excessively.
         _storage.setAppLockRequired(true);
         break;
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+        // Transient states — do not lock. The app is still partially visible.
+        break;
       case AppLifecycleState.resumed:
-        // App came back to foreground - always lock if PIN is set
+        // App came back to foreground — lock if PIN is set and a background
+        // cycle was actually completed (appLockRequired was set by `paused`).
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           final hasPin = await _storage.isPinSet();
-          debugPrint('AppLockWrapper: resumed, hasPin=$hasPin');
-          if (hasPin && mounted && !_isLocked) {
+          final shouldLock = await _storage.shouldLockOnStartup();
+          debugPrint('AppLockWrapper: resumed, hasPin=$hasPin, shouldLock=$shouldLock');
+          if (hasPin && shouldLock && mounted && !_isLocked) {
             _lockApp();
           }
         });
@@ -260,11 +268,20 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
 
   @override
   void dispose() {
+    // CRITICAL FIX: Wrap dispose calls in try-catch to prevent cascading failures
     for (var controller in _controllers) {
-      controller.dispose();
+      try {
+        controller.dispose();
+      } catch (_) {
+        // Silently handle dispose errors to prevent cascading failures
+      }
     }
     for (var node in _focusNodes) {
-      node.dispose();
+      try {
+        node.dispose();
+      } catch (_) {
+        // Silently handle dispose errors to prevent cascading failures
+      }
     }
     super.dispose();
   }
@@ -295,7 +312,9 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
     final pin = _pin.join();
     if (pin.length != 4) return;
 
-    setState(() => _isLoading = true);
+    if (mounted) {
+      setState(() => _isLoading = true);
+    }
 
     final notifier = ref.read(authNotifierProvider.notifier);
     final isValid = await notifier.verifyPin(pin);
@@ -305,10 +324,12 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
     if (isValid) {
       widget.onVerified();
     } else {
-      setState(() {
-        _isError = true;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isError = true;
+          _isLoading = false;
+        });
+      }
       _clearPin();
       _focusNodes[0].requestFocus();
     }

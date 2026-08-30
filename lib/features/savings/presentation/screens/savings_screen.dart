@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:personal_ventures/core/widgets/styled_form_field.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/constants/colors.dart';
@@ -86,7 +87,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                         colors: [
                           AppColors.savingsColor,
                           AppColors.savingsColor.withOpacity(0.7),
-                          const Color(0xFF4CAF50),
+                          AppColors.secondaryGreen,
                         ],
                       ),
                     ),
@@ -402,10 +403,10 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
             scale: _fabController.value,
             child: Container(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   colors: [
                     AppColors.savingsColor,
-                    Color(0xFF4CAF50),
+                    AppColors.secondaryGreen,
                   ],
                 ),
                 borderRadius: BorderRadius.circular(20),
@@ -658,10 +659,10 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
               location: BannerLocation.topStart,
               message: '${progress.toStringAsFixed(0)}%',
               color: progress >= 100
-                  ? Colors.green
+                  ? AppColors.secondaryGreen
                   : progress >= 50
-                      ? Colors.orange
-                      : Colors.blue,
+                      ? AppColors.primaryOrange
+                      : AppColors.primaryBlue,
               child: Container(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -855,32 +856,38 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
   Color _getTypeColor(SavingsType type) {
     switch (type) {
       case SavingsType.nssf:
-        return const Color(0xFF1976D2);
+        return AppColors.primaryBlueDark;
       case SavingsType.sacco:
-        return const Color(0xFF388E3C);
+        return AppColors.secondaryGreen;
       case SavingsType.pension:
-        return const Color(0xFF7B1FA2);
+      case SavingsType.publicServicePension:
+      case SavingsType.employerScheme:
+      case SavingsType.umbrellaScheme:
+        return AppColors.primaryPurpleDark;
       case SavingsType.emergencyFund:
-        return const Color(0xFFD32F2F);
+        return AppColors.primaryRedDark;
       case SavingsType.goalBased:
-        return const Color(0xFFF57C00);
+        return AppColors.primaryOrangeDark;
       case SavingsType.childEducation:
-        return const Color(0xFF7B1FA2);
+        return AppColors.primaryPurpleDark;
       case SavingsType.retirement:
-        return const Color(0xFF0097A7);
+      case SavingsType.personalPension:
+      case SavingsType.annuity:
+      case SavingsType.providentFund:
+        return AppColors.insuranceColor;
       case SavingsType.fixedDeposit:
-        return const Color(0xFF5D4037);
+        return AppColors.taxesColor;
       case SavingsType.chama:
-        return const Color(0xFFC2185B);
+        return AppColors.familyColor;
       case SavingsType.microfinance:
-        return const Color(0xFF0288D1);
+        return AppColors.primaryBlue;
       case SavingsType.moneyMarket:
-        return const Color(0xFF303F9F);
+        return AppColors.businessColor;
       case SavingsType.endowment:
-        return const Color(0xFF689F38);
+        return AppColors.charityColor;
       case SavingsType.general:
       case SavingsType.other:
-        return const Color(0xFF757575);
+        return AppColors.grey600;
     }
   }
 
@@ -957,7 +964,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                 );
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primaryRed),
             child: const Text('Delete'),
           ),
         ],
@@ -1252,7 +1259,7 @@ class _SavingsDetailsSheet extends StatelessWidget {
                         icon: const Icon(Icons.delete),
                         label: const Text('Delete'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.red,
+                          backgroundColor: AppColors.primaryRed,
                         ),
                       ),
                     ),
@@ -1637,10 +1644,10 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           colors: [
                             AppColors.savingsColor,
-                            Color(0xFF4CAF50),
+                            AppColors.secondaryGreen,
                           ],
                         ),
                         borderRadius: BorderRadius.circular(16),
@@ -1677,30 +1684,10 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
     String? Function(String?)? validator,
     int maxLines = 1,
   }) {
-    return TextFormField(
+    return StyledFormField(
       controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: AppColors.savingsColor,
-            width: 2,
-          ),
-        ),
-        filled: true,
-        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      ),
+      labelText: label,
+      prefixIcon: icon,
       keyboardType: keyboardType,
       validator: validator,
       maxLines: maxLines,
@@ -1715,9 +1702,9 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
       type: _selectedType,
       accountNumber: _accountNumberController.text.isEmpty ? null : _accountNumberController.text,
       institution: _institutionController.text.isEmpty ? null : _institutionController.text,
-      currentBalance: double.parse(_currentBalanceController.text),
-      targetAmount: double.parse(_targetAmountController.text),
-      interestRate: _interestRateController.text.isEmpty ? null : double.parse(_interestRateController.text),
+      currentBalance: double.tryParse(_currentBalanceController.text.replaceAll(',', '')) ?? 0.0,
+      targetAmount: double.tryParse(_targetAmountController.text.replaceAll(',', '')) ?? 0.0,
+      interestRate: _interestRateController.text.isEmpty ? null : double.tryParse(_interestRateController.text),
       maturityDate: _maturityDate,
       notes: _notesController.text.isEmpty ? null : _notesController.text,
     );
@@ -1888,7 +1875,8 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
           FilledButton(
             onPressed: () async {
               if (_amountController.text.isEmpty) return;
-              final amount = double.parse(_amountController.text);
+              final amount = double.tryParse(_amountController.text);
+              if (amount == null) return;
               final success = await ref
                   .read(savingsNotifierProvider.notifier)
                   .addContribution(widget.savings.id, amount);
@@ -2025,7 +2013,8 @@ class _WithdrawDialogState extends ConsumerState<WithdrawDialog>
           FilledButton(
             onPressed: () async {
               if (_amountController.text.isEmpty) return;
-              final amount = double.parse(_amountController.text);
+              final amount = double.tryParse(_amountController.text);
+              if (amount == null) return;
               final success = await ref
                   .read(savingsNotifierProvider.notifier)
                   .withdraw(widget.savings.id, amount);
@@ -2052,7 +2041,7 @@ class _WithdrawDialogState extends ConsumerState<WithdrawDialog>
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Insufficient balance'),
-                      backgroundColor: Colors.red,
+                      backgroundColor: AppColors.primaryRed,
                       behavior: SnackBarBehavior.floating,
                     ),
                   );

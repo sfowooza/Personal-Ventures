@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
@@ -12,7 +13,7 @@ class BiometricService {
       final canCheck = await _auth.canCheckBiometrics;
       return canCheck;
     } on PlatformException catch (e) {
-      print('Error checking biometrics: $e');
+      debugPrint('Error checking biometrics: $e');
       return false;
     }
   }
@@ -23,7 +24,7 @@ class BiometricService {
       final isSupported = await _auth.isDeviceSupported();
       return isSupported;
     } on PlatformException catch (e) {
-      print('Error checking device support: $e');
+      debugPrint('Error checking device support: $e');
       return false;
     }
   }
@@ -33,7 +34,7 @@ class BiometricService {
     try {
       return await _auth.getAvailableBiometrics();
     } on PlatformException catch (e) {
-      print('Error getting available biometrics: $e');
+      debugPrint('Error getting available biometrics: $e');
       return <BiometricType>[];
     }
   }
@@ -76,7 +77,7 @@ class BiometricService {
       );
       return isAuthenticated;
     } on PlatformException catch (e) {
-      print('Authentication error: $e');
+      debugPrint('Authentication error: $e');
       return false;
     }
   }
@@ -86,7 +87,7 @@ class BiometricService {
     try {
       await _auth.stopAuthentication();
     } on PlatformException catch (e) {
-      print('Error stopping authentication: $e');
+      debugPrint('Error stopping authentication: $e');
     }
   }
 
@@ -96,7 +97,7 @@ class BiometricService {
       final availableBiometrics = await _auth.getAvailableBiometrics();
       return availableBiometrics.isNotEmpty;
     } on PlatformException catch (e) {
-      print('Error checking biometric enrollment: $e');
+      debugPrint('Error checking biometric enrollment: $e');
       return false;
     }
   }

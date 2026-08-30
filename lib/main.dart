@@ -6,30 +6,112 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/dark_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'core/theme/page_routes.dart';
 import 'services/database/drift_service.dart';
-import 'services/database/seed_data.dart';
 import 'services/security/secure_storage_service.dart';
+import 'services/recurring_transaction_service.dart';
+import 'services/notifications/notification_service.dart';
+import 'services/notifications/notification_scheduler.dart';
+import 'services/odoo/odoo_service.dart';
+import 'services/google_sheets_service.dart';
+import 'services/backup/backup_registry.dart';
+import 'services/backup/backup_service.dart';
+import 'services/backup/backup_scheduler.dart';
+import 'services/backup/restore_prompt_provider.dart';
+import 'services/backup/restore_prompt_dialog.dart';
+import 'services/net_worth/net_worth_history_service.dart';
 import 'features/dashboard/presentation/screens/dashboard_screen.dart';
-import 'features/auth/presentation/screens/lock_screen.dart';
 import 'features/auth/presentation/screens/onboarding_screen.dart';
 import 'features/auth/presentation/screens/pin_setup_screen.dart';
 import 'features/auth/presentation/screens/pin_verify_screen.dart' as auth_pin;
 import 'features/auth/presentation/providers/auth_notifier.dart';
-import 'features/auth/presentation/providers/auth_state.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Drift database
+  // Only Drift is required before runApp — everything else is lazy.
   await DriftService.initialize();
 
-  // NOTE: Data clearing code removed for production - data now persists
+  // Take today's net-worth snapshot (upsert by date). Best-effort — never
+  // block app startup on it.
+  try {
+    await NetWorthHistoryService.takeSnapshot();
+  } catch (e) {
+    debugPrint('Net worth snapshot error: $e');
+  }
+
+  // Best-effort Google Sheets service init — must not block app startup.
+  try {
+    await GoogleSheetsService.initialize();
+  } catch (e) {
+    debugPrint('GoogleSheetsService init error: $e');
+  }
 
   runApp(
     const ProviderScope(
       child: VenturesApp(),
     ),
   );
+
+  // Fire non-critical init in parallel after the first frame is on screen.
+  // These are best-effort — failures are logged but never block the UI.
+  Future.wait<void>([
+    _initNotifications(),
+    _initRecurringTransactions(),
+    _initOdoo(),
+    _initBackups(),
+  ]).catchError((e) {
+    debugPrint('Background init error: $e');
+    return <void>[];
+  });
+}
+
+Future<void> _initBackups() async {
+  try {
+    await BackupRegistry.detectBackups();
+    await BackupService.autoBackupOnVersionChange();
+    await BackupScheduler.initialize();
+    // Trigger the restore-prompt check after backup init completes.
+    // The AuthWrapper/Dashboard watches the provider and shows the dialog
+    // when pending becomes true. Wait for the ProviderContainer to be set
+    // by VenturesApp's post-frame callback.
+    for (var i = 0; i < 10 && _restorePromptContainer == null; i++) {
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+    await _restorePromptContainer?.read(restorePromptProvider.notifier).check();
+  } catch (e) {
+    debugPrint('Backup init error: $e');
+  }
+}
+
+/// ProviderContainer used to trigger the restore-prompt check from
+/// [_initBackups] (which runs outside the widget tree). Set by [VenturesApp].
+ProviderContainer? _restorePromptContainer;
+
+Future<void> _initNotifications() async {
+  try {
+    await NotificationService.initialize();
+    await NotificationScheduler.initialize();
+  } catch (e) {
+    debugPrint('Notification init error: $e');
+  }
+}
+
+Future<void> _initRecurringTransactions() async {
+  try {
+    final created = await RecurringTransactionService.processRecurringTransactions();
+    if (created > 0) debugPrint('Created $created recurring transactions');
+  } catch (e) {
+    debugPrint('Recurring transaction init error: $e');
+  }
+}
+
+Future<void> _initOdoo() async {
+  try {
+    await OdooService.instance.initialize();
+  } catch (e) {
+    debugPrint('Odoo init error: $e');
+  }
 }
 
 class VenturesApp extends ConsumerStatefulWidget {
@@ -43,6 +125,13 @@ class _VenturesAppState extends ConsumerState<VenturesApp> {
   @override
   void initState() {
     super.initState();
+    // Expose the ProviderContainer so _initBackups can trigger the
+    // restore-prompt check from outside the widget tree. Defer to after
+    // the first frame so the ProviderScope is available.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _restorePromptContainer =
+          ProviderScope.containerOf(context, listen: false);
+    });
     _loadThemePreference();
   }
 
@@ -87,6 +176,22 @@ class AuthWrapper extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authNotifierProvider);
 
+    // Track whether the user is currently authenticated so the restore
+    // prompt listener only fires on the dashboard.
+    final isAuthenticated = authState.maybeWhen(
+      authenticated: (_) => true,
+      orElse: () => false,
+    );
+
+    // Show the restore-from-backup dialog when the prompt becomes pending
+    // and the user is authenticated (on the dashboard). ref.listen must be
+    // called inside build(), not didChangeDependencies.
+    ref.listen<RestorePromptState>(restorePromptProvider, (previous, next) {
+      if (next.pending && isAuthenticated) {
+        RestorePromptDialog.maybeShow(context, ref);
+      }
+    });
+
     // Use the when method for type-safe state handling
     return authState.when(
       initial: () => const _LoadingScreen(),
@@ -120,6 +225,8 @@ class _LoadingScreen extends StatelessWidget {
               'assets/ventures.png',
               width: 120,
               height: 120,
+              cacheWidth: (120 * 3).toInt(),
+              gaplessPlayback: true,
             ),
             const SizedBox(height: 24),
             // App Name
@@ -149,13 +256,13 @@ class _LoadingScreen extends StatelessWidget {
   }
 }
 
-class _ErrorScreen extends StatelessWidget {
+class _ErrorScreen extends ConsumerWidget {
   final String message;
 
   const _ErrorScreen({required this.message});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -186,7 +293,8 @@ class _ErrorScreen extends StatelessWidget {
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: () {
-                  // Retry handler can be wired to auth notifier in real app
+                  // Retry: re-initialize auth state
+                  ref.read(authNotifierProvider.notifier).refresh();
                 },
                 child: const Text('Retry'),
               ),
@@ -198,26 +306,14 @@ class _ErrorScreen extends StatelessWidget {
   }
 }
 
-class _LoadingLockout extends StatelessWidget {
-  const _LoadingLockout();
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox.shrink();
-  }
-}
-
-class _LockScreenFlow extends StatelessWidget {
+class _LockScreenFlow extends ConsumerWidget {
   const _LockScreenFlow();
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return auth_pin.PinVerifyScreen(
       onVerified: () {
-        // Navigate to dashboard after verification
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (context) => const DashboardScreen(),
-          ),
-        );
+        // verifyPin already set the auth state to authenticated.
+        // AuthWrapper will reactively show Dashboard.
       },
       title: 'Welcome back',
       subtitle: 'Enter your PIN to continue',
@@ -250,7 +346,11 @@ class _LockoutScreenState extends State<_LockoutScreen> {
       if (_remaining.inSeconds <= 0) {
         timer.cancel();
         if (mounted) {
-          // Navigate back or refresh
+          // Navigate back to lock screen for retry
+          Navigator.of(context).pushAndRemoveUntil(
+            SlideRightPageRoute(child: const AuthWrapper()),
+            (route) => false,
+          );
         }
       } else {
         setState(() {
@@ -341,7 +441,6 @@ class _SetupFlow extends StatefulWidget {
 }
 
 class _SetupFlowState extends State<_SetupFlow> {
-  int _setupStep = 0;
   @override
   Widget build(BuildContext context) {
     // Navigate to PIN setup for users who haven't completed setup

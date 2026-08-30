@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:widget_and_text_animator/widget_and_text_animator.dart';
 import '../../../../core/constants/colors.dart' as core_colors;
+import '../../../../core/theme/page_routes.dart';
 import '../../../savings/presentation/screens/savings_screen.dart';
 import '../../../investments/presentation/screens/investments_screen.dart';
 import '../screens/transactions_screen.dart';
 import '../screens/monthly_reports_screen.dart';
 import '../../../creditors/presentation/screens/creditors_screen.dart';
 import '../../../debtors/presentation/screens/debtors_screen.dart';
+import '../../../businesses/presentation/screens/businesses_screen.dart';
+import '../../../mobile_money/presentation/screens/mobile_money_calculator_screen.dart';
 import '../../../planning/presentation/screens/planning_notes_screen.dart';
 import '../../../budgets/presentation/screens/budgets_screen.dart';
 import '../../../financial_years/presentation/screens/financial_years_screen.dart';
 import '../../../ai_insights/presentation/screens/ai_insights_screen.dart';
+import '../../../net_worth_history/presentation/screens/net_worth_history_screen.dart';
+import '../../../transaction_rules/presentation/screens/transaction_rules_screen.dart';
 import 'add_income_sheet.dart';
 import 'add_expense_sheet.dart';
 
@@ -27,8 +33,12 @@ class QuickActions extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
+          child: TextAnimator(
             'Quick Actions',
+            incomingEffect: WidgetTransitionEffects.incomingSlideInFromLeft(
+              duration: const Duration(milliseconds: 500),
+            ),
+            characterDelay: const Duration(milliseconds: 20),
             style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -39,113 +49,196 @@ class QuickActions extends ConsumerWidget {
           children: [
             Expanded(
               child: _QuickActionButton(
-                icon: Icons.bar_chart,
-                label: 'Monthly',
-                color: const Color(0xFF7C4DFF),
-                onTap: () => _navigateToMonthlyReports(context),
-              ),
-            ).animate().fadeIn(delay: 0.ms).slideX(begin: -0.2, end: 0),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionButton(
-                icon: Icons.calendar_today,
-                label: 'Fin. Years',
-                color: const Color(0xFF5E35B1),
-                onTap: () => _navigateToFinancialYears(context),
-              ),
-            ).animate().fadeIn(delay: 50.ms).slideX(begin: -0.15, end: 0),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionButton(
                 icon: Icons.savings_outlined,
                 label: 'Savings',
                 color: core_colors.AppColors.savingsColor,
                 onTap: () => _navigateToSavings(context),
               ),
-            ).animate().fadeIn(delay: 100.ms).slideX(begin: -0.1, end: 0),
-            const SizedBox(width: 12),
+            ).animate().fadeIn(delay: 0.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.25, end: 0, duration: 600.ms, curve: Curves.easeOutCubic).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic),
+            const SizedBox(width: 16),
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.show_chart,
-                label: 'Invest',
+                label: 'Investments',
                 color: core_colors.AppColors.investmentColor,
                 onTap: () => _navigateToInvestments(context),
               ),
-            ).animate().fadeIn(delay: 150.ms).slideX(begin: 0.1, end: 0),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
+            ).animate().fadeIn(delay: 100.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.25, end: 0, duration: 600.ms, curve: Curves.easeOutCubic).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic),
+            const SizedBox(width: 16),
             Expanded(
               child: _QuickActionButton(
-                icon: Icons.analytics,
-                label: 'Health',
-                color: const Color(0xFF00BCD4),
-                onTap: () => _navigateToAIInsights(context),
+                icon: Icons.receipt_long_outlined,
+                label: 'View All',
+                color: theme.colorScheme.primary,
+                onTap: () => _navigateToTransactions(context),
               ),
-            ).animate().fadeIn(delay: 200.ms).slideX(begin: -0.2, end: 0),
-            const SizedBox(width: 12),
+            ).animate().fadeIn(delay: 200.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.25, end: 0, duration: 600.ms, curve: Curves.easeOutCubic).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic),
+            const SizedBox(width: 16),
             Expanded(
               child: _QuickActionButton(
-                icon: Icons.pie_chart,
-                label: 'Budgets',
-                color: const Color(0xFF6C68FF),
-                onTap: () => _navigateToBudgets(context),
+                icon: Icons.apps,
+                label: 'More',
+                color: theme.colorScheme.secondary,
+                onTap: () => _showMoreSheet(context),
               ),
-            ).animate().fadeIn(delay: 250.ms).slideX(begin: -0.1, end: 0),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionButton(
-                icon: Icons.account_balance_wallet,
-                label: 'Debts Owed',
-                color: const Color(0xFFFF9800),
-                onTap: () => _navigateToCreditors(context),
-              ),
-            ).animate().fadeIn(delay: 300.ms).slideX(begin: 0, end: 0),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionButton(
-                icon: Icons.sentiment_satisfied,
-                label: 'Owed to You',
-                color: const Color(0xFF9C27B0),
-                onTap: () => _navigateToDebtors(context),
-              ),
-            ).animate().fadeIn(delay: 350.ms).slideX(begin: 0.1, end: 0),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _QuickActionButton(
-                icon: Icons.arrow_circle_down,
-                label: 'Income',
-                color: const Color(0xFF4CAF50),
-                onTap: () => _showIncomeSheet(context),
-              ),
-            ).animate().fadeIn(delay: 400.ms).slideX(begin: -0.2, end: 0),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionButton(
-                icon: Icons.arrow_circle_up,
-                label: 'Expenses',
-                color: const Color(0xFFF44336),
-                onTap: () => _showExpenseSheet(context),
-              ),
-            ).animate().fadeIn(delay: 500.ms).slideX(begin: -0.1, end: 0),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionButton(
-                icon: Icons.note_outlined,
-                label: 'Notes',
-                color: const Color(0xFF00BCD4),
-                onTap: () => _navigateToNotes(context),
-              ),
-            ).animate().fadeIn(delay: 600.ms).slideX(begin: 0, end: 0),
+            ).animate().fadeIn(delay: 300.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.25, end: 0, duration: 600.ms, curve: Curves.easeOutCubic).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic),
           ],
         ),
       ],
+    );
+  }
+
+  void _showMoreSheet(BuildContext context) {
+    final theme = Theme.of(context);
+    final items = <_MoreFeature>[
+      _MoreFeature(
+        icon: Icons.bar_chart,
+        label: 'Monthly Reports',
+        color: core_colors.AppColors.primaryPurple,
+        onTap: () => _navigateToMonthlyReports(context),
+      ),
+      _MoreFeature(
+        icon: Icons.calendar_today,
+        label: 'Financial Years',
+        color: core_colors.AppColors.primaryPurpleDark,
+        onTap: () => _navigateToFinancialYears(context),
+      ),
+      _MoreFeature(
+        icon: Icons.analytics,
+        label: 'AI Health',
+        color: core_colors.AppColors.shoppingColor,
+        onTap: () => _navigateToAIInsights(context),
+      ),
+      _MoreFeature(
+        icon: Icons.pie_chart,
+        label: 'Budgets',
+        color: core_colors.AppColors.primaryLight,
+        onTap: () => _navigateToBudgets(context),
+      ),
+      _MoreFeature(
+        icon: Icons.account_balance_wallet,
+        label: 'Debts Owed',
+        color: core_colors.AppColors.primaryOrange,
+        onTap: () => _navigateToCreditors(context),
+      ),
+      _MoreFeature(
+        icon: Icons.sentiment_satisfied,
+        label: 'Owed to You',
+        color: core_colors.AppColors.primaryPurple,
+        onTap: () => _navigateToDebtors(context),
+      ),
+      _MoreFeature(
+        icon: Icons.arrow_circle_down,
+        label: 'Add Income',
+        color: core_colors.AppColors.secondaryGreen,
+        onTap: () => _showIncomeSheet(context),
+      ),
+      _MoreFeature(
+        icon: Icons.arrow_circle_up,
+        label: 'Add Expense',
+        color: core_colors.AppColors.primaryRed,
+        onTap: () => _showExpenseSheet(context),
+      ),
+      _MoreFeature(
+        icon: Icons.note_outlined,
+        label: 'Notes',
+        color: core_colors.AppColors.shoppingColor,
+        onTap: () => _navigateToNotes(context),
+      ),
+      _MoreFeature(
+        icon: Icons.business,
+        label: 'Business',
+        color: theme.colorScheme.primary,
+        onTap: () => _navigateToBusinesses(context),
+      ),
+      _MoreFeature(
+        icon: Icons.phone_android,
+        label: 'MoMo Calculator',
+        color: core_colors.AppColors.shoppingColor,
+        onTap: () => NavigatorExtension.pushSlideRight(
+          context,
+          const MobileMoneyCalculatorScreen(),
+        ),
+      ),
+      _MoreFeature(
+        icon: Icons.trending_up,
+        label: 'Net Worth History',
+        color: core_colors.AppColors.secondaryGreen,
+        onTap: () => _navigateToNetWorthHistory(context),
+      ),
+      _MoreFeature(
+        icon: Icons.rule,
+        label: 'Transaction Rules',
+        color: core_colors.AppColors.primaryOrange,
+        onTap: () => _navigateToTransactionRules(context),
+      ),
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'More Features',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                  tooltip: 'Close',
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: items.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.95,
+              ),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return _MoreFeatureCard(
+                  icon: item.icon,
+                  label: item.label,
+                  color: item.color,
+                  onTap: () {
+                    Navigator.pop(context);
+                    item.onTap();
+                  },
+                );
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -168,83 +261,55 @@ class QuickActions extends ConsumerWidget {
   }
 
   void _navigateToFinancialYears(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const FinancialYearsScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const FinancialYearsScreen());
   }
 
   void _navigateToMonthlyReports(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const MonthlyReportsScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const MonthlyReportsScreen());
   }
 
   void _navigateToSavings(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const SavingsScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const SavingsScreen());
   }
 
   void _navigateToInvestments(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const InvestmentsScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const InvestmentsScreen());
   }
 
   void _navigateToAIInsights(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const AIInsightsScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const AIInsightsScreen());
   }
 
   void _navigateToTransactions(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const TransactionsScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const TransactionsScreen());
   }
 
   void _navigateToBudgets(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const BudgetsScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const BudgetsScreen());
   }
 
   void _navigateToCreditors(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const CreditorsScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const CreditorsScreen());
   }
 
   void _navigateToDebtors(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const DebtorsScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const DebtorsScreen());
   }
 
   void _navigateToNotes(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const PlanningNotesScreen(),
-      ),
-    );
+    NavigatorExtension.pushSlideRight(context, const PlanningNotesScreen());
+  }
+
+  void _navigateToBusinesses(BuildContext context) {
+    NavigatorExtension.pushSlideRight(context, const BusinessesScreen());
+  }
+
+  void _navigateToNetWorthHistory(BuildContext context) {
+    NavigatorExtension.pushSlideRight(context, const NetWorthHistoryScreen());
+  }
+
+  void _navigateToTransactionRules(BuildContext context) {
+    NavigatorExtension.pushSlideRight(context, const TransactionRulesScreen());
   }
 
   void _showQuickAddMenu(BuildContext context) {
@@ -311,7 +376,7 @@ class QuickActions extends ConsumerWidget {
   }
 }
 
-class _QuickActionButton extends StatelessWidget {
+class _QuickActionButton extends StatefulWidget {
   final IconData icon;
   final String label;
   final Color color;
@@ -325,37 +390,240 @@ class _QuickActionButton extends StatelessWidget {
   });
 
   @override
+  State<_QuickActionButton> createState() => _QuickActionButtonState();
+}
+
+class _QuickActionButtonState extends State<_QuickActionButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _iconController;
+  late Animation<double> _iconAnimation;
+  bool _isPressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _iconController = AnimationController(
+      duration: const Duration(milliseconds: 150),
+      vsync: this,
+    );
+    _iconAnimation = Tween<double>(begin: 1.0, end: 0.9).animate(
+      CurvedAnimation(parent: _iconController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _iconController.dispose();
+    super.dispose();
+  }
+
+  void _handleTapDown(TapDownDetails details) {
+    setState(() => _isPressed = true);
+    _iconController.forward();
+  }
+
+  void _handleTapUp(TapUpDetails details) {
+    setState(() => _isPressed = false);
+    _iconController.reverse();
+  }
+
+  void _handleTapCancel() {
+    setState(() => _isPressed = false);
+    _iconController.reverse();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+    return GestureDetector(
+      onTapDown: _handleTapDown,
+      onTapUp: _handleTapUp,
+      onTapCancel: _handleTapCancel,
+      onTap: widget.onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeInOut,
+        transform: Matrix4.identity()..scale(_isPressed ? 0.95 : 1.0),
+        padding: const EdgeInsets.symmetric(vertical: 18),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              widget.color.withOpacity(0.15),
+              widget.color.withOpacity(0.08),
+            ],
+          ),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: color.withOpacity(0.3),
-            width: 1,
+            color: widget.color.withOpacity(_isPressed ? 0.6 : 0.3),
+            width: _isPressed ? 2 : 1,
           ),
+          boxShadow: _isPressed
+              ? []
+              : [
+                  BoxShadow(
+                    color: widget.color.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         child: Column(
           children: [
-            Icon(
-              icon,
-              color: color,
-              size: 28,
+            AnimatedBuilder(
+              animation: _iconAnimation,
+              builder: (context, child) {
+                return Transform.scale(
+                  scale: _iconAnimation.value,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          widget.color,
+                          widget.color.withOpacity(0.8),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: widget.color.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      widget.icon,
+                      color: Colors.white,
+                      size: 26,
+                    ),
+                  ),
+                );
+              },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
-              label,
+              widget.label,
               style: theme.textTheme.bodySmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
+                    color: widget.color,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
                   ),
               textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreFeature {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _MoreFeature({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+}
+
+class _MoreFeatureCard extends StatefulWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _MoreFeatureCard({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  State<_MoreFeatureCard> createState() => _MoreFeatureCardState();
+}
+
+class _MoreFeatureCardState extends State<_MoreFeatureCard> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) => setState(() => _isPressed = false),
+      onTapCancel: () => setState(() => _isPressed = false),
+      onTap: widget.onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeInOut,
+        transform: Matrix4.identity()..scale(_isPressed ? 0.95 : 1.0),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              widget.color.withOpacity(0.15),
+              widget.color.withOpacity(0.08),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: widget.color.withOpacity(_isPressed ? 0.6 : 0.3),
+            width: _isPressed ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    widget.color,
+                    widget.color.withOpacity(0.8),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: widget.color.withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Icon(
+                widget.icon,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                widget.label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                      color: widget.color,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                    ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),

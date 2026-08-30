@@ -73,6 +73,8 @@ class _BiometricEnrollmentScreenState
                     width: 120,
                     height: 120,
                     fit: BoxFit.cover,
+                    cacheWidth: (120 * 3).toInt(),
+                    gaplessPlayback: true,
                   ),
                 ),
               ).animate().scale(

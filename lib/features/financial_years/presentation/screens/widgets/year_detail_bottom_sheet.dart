@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../../../../core/utils/currency_formatter.dart';
+import '../../../../../../../core/theme/app_theme.dart';
 import '../../../../../../../services/database/drift_service.dart';
 import '../../../../../../../services/database/financial_years_table.dart';
 import '../../providers/financial_year_provider.dart';
@@ -45,12 +47,16 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
             .getArchivedYearData(widget.year.id);
       }
 
-      setState(() {
-        _monthlyBreakdown = breakdown;
-        _isLoadingDetails = false;
-      });
+      if (mounted) {
+        setState(() {
+          _monthlyBreakdown = breakdown;
+          _isLoadingDetails = false;
+        });
+      }
     } catch (e) {
-      setState(() => _isLoadingDetails = false);
+      if (mounted) {
+        setState(() => _isLoadingDetails = false);
+      }
     }
   }
 
@@ -62,8 +68,23 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerLowest,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -76,7 +97,15 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
               color: theme.colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .scaleY(
+                begin: 0.0,
+                end: 1.0,
+                curve: AppTheme.easeOutCurve,
+                duration: AppTheme.normalAnimation,
+              ),
 
           // Header
           Padding(
@@ -124,7 +153,10 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 50.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
           const Divider(),
 
@@ -156,7 +188,11 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
                             ),
                           ),
                         ],
-                      ),
+                      )
+                          .animate(delay: 100.ms)
+                          .fadeIn(duration: AppTheme.normalAnimation)
+                          .slideY(
+                              begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                       const SizedBox(height: 12),
                       _StatCard(
                         label: 'Net Profit',
@@ -168,7 +204,11 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
                             ? Colors.green
                             : Colors.red,
                         fullWidth: true,
-                      ),
+                      )
+                          .animate(delay: 150.ms)
+                          .fadeIn(duration: AppTheme.normalAnimation)
+                          .slideY(
+                              begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
                       const SizedBox(height: 24),
 
@@ -179,7 +219,11 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
-                      ),
+                      )
+                          .animate(delay: 200.ms)
+                          .fadeIn(duration: AppTheme.normalAnimation)
+                          .slideY(
+                              begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                       const SizedBox(height: 16),
 
                       if (_monthlyBreakdown.isEmpty)
@@ -193,11 +237,27 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
                             child: Text('No transaction data available'),
                           ),
                         )
+                            .animate(delay: 250.ms)
+                            .fadeIn(duration: AppTheme.normalAnimation)
+                            .slideY(
+                                begin: 0.1,
+                                end: 0,
+                                curve: AppTheme.easeOutCurve)
                       else
-                        ...(_monthlyBreakdown.map((month) => _MonthCard(
-                              month: month,
-                              onTap: () => _showMonthDetails(context, month),
-                            ))),
+                        ...(_monthlyBreakdown.asMap().entries.map((entry) {
+                          final index = entry.key;
+                          final month = entry.value;
+                          return _MonthCard(
+                            month: month,
+                            onTap: () => _showMonthDetails(context, month),
+                          )
+                              .animate(delay: (250 + index * 50).ms)
+                              .fadeIn(duration: AppTheme.normalAnimation)
+                              .slideY(
+                                  begin: 0.1,
+                                  end: 0,
+                                  curve: AppTheme.easeOutCurve);
+                        })),
 
                       const SizedBox(height: 24),
 
@@ -256,7 +316,13 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
                               ],
                             ],
                           ),
-                        ),
+                        )
+                            .animate(delay: 300.ms)
+                            .fadeIn(duration: AppTheme.normalAnimation)
+                            .slideY(
+                                begin: 0.1,
+                                end: 0,
+                                curve: AppTheme.easeOutCurve),
                       ],
                     ],
                   ),
@@ -274,10 +340,16 @@ class _YearDetailBottomSheetState extends ConsumerState<YearDetailBottomSheet> {
                   label: const Text('Export Data'),
                 ),
               ),
-            ),
+            )
+                .animate(delay: 350.ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
         ],
       ),
-    );
+    )
+        .animate()
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .slideY(begin: 0.05, end: 0, curve: AppTheme.easeOutCurve);
   }
 
   void _showMonthDetails(BuildContext context, Map<String, dynamic> month) {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../services/database/financial_years_table.dart';
 import '../providers/financial_year_provider.dart';
 import 'widgets/create_financial_year_dialog.dart';
@@ -123,6 +125,14 @@ class _FinancialYearsScreenState extends ConsumerState<FinancialYearsScreen> {
               label: const Text('Create Financial Year'),
               backgroundColor: theme.colorScheme.primary,
             )
+              .animate()
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .scale(
+                begin: const Offset(0.8, 0.8),
+                end: const Offset(1.0, 1.0),
+                curve: AppTheme.easeOutCurve,
+                duration: AppTheme.normalAnimation,
+              )
           : null,
     );
   }
@@ -210,7 +220,15 @@ class _FinancialYearsScreenState extends ConsumerState<FinancialYearsScreen> {
                       ),
                     ],
                   ),
-                ),
+                )
+                    .animate()
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .scale(
+                      begin: const Offset(0.8, 0.8),
+                      end: const Offset(1.0, 1.0),
+                      curve: AppTheme.easeOutCurve,
+                      duration: AppTheme.normalAnimation,
+                    ),
                 const SizedBox(width: 12),
                 Text(
                   'Current Financial Year',
@@ -227,7 +245,10 @@ class _FinancialYearsScreenState extends ConsumerState<FinancialYearsScreen> {
               isActive: true,
               onTap: () => _showYearDetail(context, state.activeYear!),
               onClose: () => _showCloseYearDialog(context, state.activeYear!),
-            ),
+            )
+                .animate()
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
             const SizedBox(height: 32),
           ],
 
@@ -257,24 +278,43 @@ class _FinancialYearsScreenState extends ConsumerState<FinancialYearsScreen> {
                     '${state.years.where((y) => y.status != FinancialYearStatus.active.name).length}',
                     style: theme.textTheme.bodySmall,
                   ),
-                ),
+                )
+                    .animate()
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .scale(
+                      begin: const Offset(0.8, 0.8),
+                      end: const Offset(1.0, 1.0),
+                      curve: AppTheme.easeOutCurve,
+                      duration: AppTheme.normalAnimation,
+                    ),
               ],
             ),
             const SizedBox(height: 16),
             ...state.years
                 .where((y) => y.status != FinancialYearStatus.active.name)
-                .map((year) => Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: FinancialYearCard(
-                        year: year,
-                        summary: state.years
-                            .where((s) => s.id == year.id)
-                            .map<FinancialYearSummary?>((y) => null)
-                            .firstOrNull,
-                        onTap: () => _showYearDetail(context, year),
-                        onDelete: () => _confirmDeleteYear(context, year),
-                      ),
-                    )),
+                .toList()
+                .asMap()
+                .entries
+                .map((entry) {
+              final index = entry.key;
+              final year = entry.value;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: FinancialYearCard(
+                  year: year,
+                  summary: state.years
+                      .where((s) => s.id == year.id)
+                      .map<FinancialYearSummary?>((y) => null)
+                      .firstOrNull,
+                  onTap: () => _showYearDetail(context, year),
+                  onDelete: () => _confirmDeleteYear(context, year),
+                )
+                    .animate(delay: (index * 80).ms)
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .slideX(
+                        begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
+              );
+            }),
           ],
         ],
       ),

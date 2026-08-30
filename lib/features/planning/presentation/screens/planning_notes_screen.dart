@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:intl/intl.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/constants/category_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../widgets/add_note_sheet.dart';
+import '../../../../core/state/state_refresh_service.dart';
 
 class PlanningNotesScreen extends ConsumerStatefulWidget {
   const PlanningNotesScreen({super.key});
@@ -17,16 +21,6 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'All';
   final Set<String> _categories = {};
-
-  final List<String> _categoryColors = [
-    '#1B17FF', // Ventures Blue
-    '#4CAF50', // Green
-    '#FF9800', // Orange
-    '#9C27B0', // Purple
-    '#F44336', // Red
-    '#00BCD4', // Cyan
-    '#FFEB3B', // Yellow
-  ];
 
   @override
   void dispose() {
@@ -104,7 +98,7 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
                   itemBuilder: (context, index) {
                     final category = _categories.elementAt(index);
                     final isSelected = _selectedCategory == category;
-                    final colorIndex = index % _categoryColors.length;
+                    final chipColor = CategoryColors.stableColorFor(category);
 
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -114,12 +108,8 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
                         onSelected: (selected) {
                           setState(() => _selectedCategory = category);
                         },
-                        selectedColor: Color(
-                          int.parse(_categoryColors[colorIndex].replaceFirst('#', '0xFF')),
-                        ).withOpacity(0.2),
-                        checkmarkColor: Color(
-                          int.parse(_categoryColors[colorIndex].replaceFirst('#', '0xFF')),
-                        ),
+                        selectedColor: chipColor.withOpacity(0.2),
+                        checkmarkColor: chipColor,
                       ),
                     );
                   },
@@ -197,7 +187,11 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
                   itemCount: notes.length,
                   itemBuilder: (context, index) {
                     final note = notes[index];
-                    return _NoteCard(note: note);
+                    return _NoteCard(note: note)
+                        .animate(delay: (index * 80).ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideX(
+                            begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
                   },
                 );
               },
@@ -211,7 +205,15 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
         label: const Text('Add Note'),
         backgroundColor: theme.colorScheme.primary,
         foregroundColor: Colors.white,
-      ),
+      )
+          .animate()
+          .fadeIn(duration: AppTheme.normalAnimation)
+          .scale(
+            begin: const Offset(0.8, 0.8),
+            end: const Offset(1.0, 1.0),
+            curve: AppTheme.easeOutCurve,
+            duration: AppTheme.normalAnimation,
+          ),
     );
   }
 
@@ -264,11 +266,13 @@ class _NoteCard extends ConsumerWidget {
     final theme = Theme.of(context);
 
     // Get color for category
-    final categoryColor = _getCategoryColor(note.category);
+    final categoryColor = (note.category != null && note.category!.isNotEmpty)
+        ? CategoryColors.stableColorFor(note.category!)
+        : null;
 
     return GestureDetector(
       onTap: () => _showNoteDetails(context),
-      onLongPress: () => _showOptions(context),
+      onLongPress: () => _showOptions(context, ref),
       child: Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
@@ -359,23 +363,6 @@ class _NoteCard extends ConsumerWidget {
     );
   }
 
-  Color? _getCategoryColor(String? category) {
-    if (category == null || category!.isEmpty) return null;
-
-    final colors = [
-      const Color(0xFF1B17FF), // Ventures Blue
-      const Color(0xFF4CAF50), // Green
-      const Color(0xFFFF9800), // Orange
-      const Color(0xFF9C27B0), // Purple
-      const Color(0xFFF44336), // Red
-      const Color(0xFF00BCD4), // Cyan
-      const Color(0xFFFFEB3B), // Yellow
-    ];
-
-    final index = category.hashCode % colors.length;
-    return colors[index];
-  }
-
   String _stripMarkdown(String content) {
     // Simple markdown stripping for preview
     return content
@@ -414,7 +401,7 @@ class _NoteCard extends ConsumerWidget {
     );
   }
 
-  void _showOptions(BuildContext context) {
+  void _showOptions(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
       context: context,
       builder: (context) => Container(
@@ -443,7 +430,7 @@ class _NoteCard extends ConsumerWidget {
               title: const Text('Delete', style: TextStyle(color: Colors.red)),
               onTap: () {
                 Navigator.pop(context);
-                _deleteNote(context);
+                _deleteNote(context, ref);
               },
             ),
           ],
@@ -461,7 +448,7 @@ class _NoteCard extends ConsumerWidget {
     );
   }
 
-  void _deleteNote(BuildContext context) async {
+  void _deleteNote(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -488,6 +475,8 @@ class _NoteCard extends ConsumerWidget {
       final db = DriftService.instance;
       await (db.delete(db.planningNotes)..where((tbl) => tbl.id.equals(note.id))).go();
 
+      await ref.read(stateRefreshServiceProvider).refreshAll(ref);
+
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Note deleted')),
@@ -505,7 +494,9 @@ class _NoteDetailsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final categoryColor = _getCategoryColor(note.category);
+    final categoryColor = (note.category != null && note.category!.isNotEmpty)
+        ? CategoryColors.stableColorFor(note.category!)
+        : null;
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
@@ -608,23 +599,6 @@ class _NoteDetailsSheet extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Color? _getCategoryColor(String? category) {
-    if (category == null || category!.isEmpty) return null;
-
-    final colors = [
-      const Color(0xFF1B17FF),
-      const Color(0xFF4CAF50),
-      const Color(0xFFFF9800),
-      const Color(0xFF9C27B0),
-      const Color(0xFFF44336),
-      const Color(0xFF00BCD4),
-      const Color(0xFFFFEB3B),
-    ];
-
-    final index = category.hashCode % colors.length;
-    return colors[index];
   }
 }
 

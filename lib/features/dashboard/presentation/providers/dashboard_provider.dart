@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:drift/drift.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/constants/enums.dart';
-import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/state/entity_context_provider.dart';
+import 'period_filter_provider.dart';
 
 part 'dashboard_provider.g.dart';
 
@@ -32,72 +34,61 @@ class UnifiedTransaction {
 class DashboardNotifier extends _$DashboardNotifier {
   @override
   FutureOr<DashboardData> build() async {
-    return await _fetchDashboardData();
+    // Watch entity context to reload when entity changes
+    ref.watch(entityContextProvider);
+    // Watch period filter so the dashboard re-fetches when the user
+    // switches between day / week / month / year or navigates prev/next.
+    ref.watch(periodFilterNotifierProvider);
+    try {
+      return await _fetchDashboardData();
+    } catch (e, st) {
+      debugPrint('DashboardNotifier.build ERROR: $e');
+      debugPrint('Stack: $st');
+      rethrow;
+    }
   }
+
+  int? get _entityId => ref.read(entityContextProvider);
 
   Future<DashboardData> _fetchDashboardData() async {
     final db = DriftService.instance;
+    final entityId = _entityId;
 
-    // Get current month date range
-    final now = DateTime.now();
-    final startOfMonth = DateTime(now.year, now.month, 1);
-    final endOfMonth = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
+    // Date range comes from the period filter (day/week/month/year).
+    final periodState = ref.read(periodFilterNotifierProvider);
+    final range = periodState.dateRange;
+    final startDate = range.start;
+    final endDate = range.end;
 
-    // Total income this month
-    final incomeQuery = db.select(db.incomes)
-      ..where((tbl) => tbl.dateEarned.isBiggerThanValue(startOfMonth.subtract(const Duration(days: 1))))
-      ..where((tbl) => tbl.dateEarned.isSmallerThanValue(endOfMonth.add(const Duration(days: 1))))
-      ..where((tbl) => tbl.status.equals(IncomeStatus.received.name));
+    // Run all independent queries in parallel — 8 queries at once
+    // instead of 8 sequential round-trips. Use typed locals so the
+    // compiler knows the element types.
+    late final List incomeList;
+    late final List expenseList;
+    late final List investmentList;
+    late final List savingsList;
+    late final List creditors;
+    late final List debtors;
+    late final List recentIncomes;
+    late final List recentExpenses;
 
-    final incomeList = await incomeQuery.get();
+    await Future.wait([
+      _queryIncomes(db, startDate, endDate, entityId).then((v) => incomeList = v),
+      _queryExpenses(db, startDate, endDate, entityId).then((v) => expenseList = v),
+      _queryInvestments(db, entityId).then((v) => investmentList = v),
+      _querySavings(db, entityId).then((v) => savingsList = v),
+      _queryCreditors(db, entityId).then((v) => creditors = v),
+      _queryDebtors(db, entityId).then((v) => debtors = v),
+      _queryRecentIncomes(db, entityId).then((v) => recentIncomes = v),
+      _queryRecentExpenses(db, entityId).then((v) => recentExpenses = v),
+    ]);
+
     final totalIncome = incomeList.fold<double>(0, (sum, item) => sum + item.amount);
-
-    // Total expenses this month
-    final expenseQuery = db.select(db.expenses)
-      ..where((tbl) => tbl.dateSpent.isBiggerThanValue(startOfMonth.subtract(const Duration(days: 1))))
-      ..where((tbl) => tbl.dateSpent.isSmallerThanValue(endOfMonth.add(const Duration(days: 1))));
-
-    final expenseList = await expenseQuery.get();
     final totalExpenses = expenseList.fold<double>(0, (sum, item) => sum + item.amount);
-
-    // Total investments
-    final investmentQuery = db.select(db.investments)
-      ..where((tbl) => tbl.status.equals(InvestmentStatus.active.name));
-
-    final investmentList = await investmentQuery.get();
     final totalInvestments = investmentList.fold<double>(0, (sum, item) => sum + item.currentValue);
-
-    // Total savings
-    final savingsQuery = db.select(db.savingsAccounts)
-      ..where((tbl) => tbl.isActive.equals(true));
-
-    final savingsList = await savingsQuery.get();
     final totalSavings = savingsList.fold<double>(0, (sum, item) => sum + item.currentBalance);
-
-    // Total debt owed (creditors)
-    final creditorQuery = db.select(db.creditors)
-      ..where((tbl) => tbl.status.equals(DebtStatus.active.name));
-
-    final creditors = await creditorQuery.get();
     final totalDebtOwed = creditors.fold<double>(0, (sum, item) => sum + (item.amountOwed - item.amountPaid));
-
-    // Total owed to user (debtors)
-    final debtorQuery = db.select(db.debtors)
-      ..where((tbl) => tbl.status.equals(DebtStatus.active.name));
-
-    final debtors = await debtorQuery.get();
     final totalDebtOwedToYou = debtors.fold<double>(0, (sum, item) => sum + (item.amountOwed - item.amountRepaid));
-
-    // Recent transactions - combine incomes and expenses
-    final recentIncomes = await (db.select(db.incomes)
-      ..orderBy([(tbl) => OrderingTerm.desc(tbl.dateEarned)])
-      ..limit(10)
-    ).get();
-
-    final recentExpenses = await (db.select(db.expenses)
-      ..orderBy([(tbl) => OrderingTerm.desc(tbl.dateSpent)])
-      ..limit(10)
-    ).get();
 
     // Convert to unified transactions
     final unifiedTransactions = <UnifiedTransaction>[];
@@ -142,8 +133,9 @@ class DashboardNotifier extends _$DashboardNotifier {
     final totalAssets = totalSavings + totalInvestments;
     final netWorth = totalAssets + totalDebtOwedToYou - totalDebtOwed;
 
-    // Get income vs expense data for last 6 months
-    final monthlyData = await _getMonthlyIncomeExpenseData();
+    // 6-month chart data — 2 queries (not 12) covering the full range,
+    // then aggregate in Dart.
+    final monthlyData = await _getMonthlyIncomeExpenseData(entityId);
 
     return DashboardData(
       totalIncome: totalIncome,
@@ -161,30 +153,111 @@ class DashboardNotifier extends _$DashboardNotifier {
     );
   }
 
-  Future<List<MonthlyData>> _getMonthlyIncomeExpenseData() async {
+  // --- Parallel query helpers ---
+
+  Future<List> _queryIncomes(AppDatabase db, DateTime startDate, DateTime endDate, int? entityId) async {
+    final q = db.select(db.incomes)
+      ..where((tbl) => tbl.dateEarned.isBiggerThanValue(startDate.subtract(const Duration(days: 1))) &
+          tbl.dateEarned.isSmallerThanValue(endDate.add(const Duration(days: 1))) &
+          tbl.status.equals(IncomeStatus.received.name) &
+          (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)));
+    return q.get();
+  }
+
+  Future<List> _queryExpenses(AppDatabase db, DateTime startDate, DateTime endDate, int? entityId) async {
+    final q = db.select(db.expenses)
+      ..where((tbl) => tbl.dateSpent.isBiggerThanValue(startDate.subtract(const Duration(days: 1))) &
+          tbl.dateSpent.isSmallerThanValue(endDate.add(const Duration(days: 1))) &
+          (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)));
+    return q.get();
+  }
+
+  Future<List> _queryInvestments(AppDatabase db, int? entityId) async {
+    final q = db.select(db.investments)
+      ..where((tbl) => tbl.status.equals(InvestmentStatus.active.name) &
+          (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)));
+    return q.get();
+  }
+
+  Future<List> _querySavings(AppDatabase db, int? entityId) async {
+    final q = db.select(db.savingsAccounts)
+      ..where((tbl) => tbl.isActive.equals(true) &
+          (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)));
+    return q.get();
+  }
+
+  Future<List> _queryCreditors(AppDatabase db, int? entityId) async {
+    final q = db.select(db.creditors)
+      ..where((tbl) => tbl.status.equals(DebtStatus.active.name) &
+          (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)));
+    return q.get();
+  }
+
+  Future<List> _queryDebtors(AppDatabase db, int? entityId) async {
+    final q = db.select(db.debtors)
+      ..where((tbl) => tbl.status.equals(DebtStatus.active.name) &
+          (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)));
+    return q.get();
+  }
+
+  Future<List> _queryRecentIncomes(AppDatabase db, int? entityId) async {
+    final q = db.select(db.incomes)
+      ..where((tbl) => (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)))
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.dateEarned)])
+      ..limit(10);
+    return q.get();
+  }
+
+  Future<List> _queryRecentExpenses(AppDatabase db, int? entityId) async {
+    final q = db.select(db.expenses)
+      ..where((tbl) => (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)))
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.dateSpent)])
+      ..limit(10);
+    return q.get();
+  }
+
+  /// 6-month income vs expense chart data.
+  /// Uses 2 queries covering the full 6-month range instead of 12
+  /// individual per-month queries.
+  Future<List<MonthlyData>> _getMonthlyIncomeExpenseData(int? entityId) async {
     final db = DriftService.instance;
     final now = DateTime.now();
-    final data = <MonthlyData>[];
+    final sixMonthsAgo = DateTime(now.year, now.month - 5, 1);
 
+    // Two queries covering the full range — parallel
+    final incomeQ = db.select(db.incomes)
+      ..where((tbl) => tbl.dateEarned.isBiggerThanValue(sixMonthsAgo.subtract(const Duration(days: 1))) &
+          tbl.status.equals(IncomeStatus.received.name) &
+          (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)));
+
+    final expenseQ = db.select(db.expenses)
+      ..where((tbl) => tbl.dateSpent.isBiggerThanValue(sixMonthsAgo.subtract(const Duration(days: 1))) &
+          (entityId == null ? tbl.entityId.isNull() : tbl.entityId.equals(entityId)));
+
+    late final List incomes;
+    late final List expenses;
+    await Future.wait([
+      incomeQ.get().then((v) => incomes = v),
+      expenseQ.get().then((v) => expenses = v),
+    ]);
+
+    // Aggregate in Dart by month
+    final data = <MonthlyData>[];
     for (int i = 5; i >= 0; i--) {
       final month = DateTime(now.year, now.month - i, 1);
-      final startOfMonth = month;
-      final endOfMonth = DateTime(month.year, month.month + 1, 0, 23, 59, 59);
+      final nextMonth = DateTime(now.year, now.month - i + 1, 1);
 
-      final monthIncomeQuery = db.select(db.incomes)
-        ..where((tbl) => tbl.dateEarned.isBiggerThanValue(startOfMonth.subtract(const Duration(days: 1))))
-        ..where((tbl) => tbl.dateEarned.isSmallerThanValue(endOfMonth.add(const Duration(days: 1))))
-        ..where((tbl) => tbl.status.equals(IncomeStatus.received.name));
+      final monthIncome = incomes
+          .where((item) =>
+              item.dateEarned.isAfter(month.subtract(const Duration(days: 1))) &&
+              item.dateEarned.isBefore(nextMonth))
+          .fold<double>(0, (sum, item) => sum + item.amount);
 
-      final monthIncomeList = await monthIncomeQuery.get();
-      final monthIncome = monthIncomeList.fold<double>(0, (sum, item) => sum + item.amount);
-
-      final monthExpenseQuery = db.select(db.expenses)
-        ..where((tbl) => tbl.dateSpent.isBiggerThanValue(startOfMonth.subtract(const Duration(days: 1))))
-        ..where((tbl) => tbl.dateSpent.isSmallerThanValue(endOfMonth.add(const Duration(days: 1))));
-
-      final monthExpenseList = await monthExpenseQuery.get();
-      final monthExpense = monthExpenseList.fold<double>(0, (sum, item) => sum + item.amount);
+      final monthExpense = expenses
+          .where((item) =>
+              item.dateSpent.isAfter(month.subtract(const Duration(days: 1))) &&
+              item.dateSpent.isBefore(nextMonth))
+          .fold<double>(0, (sum, item) => sum + item.amount);
 
       data.add(MonthlyData(
         month: AppDateUtils.formatMonthYear(month),

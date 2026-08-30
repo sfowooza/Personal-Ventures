@@ -56,7 +56,9 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
     // Cloud AI is default - pre-configured with built-in API key
     _isCloudMode = CloudAIService.instance.isConfigured;
 
-    setState(() => _isLoading = false);
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _saveSettings() async {
@@ -73,7 +75,9 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
         customModel: modelName,
         useDefaultApi: false,
       );
-      setState(() => _isCloudMode = true);
+      if (mounted) {
+        setState(() => _isCloudMode = true);
+      }
       LocalLlamaService.instance.setMode(AI_Mode.cloud);
 
       if (mounted) {
@@ -86,7 +90,9 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
       }
     }
 
-    setState(() => _isLoading = false);
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _switchToRuleBased() async {

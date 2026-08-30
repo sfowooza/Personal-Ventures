@@ -10,7 +10,25 @@ final appLockProvider = StateProvider<bool>((ref) => false);
 /// This survives hot reload and widget recreation
 final appLockNotifier = ValueNotifier<bool>(false);
 
-/// Global callback for triggering lock from anywhere
+/// CRITICAL FIX: Multicast notification pattern to support multiple lock handlers
+/// Previously used single VoidCallback which could be overwritten
+final Set<VoidCallback> _lockCallbacks = {};
+
+/// Register a lock callback (returns function to unregister)
+VoidCallback registerLockCallback(VoidCallback callback) {
+  _lockCallbacks.add(callback);
+  debugPrint('registerLockCallback: Registered callback, total: ${_lockCallbacks.length}');
+  return () => _lockCallbacks.remove(callback);
+}
+
+/// Unregister a lock callback
+void unregisterLockCallback(VoidCallback callback) {
+  _lockCallbacks.remove(callback);
+  debugPrint('unregisterLockCallback: Unregistered callback, remaining: ${_lockCallbacks.length}');
+}
+
+/// Global callback for triggering lock from anywhere (deprecated, kept for compatibility)
+@Deprecated('Use registerLockCallback instead')
 VoidCallback? onLockRequest;
 
 /// Function to request app lock from anywhere in the app
@@ -26,7 +44,16 @@ void requestAppLock() {
   appLockNotifier.value = true;
   debugPrint('requestAppLock: appLockNotifier set to true');
 
-  // Also try callback as backup
+  // CRITICAL FIX: Call all registered callbacks instead of just one
+  for (final callback in _lockCallbacks) {
+    try {
+      callback();
+    } catch (e) {
+      debugPrint('requestAppLock: Callback error: $e');
+    }
+  }
+  debugPrint('requestAppLock: Executed ${_lockCallbacks.length} callbacks');
+
+  // Also try deprecated callback as backup for compatibility
   onLockRequest?.call();
-  debugPrint('requestAppLock: onLockRequest callback executed');
 }

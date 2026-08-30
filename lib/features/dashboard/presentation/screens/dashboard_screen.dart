@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'dart:ui';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter/foundation.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:widget_and_text_animator/widget_and_text_animator.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/animations/text_slide_animation.dart';
+import '../../../../core/widgets/widgets.dart';
 import '../widgets/quick_actions.dart';
 import '../widgets/net_worth_card.dart';
 import '../widgets/cash_flow_chart.dart';
 import '../widgets/expense_breakdown.dart';
 import '../widgets/recent_transactions.dart';
+import '../widgets/period_selector.dart';
+import '../widgets/period_comparison_card.dart';
+import '../widgets/safe_to_spend_card.dart';
 import '../widgets/add_income_sheet.dart';
 import '../widgets/add_expense_sheet.dart';
 import '../widgets/add_investment_sheet.dart';
@@ -15,12 +22,24 @@ import '../widgets/add_savings_sheet.dart';
 import 'transactions_screen.dart';
 import '../../../creditors/presentation/screens/creditors_screen.dart';
 import '../../../debtors/presentation/screens/debtors_screen.dart';
+import '../../../businesses/presentation/screens/businesses_screen.dart';
 import '../../../planning/presentation/screens/planning_notes_screen.dart';
+import '../../../../core/widgets/entity_switcher.dart';
 import '../../../budgets/presentation/screens/budgets_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
-import '../../../auth/presentation/screens/pin_verify_screen.dart';
+import '../../../income/presentation/screens/income_list_screen.dart';
+import '../../../expenses/presentation/screens/expense_list_screen.dart';
 import '../../../../core/utils/app_lock_provider.dart';
 import '../../../../services/security/secure_storage_service.dart';
+import '../../../../services/notifications/notification_onboarding.dart';
+import '../../../../core/theme/page_routes.dart';
+import '../../../../core/widgets/animated_button.dart';
+import '../../../../core/widgets/github_ribbon.dart';
+import '../../../../features/search/presentation/screens/search_screen.dart';
+import '../../../../services/odoo/real_time_sync_service.dart';
+import '../../../../services/odoo/odoo_service.dart';
+import '../../../../core/constants/colors.dart';
+import '../providers/dashboard_provider.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -29,10 +48,38 @@ class DashboardScreen extends ConsumerStatefulWidget {
   ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+class _DashboardScreenState extends ConsumerState<DashboardScreen>
+    with SingleTickerProviderStateMixin {
   final SecureStorageService _storage = SecureStorageService();
   bool _isLocked = false;
-  bool _hasCheckedInitialState = false;
+  bool _isFABExpanded = false;
+  StreamSubscription<bool>? _syncSub;
+  /// Premium section entrance: fadeIn + slideX (left-to-right) + scale,
+  /// staggered by [delayMs]. Slow, premium left-to-right sweep.
+  Widget _buildSection(int delayMs, Widget child) {
+    return child
+        .animate()
+        .fadeIn(
+          delay: Duration(milliseconds: delayMs),
+          duration: 700.ms,
+          curve: Curves.easeOutCubic,
+        )
+        .slideX(
+          begin: -0.2,
+          end: 0,
+          delay: Duration(milliseconds: delayMs),
+          duration: 800.ms,
+          curve: Curves.easeOutCubic,
+        )
+        .scale(
+          begin: const Offset(0.97, 0.97),
+          end: const Offset(1.0, 1.0),
+          delay: Duration(milliseconds: delayMs),
+          duration: 800.ms,
+          curve: Curves.easeOutCubic,
+        );
+  }
+
 
   @override
   void initState() {
@@ -40,16 +87,41 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _checkInitialLockState();
     // Listen to app lock notifier changes
     appLockNotifier.addListener(_onLockRequested);
+    // Show notification onboarding for first-time users
+    _showNotificationOnboarding();
+    // Start real-time Odoo sync polling (30s interval + pull on resume)
+    _startRealTimeSync();
   }
 
   @override
   void dispose() {
     appLockNotifier.removeListener(_onLockRequested);
+    _syncSub?.cancel();
+    RealTimeSyncService.instance.stop();
     super.dispose();
   }
 
+  Future<void> _startRealTimeSync() async {
+    // Only start if Odoo is configured and authenticated
+    final isConfigured = await OdooService.instance.isConfigured();
+    if (isConfigured && OdooService.instance.isAuthenticated) {
+      RealTimeSyncService.instance.start();
+      // Listen for sync completions to refresh dashboard data.
+      // Use ref.invalidate instead of setState to avoid rebuilding the
+      // entire widget tree — only the dashboard provider re-fetches.
+      _syncSub = RealTimeSyncService.instance.onSyncComplete.listen((hasChanges) {
+        if (hasChanges && mounted) {
+          ref.invalidate(dashboardNotifierProvider);
+        }
+      });
+    }
+  }
+
   void _onLockRequested() {
-    if (appLockNotifier.value && !_isLocked && mounted) {
+    // CRITICAL FIX: Add mounted check at start to prevent setState after dispose
+    if (!mounted) return;
+
+    if (appLockNotifier.value && !_isLocked) {
       debugPrint('Dashboard: Lock requested via notifier');
       setState(() {
         _isLocked = true;
@@ -69,7 +141,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       // Clear the flag so next app restart won't lock unless user locks again
       await _storage.clearAppLockRequired();
     }
-    _hasCheckedInitialState = true;
+  }
+
+  Future<void> _showNotificationOnboarding() async {
+    // Wait for the first frame to render before showing the dialog.
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) {
+      await NotificationOnboarding.show(context);
+    }
   }
 
   @override
@@ -94,70 +173,104 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     // Normal dashboard UI
     return Scaffold(
-          body: Stack(
+          body: Container(
+            clipBehavior: Clip.none,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  theme.colorScheme.surface,
+                  theme.colorScheme.surface,
+                  AppColors.grey100,
+                ],
+              ),
+            ),
+            child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              // Main content
               SafeArea(
-                child: CustomScrollView(
-                  slivers: [
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(dashboardNotifierProvider);
+                    // Keep the indicator visible briefly for a premium feel
+                    await Future.delayed(const Duration(milliseconds: 600));
+                  },
+                  child: CustomScrollView(
+                    slivers: [
                     // App Bar
                     SliverAppBar(
-                      floating: true,
+                      pinned: true,
                       elevation: 0,
-                      backgroundColor: Colors.transparent,
+                      backgroundColor: theme.colorScheme.surface,
                       title: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          TextAnimator(
                             'Welcome to Ventures',
+                            incomingEffect:
+                                WidgetTransitionEffects.incomingSlideInFromLeft(
+                              duration: const Duration(milliseconds: 600),
+                            ),
+                            characterDelay: const Duration(milliseconds: 25),
+                            initialDelay: const Duration(milliseconds: 200),
                             style: theme.textTheme.titleSmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                          Text(
+                          TextAnimator(
                             'Your Financial Hub',
+                            incomingEffect:
+                                WidgetTransitionEffects.incomingSlideInFromBottom(
+                              duration: const Duration(milliseconds: 700),
+                            ),
+                            characterDelay: const Duration(milliseconds: 30),
+                            initialDelay: const Duration(milliseconds: 500),
                             style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ],
                       ),
                       actions: [
-                        IconButton(
-                          icon: const Icon(Icons.lock_outline),
+                        AnimatedIconButton(
+                          icon: Icons.lock_outline,
                           onPressed: () async {
-                            // Lock the app - set the last auth time to trigger lock
-                            debugPrint('Dashboard: Lock button pressed!');
-                            // Set app lock required flag for persistent lock on restart
                             await _storage.setAppLockRequired(true);
                             requestAppLock();
-                            debugPrint('Dashboard: Called requestAppLock()');
                           },
                           tooltip: 'Lock App',
+                          showTooltip: true,
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.search_outlined),
+                        AnimatedIconButton(
+                          icon: Icons.search_outlined,
                           onPressed: () {
-                            // Search
+                            NavigatorExtension.pushFadeScale(
+                              context,
+                              const SearchScreen(),
+                            );
                           },
                           tooltip: 'Search',
+                          showTooltip: true,
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.notifications_outlined),
+                        AnimatedIconButton(
+                          icon: Icons.notifications_outlined,
                           onPressed: () {
                             // Notifications
                           },
                           tooltip: 'Notifications',
+                          showTooltip: true,
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.settings_outlined),
+                        AnimatedIconButton(
+                          icon: Icons.settings_outlined,
                           onPressed: () {
-                            Navigator.push(
+                            NavigatorExtension.pushFadeScale(
                               context,
-                              MaterialPageRoute(builder: (context) => const SettingsScreen()),
+                              const SettingsScreen(),
                             );
                           },
                           tooltip: 'Settings',
+                          showTooltip: true,
                         ),
                       ],
                     ),
@@ -167,109 +280,94 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       padding: const EdgeInsets.all(16),
                       sliver: SliverList(
                         delegate: SliverChildListDelegate([
-                          // Net Worth Card
-                          const NetWorthCard(),
+                          // Section 0: Entity Switcher + Period Selector
+                          _buildSection(0, const EntitySwitcher(),
+                          ),
+                          const SizedBox(height: 12),
+
+                          _buildSection(50, const PeriodSelector(),
+                          ),
                           const SizedBox(height: 16),
 
-                          // Quick Actions
-                          const QuickActions(),
+                          // Section 1: Net Worth Card
+                          _buildSection(100, const NetWorthCard(),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Section 2: Safe to Spend
+                          _buildSection(200, const SafeToSpendCard(),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Section 3: Period Comparison
+                          _buildSection(260, const PeriodComparisonCard(),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Section 4: Quick Actions
+                          _buildSection(300, const QuickActions(),
+                          ),
                           const SizedBox(height: 24),
 
-                          // Cash Flow Chart
-                          const CashFlowChart(),
+                          // Section 5: Cash Flow Chart
+                          _buildSection(400, const CashFlowChart(),
+                          ),
                           const SizedBox(height: 16),
 
-                          // Expense Breakdown
-                          const ExpenseBreakdown(),
+                          _buildSection(450, const ExpenseBreakdown(),
+                          ),
                           const SizedBox(height: 16),
 
-                          // Recent Transactions
-                          const RecentTransactions(),
-                          const SizedBox(height: 100), // Extra padding at bottom for GitHub link
+                          _buildSection(500, const RecentTransactions(),
+                          ),
+                          const SizedBox(height: 100),
                         ]),
                       ),
                     ),
                   ],
                 ),
-              ),
-
-              // GitHub ribbon at bottom left corner
-              Positioned(
-                bottom: 20,
-                left: -50,
-                child: GestureDetector(
-                  onTap: () async {
-                    final uri = Uri.parse('https://github.com/sfowooza');
-                    debugPrint('GitHub ribbon tapped, launching: $uri');
-                    try {
-                      final launched = await launchUrl(
-                        uri,
-                        mode: LaunchMode.externalApplication,
-                      );
-                      debugPrint('GitHub launch result: $launched');
-                      if (!launched) {
-                        debugPrint('Could not launch GitHub URL');
-                      }
-                    } catch (e) {
-                      debugPrint('Error launching GitHub URL: $e');
-                    }
-                  },
-                  child: Transform.rotate(
-                    angle: 0.785398, // 45 degrees in radians
-                    child: Container(
-                      width: 200,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF9C27B0), Color(0xFF7B1FA2)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.3),
-                            blurRadius: 8,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: const Text(
-                        'Fork me on GitHub',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          shadows: [
-                            Shadow(
-                              color: Color(0x4D000000),
-                              offset: Offset(1, 1),
-                              blurRadius: 2,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
               ),
-            ],
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () {
-              // Show quick add menu
-              _showQuickAddMenu(context);
-            },
-            icon: const Icon(Icons.add),
-            label: const Text('Add'),
-            backgroundColor: theme.colorScheme.primary,
-            foregroundColor: Colors.white,
-          ),
+              // GitHub Fork ribbon — bottom-left diagonal
+              const GitHubRibbon(),
+            ], // Stack children
+            ), // Stack
+          ), // Container
+          floatingActionButton: PulseGlow(
+            glowColor: kVenturesPrimary,
+            child: FloatingActionButton.extended(
+              onPressed: () {
+                _showQuickAddMenu(context);
+                setState(() {
+                  _isFABExpanded = !_isFABExpanded;
+                });
+              },
+              backgroundColor: theme.colorScheme.primary,
+              foregroundColor: Colors.white,
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              heroTag: 'main_fab',
+              icon: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                transitionBuilder: (child, anim) => ScaleTransition(
+                  scale: anim,
+                  child: child,
+                ),
+                child: Icon(
+                  _isFABExpanded ? Icons.close : Icons.add,
+                  key: ValueKey<bool>(_isFABExpanded),
+                ),
+              ),
+              label: Text(_isFABExpanded ? 'Close' : 'Add'),
+            ),
+          ).animate().fadeIn(delay: 600.ms, duration: 400.ms).scale(begin: const Offset(0.8, 0.8), end: const Offset(1.0, 1.0)),
         );
   }
 
-  void _showQuickAddMenu(BuildContext context) {
-    showModalBottomSheet(
+  void _showQuickAddMenu(BuildContext context) async {
+    await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -290,13 +388,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 color: Theme.of(context).colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(2),
               ),
-            ),
+            )
+                .animate()
+                .fadeIn(duration: 200.ms)
+                .slideY(begin: -0.2, end: 0),
             Text(
               'Add New',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
-            ),
+            )
+                .animate(delay: 50.ms)
+                .fadeIn(duration: 250.ms)
+                .slideY(begin: -0.1, end: 0),
             const SizedBox(height: 16),
             ListTile(
               leading: Icon(Icons.add_circle, color: Theme.of(context).colorScheme.primary),
@@ -310,9 +414,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   builder: (context) => const AddIncomeSheet(),
                 );
               },
-            ),
+            )
+                .animate(delay: 100.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
             ListTile(
-              leading: const Icon(Icons.remove_circle, color: Colors.red),
+              leading: const Icon(Icons.remove_circle, color: AppColors.primaryRed),
               title: const Text('Add Expense'),
               onTap: () {
                 Navigator.pop(context);
@@ -323,7 +430,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   builder: (context) => const AddExpenseSheet(),
                 );
               },
-            ),
+            )
+                .animate(delay: 150.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
             ListTile(
               leading: Icon(Icons.trending_up, color: Theme.of(context).colorScheme.primary),
               title: const Text('Add Investment'),
@@ -336,7 +446,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   builder: (context) => const AddInvestmentSheet(),
                 );
               },
-            ),
+            )
+                .animate(delay: 200.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
             ListTile(
               leading: Icon(Icons.savings, color: Theme.of(context).colorScheme.primary),
               title: const Text('Add Savings'),
@@ -349,75 +462,122 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   builder: (context) => const AddSavingsSheet(),
                 );
               },
-            ),
-            const Divider(),
+            )
+                .animate(delay: 250.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
+            const Divider()
+                .animate(delay: 300.ms)
+                .fadeIn(duration: 250.ms),
             Text(
               'Go To',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
-            ),
+            )
+                .animate(delay: 350.ms)
+                .fadeIn(duration: 250.ms)
+                .slideY(begin: -0.1, end: 0),
             const SizedBox(height: 8),
             ListTile(
-              leading: const Icon(Icons.list_alt, color: Color(0xFF1B17FF)),
+              leading: const Icon(Icons.list_alt, color: AppColors.primary),
               title: const Text('Transactions'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const TransactionsScreen()),
-                );
+                NavigatorExtension.pushSlideRight(context, const TransactionsScreen());
               },
-            ),
+            )
+                .animate(delay: 400.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
             ListTile(
-              leading: const Icon(Icons.account_balance_wallet, color: Colors.orange),
+              leading: const Icon(Icons.arrow_downward, color: AppColors.incomeColor),
+              title: const Text('Income'),
+              onTap: () {
+                Navigator.pop(context);
+                NavigatorExtension.pushSlideRight(context, const IncomeListScreen());
+              },
+            )
+                .animate(delay: 450.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
+            ListTile(
+              leading: const Icon(Icons.arrow_upward, color: AppColors.expenseColor),
+              title: const Text('Expenses'),
+              onTap: () {
+                Navigator.pop(context);
+                NavigatorExtension.pushSlideRight(context, const ExpenseListScreen());
+              },
+            )
+                .animate(delay: 500.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
+            ListTile(
+              leading: const Icon(Icons.account_balance_wallet, color: AppColors.primaryOrange),
               title: const Text('Debts Owed'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const CreditorsScreen()),
-                );
+                NavigatorExtension.pushSlideRight(context, const CreditorsScreen());
               },
-            ),
+            )
+                .animate(delay: 550.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
             ListTile(
-              leading: const Icon(Icons.sentiment_satisfied, color: Color(0xFF9C27B0)),
+              leading: const Icon(Icons.sentiment_satisfied, color: AppColors.primaryPurple),
               title: const Text('Money Owed to You'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const DebtorsScreen()),
-                );
+                NavigatorExtension.pushSlideRight(context, const DebtorsScreen());
               },
-            ),
+            )
+                .animate(delay: 600.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
             ListTile(
-              leading: const Icon(Icons.note, color: Colors.teal),
+              leading: Icon(Icons.business, color: Theme.of(context).colorScheme.primary),
+              title: const Text('Businesses'),
+              onTap: () {
+                Navigator.pop(context);
+                NavigatorExtension.pushSlideRight(context, const BusinessesScreen());
+              },
+            )
+                .animate(delay: 650.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
+            ListTile(
+              leading: const Icon(Icons.note, color: AppColors.insuranceColor),
               title: const Text('Planning Notes'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const PlanningNotesScreen()),
-                );
+                NavigatorExtension.pushSlideRight(context, const PlanningNotesScreen());
               },
-            ),
+            )
+                .animate(delay: 700.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
             ListTile(
-              leading: const Icon(Icons.pie_chart, color: Colors.indigo),
+              leading: const Icon(Icons.pie_chart, color: AppColors.businessColor),
               title: const Text('Budgets'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const BudgetsScreen()),
-                );
+                NavigatorExtension.pushSlideRight(context, const BudgetsScreen());
               },
-            ),
+            )
+                .animate(delay: 750.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
             const SizedBox(height: 16),
           ],
         ),
       ),
     );
+    // Reset FAB icon to plus after the bottom sheet is dismissed
+    if (mounted) {
+      setState(() {
+        _isFABExpanded = false;
+      });
+    }
   }
 }
 

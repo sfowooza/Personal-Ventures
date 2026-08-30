@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../../../../../../../core/theme/app_theme.dart';
 import '../../../../../../../services/financial_year_service.dart';
 import '../../providers/financial_year_provider.dart';
 
@@ -73,8 +75,23 @@ class _CreateFinancialYearDialogState
     return Container(
       height: MediaQuery.of(context).size.height * 0.7,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerLowest,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -87,7 +104,15 @@ class _CreateFinancialYearDialogState
               color: theme.colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .scaleY(
+                begin: 0.0,
+                end: 1.0,
+                curve: AppTheme.easeOutCurve,
+                duration: AppTheme.normalAnimation,
+              ),
 
           // Header
           Padding(
@@ -112,7 +137,10 @@ class _CreateFinancialYearDialogState
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 50.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
           const Divider(),
 
@@ -138,7 +166,11 @@ class _CreateFinancialYearDialogState
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 100.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 16),
 
                   // Description
@@ -151,7 +183,11 @@ class _CreateFinancialYearDialogState
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.description),
                     ),
-                  ),
+                  )
+                      .animate(delay: 150.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 16),
 
                   // Start Date
@@ -181,7 +217,11 @@ class _CreateFinancialYearDialogState
                       ),
                       child: Text(_formatDate(_startDate)),
                     ),
-                  ),
+                  )
+                      .animate(delay: 200.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 16),
 
                   // End Date
@@ -205,7 +245,11 @@ class _CreateFinancialYearDialogState
                       ),
                       child: Text(_formatDate(_endDate)),
                     ),
-                  ),
+                  )
+                      .animate(delay: 250.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 16),
 
                   // Duration info
@@ -233,7 +277,11 @@ class _CreateFinancialYearDialogState
                         ),
                       ],
                     ),
-                  ),
+                  )
+                      .animate(delay: 300.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 24),
 
                   // Warning
@@ -259,7 +307,11 @@ class _CreateFinancialYearDialogState
                         ),
                       ],
                     ),
-                  ),
+                  )
+                      .animate(delay: 350.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                 ],
               ),
             ),
@@ -279,10 +331,21 @@ class _CreateFinancialYearDialogState
                 child: const Text('Create Financial Year'),
               ),
             ),
-          ),
+          )
+              .animate(delay: 400.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
         ],
       ),
-    );
+    )
+        .animate()
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .scale(
+          begin: const Offset(0.9, 0.9),
+          end: const Offset(1.0, 1.0),
+          curve: AppTheme.easeOutCurve,
+          duration: AppTheme.normalAnimation,
+        );
   }
 
   String _formatDate(DateTime date) {

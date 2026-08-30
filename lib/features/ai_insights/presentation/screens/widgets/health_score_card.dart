@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../../../../../core/constants/colors.dart';
 
 /// Card displaying the financial health score with visual indicators
 class HealthScoreCard extends StatelessWidget {
@@ -22,10 +24,29 @@ class HealthScoreCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scoreData = _getScoreData(score);
 
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(
+    return Container(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            scoreData.color.withOpacity(0.15),
+            scoreData.color.withOpacity(0.05),
+            theme.colorScheme.surface.withOpacity(0.9),
+          ],
+        ),
+        border: Border.all(
+          color: scoreData.color.withOpacity(0.3),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: scoreData.color.withOpacity(0.1),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Container(
         decoration: BoxDecoration(
@@ -95,7 +116,14 @@ class HealthScoreCard extends StatelessWidget {
                             backgroundColor: Colors.transparent,
                             valueColor: AlwaysStoppedAnimation<Color>(scoreData.color),
                           ),
-                        ),
+                        )
+                            .animate(onPlay: (controller) => controller.repeat(reverse: true))
+                            .scale(
+                              begin: const Offset(1.0, 1.0),
+                              end: const Offset(1.03, 1.03),
+                              duration: 2000.ms,
+                              curve: Curves.easeInOut,
+                            ),
                         // Score text
                         Center(
                           child: Text(
@@ -152,25 +180,25 @@ class HealthScoreCard extends StatelessWidget {
               _ScoreBreakdownRow(
                 label: 'Income Stability',
                 value: incomeStability,
-                color: Colors.blue,
+                color: AppColors.primaryBlue,
               ),
               const SizedBox(height: 8),
               _ScoreBreakdownRow(
                 label: 'Savings Rate',
                 value: savingsRate,
-                color: Colors.green,
+                color: AppColors.secondaryGreen,
               ),
               const SizedBox(height: 8),
               _ScoreBreakdownRow(
                 label: 'Debt Management',
                 value: debtManagement,
-                color: Colors.orange,
+                color: AppColors.primaryOrange,
               ),
               const SizedBox(height: 8),
               _ScoreBreakdownRow(
                 label: 'Budget Discipline',
                 value: budgetDiscipline,
-                color: Colors.purple,
+                color: AppColors.primaryPurple,
               ),
             ],
           ),
@@ -182,25 +210,25 @@ class HealthScoreCard extends StatelessWidget {
   _ScoreData _getScoreData(int score) {
     if (score >= 80) {
       return _ScoreData(
-        color: const Color(0xFF4CAF50),
+        color: AppColors.healthExcellent,
         label: 'Excellent',
         description: 'Your finances are in great shape!',
       );
     } else if (score >= 60) {
       return _ScoreData(
-        color: const Color(0xFF8BC34A),
+        color: AppColors.healthGood,
         label: 'Good',
         description: 'Room for improvement.',
       );
     } else if (score >= 40) {
       return _ScoreData(
-        color: const Color(0xFFFF9800),
+        color: AppColors.healthFair,
         label: 'Fair',
         description: 'Some areas need attention.',
       );
     } else {
       return _ScoreData(
-        color: const Color(0xFFF44336),
+        color: AppColors.healthCritical,
         label: 'Poor',
         description: 'Immediate action recommended.',
       );

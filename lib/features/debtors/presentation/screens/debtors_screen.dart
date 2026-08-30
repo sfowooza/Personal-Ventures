@@ -3,10 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import '../../../../core/state/state_refresh_service.dart';
+import 'package:drift/drift.dart' as drift;
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../widgets/add_debtor_sheet.dart';
+import '../../../../core/state/entity_context_provider.dart';
+import '../../../../core/constants/colors.dart';
 
 class DebtorsScreen extends ConsumerStatefulWidget {
   const DebtorsScreen({super.key});
@@ -20,6 +26,7 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final db = DriftService.instance;
+    final entityId = ref.watch(entityContextProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -36,7 +43,11 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
         children: [
           // Summary Card
           StreamBuilder(
-            stream: db.select(db.debtors).watch(),
+            stream: (db.select(db.debtors)
+                  ..where((tbl) => entityId == null
+                      ? tbl.entityId.isNull()
+                      : tbl.entityId.equals(entityId!)))
+                .watch(),
             builder: (context, snapshot) {
               if (!snapshot.hasData) return const SizedBox();
 
@@ -60,8 +71,8 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      const Color(0xFF9C27B0),
-                      const Color(0xFF9C27B0).withOpacity(0.8),
+                      AppColors.primaryPurple,
+                      AppColors.primaryPurple.withOpacity(0.8),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(20),
@@ -83,18 +94,25 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
                       label: 'Overdue',
                       value: overdueCount.toString(),
                       icon: Icons.warning,
-                      color: Colors.orange,
+                      color: AppColors.primaryOrange,
                     ),
                   ],
                 ),
-              );
+              )
+                  .animate()
+                  .fadeIn(duration: AppTheme.normalAnimation)
+                  .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve);
             },
           ),
 
           // Debtors List
           Expanded(
             child: StreamBuilder(
-              stream: db.select(db.debtors).watch(),
+              stream: (db.select(db.debtors)
+                  ..where((tbl) => entityId == null
+                      ? tbl.entityId.isNull()
+                      : tbl.entityId.equals(entityId!)))
+                .watch(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -111,19 +129,41 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
                           Icons.sentiment_satisfied,
                           size: 64,
                           color: theme.colorScheme.outlineVariant,
-                        ),
+                        )
+                            .animate()
+                            .fadeIn(duration: AppTheme.normalAnimation)
+                            .scale(
+                              begin: const Offset(0.8, 0.8),
+                              end: const Offset(1.0, 1.0),
+                              duration: AppTheme.slowAnimation,
+                              curve: AppTheme.easeOutCurve,
+                            ),
                         const SizedBox(height: 16),
                         Text(
                           'No one owes you',
                           style: theme.textTheme.titleMedium,
-                        ),
+                        )
+                            .animate(delay: 100.ms)
+                            .fadeIn(duration: AppTheme.normalAnimation)
+                            .slideY(
+                              begin: 0.2,
+                              end: 0,
+                              curve: AppTheme.easeOutCurve,
+                            ),
                         const SizedBox(height: 8),
                         Text(
                           'Tap + to add a debtor',
                           style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
-                        ),
+                        )
+                            .animate(delay: 200.ms)
+                            .fadeIn(duration: AppTheme.normalAnimation)
+                            .slideY(
+                              begin: 0.2,
+                              end: 0,
+                              curve: AppTheme.easeOutCurve,
+                            ),
                       ],
                     ),
                   );
@@ -134,7 +174,11 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
                   itemCount: debtors.length,
                   itemBuilder: (context, index) {
                     final debtor = debtors[index];
-                    return _DebtorCard(debtor: debtor);
+                    return _DebtorCard(debtor: debtor, index: index)
+                        .animate(delay: (index * 80).ms)
+                        .fadeIn(duration: 300.ms, curve: Curves.easeOutCubic)
+                        .slideX(
+                            begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
                   },
                 );
               },
@@ -146,9 +190,17 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
         onPressed: () => _showAddDebtorSheet(context),
         icon: const Icon(Icons.add),
         label: const Text('Add Debtor'),
-        backgroundColor: const Color(0xFF9C27B0),
+        backgroundColor: AppColors.primaryPurple,
         foregroundColor: Colors.white,
-      ),
+      )
+          .animate()
+          .scale(
+            begin: const Offset(0.0, 0.0),
+            end: const Offset(1.0, 1.0),
+            duration: AppTheme.normalAnimation,
+            curve: AppTheme.easeOutCurve,
+          )
+          .fadeIn(duration: AppTheme.normalAnimation),
     );
   }
 
@@ -166,12 +218,12 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
               onTap: () => Navigator.pop(context),
             ),
             ListTile(
-              leading: const Icon(Icons.warning, color: Colors.orange),
+              leading: const Icon(Icons.warning, color: AppColors.primaryOrange),
               title: const Text('Overdue Only'),
               onTap: () => Navigator.pop(context),
             ),
             ListTile(
-              leading: const Icon(Icons.check_circle, color: Colors.green),
+              leading: const Icon(Icons.check_circle, color: AppColors.secondaryGreen),
               title: const Text('Fully Repaid'),
               onTap: () => Navigator.pop(context),
             ),
@@ -233,8 +285,9 @@ class _SummaryItem extends StatelessWidget {
 
 class _DebtorCard extends ConsumerWidget {
   final DebtorData debtor;
+  final int index;
 
-  const _DebtorCard({required this.debtor});
+  const _DebtorCard({required this.debtor, required this.index});
 
   Future<void> _deleteDebtor(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
@@ -250,7 +303,7 @@ class _DebtorCard extends ConsumerWidget {
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: AppColors.primaryRed,
               foregroundColor: Colors.white,
             ),
             child: const Text('Delete'),
@@ -270,7 +323,7 @@ class _DebtorCard extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Debtor deleted successfully'),
-            backgroundColor: Colors.orange,
+            backgroundColor: AppColors.primaryOrange,
           ),
         );
       }
@@ -296,14 +349,14 @@ class _DebtorCard extends ConsumerWidget {
         children: [
           SlidableAction(
             onPressed: (_) => _editDebtor(context, debtor),
-            backgroundColor: const Color(0xFF9C27B0),
+            backgroundColor: AppColors.primaryPurple,
             foregroundColor: Colors.white,
             icon: Icons.edit,
             label: 'Edit',
           ),
           SlidableAction(
             onPressed: (_) => _deleteDebtor(context, ref),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.primaryRed,
             foregroundColor: Colors.white,
             icon: Icons.delete,
             label: 'Delete',
@@ -317,7 +370,7 @@ class _DebtorCard extends ConsumerWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isOverdue
-                ? Colors.orange
+                ? AppColors.primaryOrange
                 : theme.colorScheme.outlineVariant.withOpacity(0.3),
             width: isOverdue ? 2 : 1,
           ),
@@ -337,19 +390,19 @@ class _DebtorCard extends ConsumerWidget {
                       height: 48,
                       decoration: BoxDecoration(
                         color: isPaidOff
-                            ? Colors.green.withOpacity(0.1)
+                            ? AppColors.secondaryGreen.withOpacity(0.1)
                             : isOverdue
-                                ? Colors.orange.withOpacity(0.1)
-                                : const Color(0xFF9C27B0).withOpacity(0.1),
+                                ? AppColors.primaryOrange.withOpacity(0.1)
+                                : AppColors.primaryPurple.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         isPaidOff ? Icons.check_circle : Icons.person,
                         color: isPaidOff
-                            ? Colors.green
+                            ? AppColors.secondaryGreen
                             : isOverdue
-                                ? Colors.orange
-                                : const Color(0xFF9C27B0),
+                                ? AppColors.primaryOrange
+                                : AppColors.primaryPurple,
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -382,7 +435,7 @@ class _DebtorCard extends ConsumerWidget {
                           CurrencyFormatter.format(remaining),
                           style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.green,
+                                color: AppColors.secondaryGreen,
                               ),
                         ),
                         Text(
@@ -414,13 +467,13 @@ class _DebtorCard extends ConsumerWidget {
                               Icon(
                                 Icons.event,
                                 size: 14,
-                                color: isOverdue ? Colors.orange : theme.colorScheme.onSurfaceVariant,
+                                color: isOverdue ? AppColors.primaryOrange : theme.colorScheme.onSurfaceVariant,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 DateFormat('MMM d, yyyy').format(debtor.repaymentDate!),
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                      color: isOverdue ? Colors.orange : null,
+                                      color: isOverdue ? AppColors.primaryOrange : null,
                                       fontWeight: isOverdue ? FontWeight.bold : null,
                                     ),
                               ),
@@ -434,10 +487,19 @@ class _DebtorCard extends ConsumerWidget {
                       child: LinearProgressIndicator(
                         value: progress.clamp(0.0, 1.0),
                         backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                        valueColor: const AlwaysStoppedAnimation(Color(0xFF9C27B0)),
+                        valueColor: const AlwaysStoppedAnimation(AppColors.primaryPurple),
                         minHeight: 6,
                       ),
-                    ),
+                    )
+                        .animate(delay: (index * 80 + 200).ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .scaleX(
+                          begin: 0.0,
+                          end: 1.0,
+                          duration: AppTheme.slowAnimation,
+                          curve: AppTheme.easeOutCurve,
+                          alignment: Alignment.centerLeft,
+                        ),
                     if (debtor.collateral != null && debtor.collateral!.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Row(
@@ -468,7 +530,10 @@ class _DebtorCard extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    )
+        .animate(delay: (index * 80).ms)
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve);
   }
 
   void _editDebtor(BuildContext context, DebtorData debtor) {
@@ -490,16 +555,16 @@ class _DebtorCard extends ConsumerWidget {
   }
 }
 
-class _DebtorDetailsSheet extends StatefulWidget {
+class _DebtorDetailsSheet extends ConsumerStatefulWidget {
   final DebtorData debtor;
 
   const _DebtorDetailsSheet({required this.debtor});
 
   @override
-  State<_DebtorDetailsSheet> createState() => _DebtorDetailsSheetState();
+  ConsumerState<_DebtorDetailsSheet> createState() => _DebtorDetailsSheetState();
 }
 
-class _DebtorDetailsSheetState extends State<_DebtorDetailsSheet> {
+class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
   late final TextEditingController _repaymentController;
 
   @override
@@ -550,13 +615,13 @@ class _DebtorDetailsSheetState extends State<_DebtorDetailsSheet> {
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF9C27B0).withOpacity(0.1),
+                        color: AppColors.primaryPurple.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: const Icon(
                         Icons.person,
                         size: 32,
-                        color: Color(0xFF9C27B0),
+                        color: AppColors.primaryPurple,
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -601,13 +666,13 @@ class _DebtorDetailsSheetState extends State<_DebtorDetailsSheet> {
                       _DetailRow(
                         label: 'Amount Repaid',
                         value: CurrencyFormatter.format(widget.debtor.amountRepaid),
-                        valueColor: Colors.green,
+                        valueColor: AppColors.secondaryGreen,
                       ),
                       const Divider(height: 16),
                       _DetailRow(
                         label: 'Remaining',
                         value: CurrencyFormatter.format(remaining),
-                        valueColor: Colors.green,
+                        valueColor: AppColors.secondaryGreen,
                         valueBold: true,
                       ),
                     ],
@@ -632,7 +697,7 @@ class _DebtorDetailsSheetState extends State<_DebtorDetailsSheet> {
                       child: LinearProgressIndicator(
                         value: progress.clamp(0.0, 1.0),
                         backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                        valueColor: const AlwaysStoppedAnimation(Color(0xFF9C27B0)),
+                        valueColor: const AlwaysStoppedAnimation(AppColors.primaryPurple),
                         minHeight: 10,
                       ),
                     ),
@@ -647,7 +712,7 @@ class _DebtorDetailsSheetState extends State<_DebtorDetailsSheet> {
                     label: 'Repayment Date',
                     value: DateFormat('MMMM d, yyyy').format(widget.debtor.repaymentDate!),
                     valueColor: DateTime.now().isAfter(widget.debtor.repaymentDate!) && remaining > 0
-                        ? Colors.orange
+                        ? AppColors.primaryOrange
                         : null,
                   ),
                   const SizedBox(height: 8),
@@ -762,6 +827,13 @@ class _DebtorDetailsSheetState extends State<_DebtorDetailsSheet> {
         updatedAt: DateTime.now(),
       ),
     );
+
+    final odoo = OdooService.instance;
+    if (odoo.isAuthenticated) {
+      await odoo.pushSingleDebtor(widget.debtor.id);
+    }
+
+    await ref.read(stateRefreshServiceProvider).refreshAll(ref);
 
     if (context.mounted) {
       Navigator.pop(context);

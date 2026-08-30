@@ -385,6 +385,8 @@ class _LoadingScreen extends StatelessWidget {
                   width: 80,
                   height: 80,
                   fit: BoxFit.cover,
+                  cacheWidth: (80 * 3).toInt(),
+                  gaplessPlayback: true,
                 ),
               ),
             ),

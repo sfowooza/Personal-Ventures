@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import '../providers/ai_chat_provider.dart';
 import 'ai_settings_screen.dart';
 import '../../../../services/ai/local_llama_service.dart';
+import '../../../../core/theme/page_routes.dart';
 
 /// Financial Health Chat Screen
 class AIChatScreen extends ConsumerStatefulWidget {
@@ -81,7 +84,14 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                     _getModeIcon(aiMode),
                     size: 14,
                     color: _getModeColor(aiMode),
-                  ),
+                  )
+                      .animate(onPlay: (controller) => controller.repeat(reverse: true))
+                      .scale(
+                        begin: const Offset(1.0, 1.0),
+                        end: const Offset(1.15, 1.15),
+                        duration: 1500.ms,
+                        curve: Curves.easeInOut,
+                      ),
                   const SizedBox(width: 4),
                   Text(
                     _getModeLabel(aiMode),
@@ -98,10 +108,9 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const AISettingsScreen(),
-                ),
+              NavigatorExtension.pushSlideRight(
+                context,
+                const AISettingsScreen(),
               );
             },
           ),
@@ -114,9 +123,21 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
       body: Column(
         children: [
           Expanded(
-            child: state.messages.isEmpty
-                ? _buildEmptyState(context, theme, state, aiMode)
-                : _buildMessagesList(context, theme, state),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    theme.colorScheme.surface,
+                    theme.colorScheme.surfaceContainerLowest,
+                  ],
+                ),
+              ),
+              child: state.messages.isEmpty
+                  ? _buildEmptyState(context, theme, state, aiMode)
+                  : _buildMessagesList(context, theme, state),
+            ),
           ),
           _buildInputArea(theme, state),
         ],
@@ -176,14 +197,24 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 size: 40,
                 color: theme.colorScheme.primary,
               ),
-            ),
+            )
+                .animate()
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .scale(
+                  begin: const Offset(0.8, 0.8),
+                  end: const Offset(1.0, 1.0),
+                  curve: AppTheme.easeOutCurve,
+                ),
             const SizedBox(height: 24),
             Text(
               'Financial Health Assistant',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
-            ),
+            )
+                .animate(delay: 100.ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
             const SizedBox(height: 12),
             Text(
               _getEmptyStateMessage(aiMode),
@@ -191,15 +222,17 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
-            ),
+            )
+                .animate(delay: 200.ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
             if (aiMode == AI_Mode.cloud) ...[
               const SizedBox(height: 20),
               OutlinedButton.icon(
                 onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const AISettingsScreen(),
-                    ),
+                  NavigatorExtension.pushSlideRight(
+                    context,
+                    const AISettingsScreen(),
                   );
                 },
                 icon: const Icon(Icons.add, size: 16),
@@ -278,7 +311,10 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
           ),
         ],
       ),
-    );
+    )
+        .animate()
+        .fadeIn(duration: AppTheme.fastAnimation)
+        .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve);
   }
 
   Widget _buildInputArea(ThemeData theme, AIChatState state) {
@@ -462,7 +498,14 @@ class _MessageBubble extends StatelessWidget {
                 ),
               ),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideX(
+                begin: isUser ? 0.1 : -0.1,
+                end: 0,
+                curve: AppTheme.easeOutCurve,
+              ),
           if (isUser) ...[
             const SizedBox(width: 8),
             CircleAvatar(

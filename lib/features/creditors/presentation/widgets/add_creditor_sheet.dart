@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:personal_ventures/core/widgets/styled_form_field.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:intl/intl.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/state/entity_context_provider.dart';
 
 class AddCreditorSheet extends ConsumerStatefulWidget {
   final CreditorData? creditor;
@@ -101,6 +106,9 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
         : double.tryParse(_interestRateController.text);
 
     final creditor = CreditorsCompanion.insert(
+      entityId: ref.read(entityContextProvider) != null
+          ? drift.Value(ref.read(entityContextProvider)!)
+          : const drift.Value.absent(),
       name: _nameController.text,
       amountOwed: amountOwed,
       amountPaid: amountPaid,
@@ -127,7 +135,12 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
       final db = DriftService.instance;
 
       if (widget.creditor == null) {
-        await db.into(db.creditors).insert(creditor);
+        final newId = await db.into(db.creditors).insert(creditor);
+
+        final odoo = OdooService.instance;
+        if (odoo.isAuthenticated) {
+          await odoo.pushSingleCreditor(newId);
+        }
       } else {
         await db.update(db.creditors).replace(
           CreditorData(
@@ -148,6 +161,11 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
             updatedAt: now,
           ),
         );
+
+        final odoo = OdooService.instance;
+        if (odoo.isAuthenticated) {
+          await odoo.pushSingleCreditor(widget.creditor!.id);
+        }
       }
 
       // Refresh all related providers
@@ -182,8 +200,23 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerLowest,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -196,7 +229,15 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
               color: theme.colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppTheme.fastAnimation)
+              .scaleY(
+                begin: 0.0,
+                end: 1.0,
+                duration: AppTheme.normalAnimation,
+                curve: AppTheme.easeOutCurve,
+              ),
 
           // Header
           Padding(
@@ -221,7 +262,10 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 50.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
           const Divider(),
 
@@ -233,57 +277,72 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
                 padding: const EdgeInsets.all(24),
                 children: [
                   // Creditor Name
-                  TextFormField(
+                  StyledFormField(
                     controller: _nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Creditor Name *',
-                      hintText: 'e.g., John Doe, Bank Name',
-                    ),
+                    labelText: 'Creditor Name *',
+                    hintText: 'e.g., John Doe, Bank Name',
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please enter creditor name';
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 100.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Amount Owed
-                  TextFormField(
+                  StyledFormField(
                     controller: _amountController,
                     keyboardType: TextInputType.number,
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                       _ThousandsSeparatorInputFormatter(),
                     ],
-                    decoration: const InputDecoration(
-                      labelText: 'Amount Owed *',
-                      prefixText: 'UGX ',
-                      hintText: '0',
-                    ),
+                    labelText: 'Amount Owed *',
+                    prefixText: 'UGX ',
+                    hintText: '0',
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please enter amount';
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 150.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Amount Paid (for editing)
-                  TextFormField(
+                  StyledFormField(
                     controller: _paidController,
                     keyboardType: TextInputType.number,
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                       _ThousandsSeparatorInputFormatter(),
                     ],
-                    decoration: const InputDecoration(
-                      labelText: 'Amount Paid (Optional)',
-                      prefixText: 'UGX ',
-                      hintText: '0',
-                    ),
-                  ),
+                    labelText: 'Amount Paid (Optional)',
+                    prefixText: 'UGX ',
+                    hintText: '0',
+                  )
+                      .animate(delay: 200.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Due Date Picker
@@ -310,19 +369,31 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
                             : 'Select due date',
                       ),
                     ),
-                  ),
+                  )
+                      .animate(delay: 250.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Interest Rate
-                  TextFormField(
+                  StyledFormField(
                     controller: _interestRateController,
                     keyboardType: TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Interest Rate % (Optional)',
-                      suffixText: '%',
-                      hintText: 'e.g., 5.5',
-                    ),
-                  ),
+                    labelText: 'Interest Rate % (Optional)',
+                    suffixText: '%',
+                    hintText: 'e.g., 5.5',
+                  )
+                      .animate(delay: 300.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Interest Type Dropdown (show if interest rate is entered)
@@ -341,38 +412,60 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
                       onChanged: (value) {
                         setState(() => _interestType = value);
                       },
-                    ),
+                    )
+                        .animate(delay: 350.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
                   if (_interestRateController.text.isNotEmpty) const SizedBox(height: 16),
 
                   // Contact Info
-                  TextFormField(
+                  StyledFormField(
                     controller: _contactController,
-                    decoration: const InputDecoration(
-                      labelText: 'Contact Information (Optional)',
-                      hintText: 'Phone number or email',
-                    ),
-                  ),
+                    labelText: 'Contact Information (Optional)',
+                    hintText: 'Phone number or email',
+                  )
+                      .animate(delay: 400.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Description
-                  TextFormField(
+                  StyledFormField(
                     controller: _descriptionController,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Description (Optional)',
-                      hintText: 'What is this debt for?',
-                    ),
-                  ),
+                    labelText: 'Description (Optional)',
+                    hintText: 'What is this debt for?',
+                  )
+                      .animate(delay: 450.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Notes
-                  TextFormField(
+                  StyledFormField(
                     controller: _notesController,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Additional Notes (Optional)',
-                    ),
-                  ),
+                    labelText: 'Additional Notes (Optional)',
+                  )
+                      .animate(delay: 500.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 24),
                 ],
               ),
@@ -387,10 +480,20 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
               onPressed: _saveCreditor,
               icon: Icons.check,
             ),
-          ),
+          )
+              .animate(delay: 550.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(
+                begin: 0.2,
+                end: 0,
+                curve: AppTheme.easeOutCurve,
+              ),
         ],
       ),
-    );
+    )
+        .animate()
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .slideY(begin: 0.05, end: 0, curve: AppTheme.easeOutCurve);
   }
 
   String _formatInterestType(String type) {

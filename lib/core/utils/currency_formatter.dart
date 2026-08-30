@@ -159,15 +159,11 @@ class CurrencyFormatter {
 
   // Parse amount from string
   static double? parse(String amountString) {
-    try {
-      // Remove currency symbol and commas
-      final cleanString = amountString
-          .replaceAll(RegExp(r'[^\d.-]'), '')
-          .replaceAll(',', '');
-      return double.parse(cleanString);
-    } catch (e) {
-      return null;
-    }
+    // Remove currency symbol and commas
+    final cleanString = amountString
+        .replaceAll(RegExp(r'[^\d.-]'), '')
+        .replaceAll(',', '');
+    return double.tryParse(cleanString);
   }
 
   // Convert between currencies (simplified - for real apps use API)

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/models/auth_user_model.dart';
 import '../../../../services/security/secure_storage_service.dart';
 import 'auth_state.dart';
 
@@ -10,6 +11,9 @@ part 'auth_notifier.g.dart';
 class AuthNotifier extends _$AuthNotifier {
   late final AuthRepository _repository;
 
+  // CRITICAL FIX: Guard against concurrent initialization
+  bool _isInitializing = false;
+
   @override
   AuthState build() {
     _repository = ref.read(authRepositoryProvider);
@@ -18,8 +22,27 @@ class AuthNotifier extends _$AuthNotifier {
   }
 
   Future<void> _initAuth() async {
+    // CRITICAL FIX: Prevent concurrent initialization
+    if (_isInitializing) return;
+    _isInitializing = true;
+
     state = const AuthState.loading();
     try {
+      // Before checking the user, attempt to restore the PIN from the
+      // shared-storage backup. This is a no-op when no backup exists, but
+      // when the app has been reinstalled (secure storage wiped) it
+      // restores the previous PIN so the user isn't forced through setup
+      // again.
+      final hasPinInSecureStorage = await _repository.hasPin();
+      if (!hasPinInSecureStorage) {
+        final restored = await _repository.restorePinFromBackup();
+        if (restored) {
+          // Also restore onboarding flag so the user goes straight to the
+          // PIN verify screen instead of the onboarding/setup flow.
+          await _storage.setOnboarded();
+        }
+      }
+
       final user = await _repository.getCurrentUser();
 
       if (user == null) {
@@ -54,6 +77,8 @@ class AuthNotifier extends _$AuthNotifier {
       }
     } catch (e) {
       state = AuthState.error('Failed to initialize authentication: $e');
+    } finally {
+      _isInitializing = false;
     }
   }
 
@@ -85,6 +110,18 @@ class AuthNotifier extends _$AuthNotifier {
         final user = await _repository.getCurrentUser();
         if (user != null) {
           state = AuthState.authenticated(user);
+        } else {
+          // PIN is valid but getCurrentUser failed — still authenticate
+          // with a minimal user so the user isn't stuck on the PIN screen
+          state = AuthState.authenticated(
+            AuthUserModel(
+              id: 'local_user',
+              hasPin: true,
+              hasBiometric: false,
+              isSetupComplete: true,
+              isOnboarded: true,
+            ),
+          );
         }
         return true;
       } else {
@@ -93,10 +130,11 @@ class AuthNotifier extends _$AuthNotifier {
         // Check if should lock out
         final attempts = await _repository.getFailedAttemptCount();
         if (attempts >= 3) {
-          // Set lockout for 30 seconds
-          final lockoutUntil = DateTime.now().add(const Duration(seconds: 30));
+          // Escalating lockout: 3 attempts = 30s, 6 = 2min, 9+ = 5min
+          final lockoutSeconds = attempts >= 9 ? 300 : (attempts >= 6 ? 120 : 30);
+          final lockoutUntil = DateTime.now().add(Duration(seconds: lockoutSeconds));
           await _repository.set('lockout_until', lockoutUntil.toIso8601String());
-          state = AuthState.lockedOut(const Duration(seconds: 30));
+          state = AuthState.lockedOut(Duration(seconds: lockoutSeconds));
         }
         return false;
       }
@@ -115,6 +153,16 @@ class AuthNotifier extends _$AuthNotifier {
         final user = await _repository.getCurrentUser();
         if (user != null) {
           state = AuthState.authenticated(user);
+        } else {
+          state = AuthState.authenticated(
+            AuthUserModel(
+              id: 'local_user',
+              hasPin: true,
+              hasBiometric: true,
+              isSetupComplete: true,
+              isOnboarded: true,
+            ),
+          );
         }
       }
       return success;

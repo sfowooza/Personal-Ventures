@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Wizard Form View — Business Financials Dashboard -->
+        <record id="inome_business_selector_form" model="ir.ui.view">
+            <field name="name">inome.business.selector.form</field>
+            <field name="model">inome.business.selector</field>
+            <field name="arch" type="xml">
+                <form string="Business Financials">
+                    <sheet>
+                        <!-- Business selector at the top -->
+                        <group>
+                            <group string="Select Business">
+                                <field name="business_id"
+                                       options="{'no_create': True, 'no_open': True}"
+                                       placeholder="Select a business to view its financials..."/>
+                                <field name="business_name" readonly="1" invisible="not business_id"/>
+                                <field name="business_type" readonly="1" invisible="not business_id"/>
+                                <field name="business_status" readonly="1" invisible="not business_id"/>
+                            </group>
+                            <group string="Quick Actions" invisible="not business_id">
+                                <button name="action_open_business_form"
+                                        type="object"
+                                        string="Open Business Record"
+                                        class="btn-secondary"
+                                        icon="fa-building"/>
+                            </group>
+                        </group>
+
+                        <!-- Financial Dashboard — only visible after selecting a business -->
+                        <group invisible="not business_id">
+                            <group string="Cash Flow">
+                                <field name="total_income" widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"/>
+                                <field name="total_expense" widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"/>
+                                <field name="net_cash_flow" widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"
+                                       class="oe_subtotal_footer_separator"/>
+                            </group>
+                            <group string="Net Worth Breakdown">
+                                <field name="total_savings" widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"/>
+                                <field name="total_investments" widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"/>
+                                <field name="total_debtors" widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"/>
+                                <field name="total_creditors" widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"/>
+                                <field name="net_worth" widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"
+                                       class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </group>
+
+                        <!-- Smart buttons — drill into each financial type -->
+                        <notebook invisible="not business_id">
+                            <page string="Financial Records">
+                                <div class="o_button_row">
+                                    <button name="action_view_incomes" type="object"
+                                            class="oe_stat_button btn-primary"
+                                            icon="fa-arrow-up">
+                                        <div class="o_stat_info">
+                                            <span class="o_stat_value"><field name="total_income" widget="monetary"/></span>
+                                            <span class="o_stat_text">Incomes (<field name="income_count"/>)</span>
+                                        </div>
+                                    </button>
+                                    <button name="action_view_expenses" type="object"
+                                            class="oe_stat_button btn-danger"
+                                            icon="fa-arrow-down">
+                                        <div class="o_stat_info">
+                                            <span class="o_stat_value"><field name="total_expense" widget="monetary"/></span>
+                                            <span class="o_stat_text">Expenses (<field name="expense_count"/>)</span>
+                                        </div>
+                                    </button>
+                                    <button name="action_view_investments" type="object"
+                                            class="oe_stat_button btn-info"
+                                            icon="fa-line-chart">
+                                        <div class="o_stat_info">
+                                            <span class="o_stat_value"><field name="total_investments" widget="monetary"/></span>
+                                            <span class="o_stat_text">Investments (<field name="investment_count"/>)</span>
+                                        </div>
+                                    </button>
+                                    <button name="action_view_savings" type="object"
+                                            class="oe_stat_button btn-success"
+                                            icon="fa-piggy-bank">
+                                        <div class="o_stat_info">
+                                            <span class="o_stat_value"><field name="total_savings" widget="monetary"/></span>
+                                            <span class="o_stat_text">Savings (<field name="savings_count"/>)</span>
+                                        </div>
+                                    </button>
+                                    <button name="action_view_creditors" type="object"
+                                            class="oe_stat_button btn-warning"
+                                            icon="fa-credit-card">
+                                        <div class="o_stat_info">
+                                            <span class="o_stat_value"><field name="total_creditors" widget="monetary"/></span>
+                                            <span class="o_stat_text">Creditors (<field name="creditor_count"/>)</span>
+                                        </div>
+                                    </button>
+                                    <button name="action_view_debtors" type="object"
+                                            class="oe_stat_button btn-primary"
+                                            icon="fa-handshake-o">
+                                        <div class="o_stat_info">
+                                            <span class="o_stat_value"><field name="total_debtors" widget="monetary"/></span>
+                                            <span class="o_stat_text">Debtors (<field name="debtor_count"/>)</span>
+                                        </div>
+                                    </button>
+                                </div>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Action to open the wizard -->
+        <record id="action_inome_business_selector" model="ir.actions.act_window">
+            <field name="name">Business Financials</field>
+            <field name="res_model">inome.business.selector</field>
+            <field name="view_mode">form</field>
+            <field name="target">inline</field>
+            <field name="context">{}</field>
+        </record>
+    </data>
+</odoo>

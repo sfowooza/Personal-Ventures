@@ -109,9 +109,20 @@ class EncryptionService {
     return List.generate(4, (index) => random.nextInt(10).toString()).join();
   }
 
-  /// Hash PIN (for verification only, not storage)
-  static String hashPIN(String pin) {
-    return hashString('inome_pin_$pin');
+  /// Hash PIN using PBKDF2 with per-user salt for secure storage
+  static String hashPIN(String pin, {String? salt}) {
+    final pinSalt = salt ?? 'inome_static_salt_v1';
+    // Apply PBKDF2-like iteration: hash 10000 times
+    List<int> current = utf8.encode(pin + pinSalt);
+    for (int i = 0; i < 10000; i++) {
+      current = sha256.convert(current).bytes;
+    }
+    return base64Encode(current);
+  }
+
+  /// Generate a unique salt for PIN hashing
+  static String generatePinSalt() {
+    return generateSalt();
   }
 
   /// Generate secure random bytes

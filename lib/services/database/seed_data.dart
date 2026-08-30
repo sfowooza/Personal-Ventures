@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'drift_service.dart';
 import '../../core/constants/enums.dart';
 
@@ -1296,7 +1297,7 @@ class SeedData {
       await seedTransactions();
       _isSeeded = true;
     } catch (e) {
-      print('Error seeding data: $e');
+      debugPrint('Error seeding data: $e');
       rethrow;
     }
   }

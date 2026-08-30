@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:intl/intl.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
-import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/state/entity_context_provider.dart';
 
 class AddDebtorSheet extends ConsumerStatefulWidget {
   final DebtorData? debtor;
@@ -65,12 +68,15 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();
-    final amountOwed = double.parse(_amountController.text);
+    final amountOwed = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
     final amountRepaid = _repaidController.text.isEmpty
         ? 0.0
-        : double.parse(_repaidController.text);
+        : double.tryParse(_repaidController.text.replaceAll(',', '')) ?? 0.0;
 
     final debtor = DebtorsCompanion.insert(
+      entityId: ref.read(entityContextProvider) != null
+          ? drift.Value(ref.read(entityContextProvider)!)
+          : const drift.Value.absent(),
       name: _nameController.text,
       amountOwed: amountOwed,
       amountRepaid: amountRepaid,
@@ -98,7 +104,12 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
       final db = DriftService.instance;
 
       if (widget.debtor == null) {
-        await db.into(db.debtors).insert(debtor);
+        final newId = await db.into(db.debtors).insert(debtor);
+
+        final odoo = OdooService.instance;
+        if (odoo.isAuthenticated) {
+          await odoo.pushSingleDebtor(newId);
+        }
       } else {
         await db.update(db.debtors).replace(
           DebtorData(
@@ -118,6 +129,11 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
             updatedAt: now,
           ),
         );
+
+        final odoo = OdooService.instance;
+        if (odoo.isAuthenticated) {
+          await odoo.pushSingleDebtor(widget.debtor!.id);
+        }
       }
 
       // Refresh all related providers
@@ -204,8 +220,23 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerLowest,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -218,16 +249,24 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
               color: theme.colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppTheme.fastAnimation)
+              .scaleY(
+                begin: 0.0,
+                end: 1.0,
+                duration: AppTheme.normalAnimation,
+                curve: AppTheme.easeOutCurve,
+              ),
 
           // Header
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.sentiment_satisfied,
-                  color: const Color(0xFF9C27B0),
+                  color: Color(0xFF9C27B0),
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -250,7 +289,10 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 50.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
           const Divider(),
 
@@ -264,7 +306,7 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                   TextFormField(
                     controller: _nameController,
                     decoration: const InputDecoration(
-                      labelText: 'Debtor Name *',
+                      labelText: 'Debtor Name',
                       hintText: 'e.g., Jane Doe, Friend Name',
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.person),
@@ -275,8 +317,15 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       }
                       return null;
                     },
-                  ),
-                  const SizedBox(height: 16),
+                  )
+                      .animate(delay: 100.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
+                  const SizedBox(height: 24),
 
                   TextFormField(
                     controller: _amountController,
@@ -286,7 +335,7 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       _ThousandsSeparatorInputFormatter(),
                     ],
                     decoration: InputDecoration(
-                      labelText: 'Amount Owed *',
+                      labelText: 'Amount Owed',
                       prefixText: 'UGX ',
                       hintText: '0',
                       border: const OutlineInputBorder(),
@@ -302,8 +351,15 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       }
                       return null;
                     },
-                  ),
-                  const SizedBox(height: 16),
+                  )
+                      .animate(delay: 150.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
+                  const SizedBox(height: 24),
 
                   TextFormField(
                     controller: _repaidController,
@@ -319,8 +375,51 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.payments),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                  )
+                      .animate(delay: 200.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
+                  const SizedBox(height: 24),
+
+                  // Date Lent (when the money was lent out)
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _lentDate ?? DateTime.now(),
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime.now().add(const Duration(days: 30)),
+                      );
+                      if (picked != null) {
+                        setState(() => _lentDate = picked);
+                      }
+                    },
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Date Lent',
+                        suffixIcon: Icon(Icons.calendar_today),
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.event_available),
+                      ),
+                      child: Text(
+                        _lentDate != null
+                            ? DateFormat('MMMM d, yyyy').format(_lentDate!)
+                            : 'Select date lent',
+                      ),
+                    ),
+                  )
+                      .animate(delay: 250.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
+                  const SizedBox(height: 24),
 
                   InkWell(
                     onTap: () async {
@@ -336,9 +435,10 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                     },
                     child: InputDecorator(
                       decoration: const InputDecoration(
-                        labelText: 'Repayment Date',
+                        labelText: 'Repayment Date (Optional)',
                         suffixIcon: Icon(Icons.calendar_today),
                         border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.event),
                       ),
                       child: Text(
                         _repaymentDate != null
@@ -346,8 +446,15 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                             : 'Select repayment date',
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                  )
+                      .animate(delay: 300.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
+                  const SizedBox(height: 24),
 
                   TextFormField(
                     controller: _contactController,
@@ -357,8 +464,15 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.phone),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                  )
+                      .animate(delay: 350.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
+                  const SizedBox(height: 24),
 
                   TextFormField(
                     controller: _collateralController,
@@ -368,8 +482,15 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.inventory_2),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                  )
+                      .animate(delay: 400.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
+                  const SizedBox(height: 24),
 
                   TextFormField(
                     controller: _descriptionController,
@@ -380,8 +501,15 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.description),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                  )
+                      .animate(delay: 450.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
+                  const SizedBox(height: 24),
 
                   TextFormField(
                     controller: _notesController,
@@ -391,7 +519,14 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.note),
                     ),
-                  ),
+                  )
+                      .animate(delay: 500.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 24),
                 ],
               ),
@@ -406,10 +541,20 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
               onPressed: _saveDebtor,
               icon: Icons.check,
             ),
-          ),
+          )
+              .animate(delay: 550.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(
+                begin: 0.2,
+                end: 0,
+                curve: AppTheme.easeOutCurve,
+              ),
         ],
       ),
-    );
+    )
+        .animate()
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .slideY(begin: 0.05, end: 0, curve: AppTheme.easeOutCurve);
   }
 }
 

@@ -1,0 +1,12 @@
+<odoo>
+    <menuitem id="menu_inome_root" name="Inome Finance" sequence="90"
+          web_icon="inome,static/description/icon.png"/>
+
+    <menuitem id="menu_inome_income" name="Incomes" parent="menu_inome_root" action="action_inome_income" sequence="10"/>
+    <menuitem id="menu_inome_expense" name="Expenses" parent="menu_inome_root" action="action_inome_expense" sequence="20"/>
+    <menuitem id="menu_inome_investment" name="Investments" parent="menu_inome_root" action="action_inome_investment" sequence="30"/>
+    <menuitem id="menu_inome_savings" name="Savings" parent="menu_inome_root" action="action_inome_savings" sequence="40"/>
+    <menuitem id="menu_inome_creditor" name="Creditors" parent="menu_inome_root" action="action_inome_creditor" sequence="50"/>
+    <menuitem id="menu_inome_debtor" name="Debtors" parent="menu_inome_root" action="action_inome_debtor" sequence="60"/>
+    <menuitem id="menu_inome_business" name="Businesses" parent="menu_inome_root" action="action_inome_business" sequence="70"/>
+</odoo>

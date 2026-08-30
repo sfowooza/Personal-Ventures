@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:intl/intl.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
-import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/constants/category_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class AddBudgetSheet extends ConsumerStatefulWidget {
   final BudgetData? budget;
@@ -91,8 +93,8 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();
-    final amount = double.parse(_amountController.text);
-    final alertThreshold = double.parse(_alertThresholdController.text);
+    final amount = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
+    final alertThreshold = double.tryParse(_alertThresholdController.text) ?? 0.0;
 
     if (_startDate == null || _endDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -182,8 +184,23 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerLowest,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -196,7 +213,15 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
               color: theme.colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppTheme.fastAnimation)
+              .scaleY(
+                begin: 0.0,
+                end: 1.0,
+                duration: AppTheme.normalAnimation,
+                curve: AppTheme.easeOutCurve,
+              ),
 
           // Header
           Padding(
@@ -221,7 +246,10 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 50.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
           const Divider(),
 
@@ -238,14 +266,21 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
-                  ),
+                  )
+                      .animate(delay: 100.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: _categories.map((category) {
                       final isSelected = _selectedCategory == category;
-                      final color = _getCategoryColor(category);
+                      final color = CategoryColors.colorFor(category);
                       return FilterChip(
                         label: Text(_formatCategoryName(category)),
                         selected: isSelected,
@@ -255,11 +290,18 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                         selectedColor: color.withOpacity(0.2),
                         checkmarkColor: color,
                         avatar: isSelected
-                            ? Icon(_getCategoryIcon(category), size: 18, color: color)
+                            ? Icon(CategoryColors.iconFor(category), size: 18, color: color)
                             : null,
                       );
                     }).toList(),
-                  ),
+                  )
+                      .animate(delay: 150.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Budget Name (Optional)
@@ -271,7 +313,14 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.label),
                     ),
-                  ),
+                  )
+                      .animate(delay: 200.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Amount
@@ -295,7 +344,14 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 250.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Date Range
@@ -357,7 +413,14 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                         ),
                       ),
                     ],
-                  ),
+                  )
+                      .animate(delay: 300.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Alert Threshold
@@ -389,7 +452,14 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                         ),
                       ),
                     ],
-                  ),
+                  )
+                      .animate(delay: 350.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Active Switch
@@ -401,7 +471,14 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                       setState(() => _isActive = value);
                     },
                     contentPadding: EdgeInsets.zero,
-                  ),
+                  )
+                      .animate(delay: 400.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
 
                   // Notes
@@ -413,7 +490,14 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.note),
                     ),
-                  ),
+                  )
+                      .animate(delay: 450.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                        begin: 0.2,
+                        end: 0,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 24),
                 ],
               ),
@@ -428,42 +512,20 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
               onPressed: _saveBudget,
               icon: Icons.check,
             ),
-          ),
+          )
+              .animate(delay: 500.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(
+                begin: 0.2,
+                end: 0,
+                curve: AppTheme.easeOutCurve,
+              ),
         ],
       ),
-    );
-  }
-
-  Color _getCategoryColor(String category) {
-    final colors = {
-      'food': const Color(0xFFFF9800),
-      'transport': const Color(0xFF2196F3),
-      'utilities': const Color(0xFF00BCD4),
-      'entertainment': const Color(0xFF9C27B0),
-      'shopping': const Color(0xFFE91E63),
-      'healthcare': const Color(0xFFF44336),
-      'education': const Color(0xFF3F51B5),
-      'family': const Color(0xFF4CAF50),
-      'business': const Color(0xFF795548),
-      'other': const Color(0xFF9E9E9E),
-    };
-    return colors[category.toLowerCase()] ?? const Color(0xFF1B17FF);
-  }
-
-  IconData _getCategoryIcon(String category) {
-    final icons = {
-      'food': Icons.restaurant,
-      'transport': Icons.directions_car,
-      'utilities': Icons.lightbulb,
-      'entertainment': Icons.movie,
-      'shopping': Icons.shopping_cart,
-      'healthcare': Icons.local_hospital,
-      'education': Icons.school,
-      'family': Icons.family_restroom,
-      'business': Icons.business,
-      'other': Icons.category,
-    };
-    return icons[category.toLowerCase()] ?? Icons.category;
+    )
+        .animate()
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .slideY(begin: 0.05, end: 0, curve: AppTheme.easeOutCurve);
   }
 }
 

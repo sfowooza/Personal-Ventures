@@ -4,6 +4,7 @@ import '../../data/repositories/investments_repository.dart';
 import '../../../../core/constants/enums.dart';
 import '../../../dashboard/presentation/providers/dashboard_provider.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../core/state/entity_context_provider.dart';
 
 part 'investments_provider.g.dart';
 
@@ -57,22 +58,27 @@ class InvestmentsState {
 class InvestmentsNotifier extends _$InvestmentsNotifier {
   @override
   InvestmentsState build() {
+    // Watch entity context to reload when entity changes
+    ref.watch(entityContextProvider);
     _loadInvestments();
     return const InvestmentsState(isLoading: true);
   }
 
+  int? get _entityId => ref.read(entityContextProvider);
+
   Future<void> _loadInvestments() async {
     try {
+      final entityId = _entityId;
       final repository = ref.read(investmentsRepositoryProvider);
-      final allInvestments = await repository.getAllInvestments();
-      final stats = await repository.getInvestmentStatistics();
+      final allInvestments = await repository.getAllInvestments(entityId: entityId);
+      final stats = await repository.getInvestmentStatistics(entityId: entityId);
 
       // Build value by type map
       final byType = <InvestmentType, double>{};
       // Build value by risk map
       final byRisk = <RiskLevel, double>{};
 
-      final activeInvestments = await repository.getActiveInvestments();
+      final activeInvestments = await repository.getActiveInvestments(entityId: entityId);
       for (final investment in activeInvestments) {
         final type = InvestmentType.values.firstWhere(
           (e) => e.name == investment.type,
@@ -143,6 +149,7 @@ class InvestmentsNotifier extends _$InvestmentsNotifier {
         interestRate: interestRate,
         interestFrequency: interestFrequency,
         notes: notes,
+        entityId: _entityId,
       );
 
       await refresh();

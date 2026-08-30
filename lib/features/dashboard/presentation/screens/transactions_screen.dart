@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../../../services/database/drift_service.dart';
-import '../../../../core/constants/enums.dart';
 import '../widgets/transaction_item.dart';
+import '../widgets/period_selector.dart';
+import '../providers/period_filter_provider.dart';
+import '../../../../core/state/entity_context_provider.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
@@ -14,36 +16,39 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 }
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
-  int _selectedMonth = DateTime.now().month;
-  int _selectedYear = DateTime.now().year;
   TransactionTypeFilter _filter = TransactionTypeFilter.all;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final periodState = ref.watch(periodFilterNotifierProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Transactions'),
         elevation: 0,
         actions: [
-          // Month/Year Filter Button
+          // Type filter button (income / expense / all)
           IconButton(
             icon: const Icon(Icons.filter_list),
-            onPressed: _showFilterDialog,
+            onPressed: _showTypeFilterDialog,
           ),
         ],
       ),
       body: Column(
         children: [
+          // Period selector — Day / Week / Month / Year with prev/next
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: PeriodSelector(),
+          ),
           // Summary Header
-          _buildSummaryHeader(theme),
+          _buildSummaryHeader(theme, periodState.label),
 
           // Transactions List
           Expanded(
             child: _TransactionsList(
-              selectedMonth: _selectedMonth,
-              selectedYear: _selectedYear,
+              dateRange: periodState.dateRange,
               filter: _filter,
             ),
           ),
@@ -52,7 +57,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
   }
 
-  Widget _buildSummaryHeader(ThemeData theme) {
+  Widget _buildSummaryHeader(ThemeData theme, String periodLabel) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -70,7 +75,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         children: [
           _SummaryItem(
             label: 'Period',
-            value: _formatPeriod(),
+            value: periodLabel,
             icon: Icons.calendar_month,
             color: theme.colorScheme.primary,
           ),
@@ -91,21 +96,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
   }
 
-  String _formatPeriod() {
-    return DateFormat.MMMM('en_US').format(DateTime(_selectedYear, _selectedMonth));
-  }
-
-  void _showFilterDialog() {
+  void _showTypeFilterDialog() {
     showDialog(
       context: context,
-      builder: (context) => _FilterDialog(
-        initialMonth: _selectedMonth,
-        initialYear: _selectedYear,
+      builder: (context) => _TypeFilterDialog(
         initialFilter: _filter,
-        onApply: (month, year, filter) {
+        onApply: (filter) {
           setState(() {
-            _selectedMonth = month;
-            _selectedYear = year;
             _filter = filter;
           });
         },
@@ -149,13 +146,11 @@ class _SummaryItem extends StatelessWidget {
 }
 
 class _TransactionsList extends ConsumerWidget {
-  final int selectedMonth;
-  final int selectedYear;
+  final AppDateTimeRange dateRange;
   final TransactionTypeFilter filter;
 
   const _TransactionsList({
-    required this.selectedMonth,
-    required this.selectedYear,
+    required this.dateRange,
     required this.filter,
   });
 
@@ -163,23 +158,32 @@ class _TransactionsList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final db = DriftService.instance;
 
-    // Calculate date range for selected month
-    final startDate = DateTime(selectedYear, selectedMonth, 1);
-    final endDate = selectedMonth < 12
-        ? DateTime(selectedYear, selectedMonth + 1, 1)
-        : DateTime(selectedYear + 1, 1, 1);
+    // Date range from the period filter (day/week/month/year)
+    final startDate = dateRange.start;
+    final endDate = dateRange.end;
 
     // Query for incomes
+    final entityId = ref.watch(entityContextProvider);
     final incomeQuery = db.select(db.incomes)
       ..where((tbl) => tbl.dateEarned.isBiggerThanValue(startDate.subtract(const Duration(days: 1))))
-      ..where((tbl) => tbl.dateEarned.isSmallerThanValue(endDate))
+      ..where((tbl) => tbl.dateEarned.isSmallerThanValue(endDate.add(const Duration(days: 1))))
       ..orderBy([(tbl) => drift.OrderingTerm.desc(tbl.dateEarned)]);
+    if (entityId == null) {
+      incomeQuery.where((tbl) => tbl.entityId.isNull());
+    } else {
+      incomeQuery.where((tbl) => tbl.entityId.equals(entityId));
+    }
 
     // Query for expenses
     final expenseQuery = db.select(db.expenses)
       ..where((tbl) => tbl.dateSpent.isBiggerThanValue(startDate.subtract(const Duration(days: 1))))
-      ..where((tbl) => tbl.dateSpent.isSmallerThanValue(endDate))
+      ..where((tbl) => tbl.dateSpent.isSmallerThanValue(endDate.add(const Duration(days: 1))))
       ..orderBy([(tbl) => drift.OrderingTerm.desc(tbl.dateSpent)]);
+    if (entityId == null) {
+      expenseQuery.where((tbl) => tbl.entityId.isNull());
+    } else {
+      expenseQuery.where((tbl) => tbl.entityId.equals(entityId));
+    }
 
     return FutureBuilder(
       future: Future.wait([incomeQuery.get(), expenseQuery.get()]),
@@ -389,35 +393,28 @@ enum _TransactionType { income, expense }
 
 enum TransactionTypeFilter { all, income, expense }
 
-class _FilterDialog extends StatefulWidget {
-  final int initialMonth;
-  final int initialYear;
+/// Simplified type-only filter dialog. The period (day/week/month/year)
+/// is now controlled by the [PeriodSelector] widget, so this dialog only
+/// handles the income/expense/all type filter.
+class _TypeFilterDialog extends StatefulWidget {
   final TransactionTypeFilter initialFilter;
-  final Function(int month, int year, TransactionTypeFilter filter) onApply;
+  final Function(TransactionTypeFilter filter) onApply;
 
-  const _FilterDialog({
-    required this.initialMonth,
-    required this.initialYear,
+  const _TypeFilterDialog({
     required this.initialFilter,
     required this.onApply,
   });
 
   @override
-  State<_FilterDialog> createState() => _FilterDialogState();
+  State<_TypeFilterDialog> createState() => _TypeFilterDialogState();
 }
 
-class _FilterDialogState extends State<_FilterDialog> {
-  late int _selectedMonth;
-  late int _selectedYear;
+class _TypeFilterDialogState extends State<_TypeFilterDialog> {
   late TransactionTypeFilter _selectedFilter;
-
-  final List<int> _years = List.generate(10, (i) => DateTime.now().year - i);
 
   @override
   void initState() {
     super.initState();
-    _selectedMonth = widget.initialMonth;
-    _selectedYear = widget.initialYear;
     _selectedFilter = widget.initialFilter;
   }
 
@@ -426,63 +423,12 @@ class _FilterDialogState extends State<_FilterDialog> {
     final theme = Theme.of(context);
 
     return AlertDialog(
-      title: const Text('Filter Transactions'),
+      title: const Text('Filter by Type'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Month Selector
-          Text(
-            'Month',
-            style: theme.textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: List.generate(12, (index) {
-              final month = index + 1;
-              final isSelected = _selectedMonth == month;
-              return ChoiceChip(
-                label: Text(DateFormat.MMM('en_US').format(DateTime(2024, month))),
-                selected: isSelected,
-                onSelected: (selected) {
-                  setState(() => _selectedMonth = month);
-                },
-                selectedColor: theme.colorScheme.primary,
-              );
-            }),
-          ),
-          const SizedBox(height: 16),
-
-          // Year Selector
-          Text(
-            'Year',
-            style: theme.textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _years.map((year) {
-              final isSelected = _selectedYear == year;
-              return ChoiceChip(
-                label: Text(year.toString()),
-                selected: isSelected,
-                onSelected: (selected) {
-                  setState(() => _selectedYear = year);
-                },
-                selectedColor: theme.colorScheme.primary,
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 16),
-
-          // Type Filter
-          Text(
-            'Type',
-            style: theme.textTheme.titleSmall,
-          ),
+          Text('Type', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -523,7 +469,7 @@ class _FilterDialogState extends State<_FilterDialog> {
         ),
         ElevatedButton(
           onPressed: () {
-            widget.onApply(_selectedMonth, _selectedYear, _selectedFilter);
+            widget.onApply(_selectedFilter);
             Navigator.pop(context);
           },
           child: const Text('Apply'),

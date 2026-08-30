@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "288198439440",
+    "project_id": "income-expense-tracker-495113",
+    "storage_bucket": "income-expense-tracker-495113.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:288198439440:android:com.inome.inome",
+        "android_client_info": {
+          "package_name": "com.inome.inome"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_type": 3,
+          "client_id": "288198439440-p7tqjvoqlpr9d11plbj0ikmvn9t3n26r.apps.googleusercontent.com"
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA-placeholder-api-key"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "288198439440-p7tqjvoqlpr9d11plbj0ikmvn9t3n26r.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -10,6 +10,11 @@
 .svn/
 migrate_working_dir/
 
+# Security - Environment variables
+.env
+.env.local
+.env.*.local
+
 # IntelliJ related
 *.iml
 *.ipr
@@ -55,3 +60,13 @@ app.*.map.json
 *.keystore
 /android/key.properties
 /android/app/release-keystore.jks
+
+# Android local config (machine-specific)
+/android/local.properties
+
+# Gradle cache
+/android/.gradle/
+/android/build/
+
+# Generated plugin registrant (regenerated on build)
+/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java

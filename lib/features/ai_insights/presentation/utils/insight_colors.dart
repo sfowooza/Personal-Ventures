@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/colors.dart';
 import '../../../../services/ai/financial_insights_service.dart' as ai_service;
 
 /// Extension to get Flutter Color from InsightPriority
@@ -6,15 +7,15 @@ extension InsightPriorityColor on ai_service.InsightPriority {
   Color get color {
     switch (this) {
       case ai_service.InsightPriority.critical:
-        return const Color(0xFFF44336); // Red
+        return AppColors.statusError; // Red
       case ai_service.InsightPriority.warning:
-        return const Color(0xFFFF9800); // Orange
+        return AppColors.statusWarning; // Orange
       case ai_service.InsightPriority.suggestion:
-        return const Color(0xFF2196F3); // Blue
+        return AppColors.statusInfo; // Blue
       case ai_service.InsightPriority.positive:
-        return const Color(0xFF4CAF50); // Green
+        return AppColors.statusSuccess; // Green
       case ai_service.InsightPriority.info:
-        return const Color(0xFF9E9E9E); // Grey
+        return AppColors.grey500; // Grey
     }
   }
 

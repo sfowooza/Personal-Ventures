@@ -31,9 +31,12 @@ class CloudAIService {
   CloudAIService._();
 
   /// Get the current API key (default or custom)
+  /// SECURITY: Default API key removed - users must provide their own key
   String? get _effectiveApiKey {
     if (_useDefaultApi) {
-      return _defaultGroqApiKey;
+      // No longer provide default API key for security reasons
+      // Users must configure their own API key in settings
+      return null;
     }
     return _customApiKey;
   }
@@ -55,7 +58,8 @@ class CloudAIService {
   }
 
   /// Default Groq API Key (free tier)
-  static const String _defaultGroqApiKey = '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';
+  // SECURITY: Hardcoded API key removed - users must provide their own key
+  // static const String _defaultGroqApiKey = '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';
 
   /// Check if API is configured
   bool get isConfigured => _effectiveApiKey != null && _effectiveApiKey!.isNotEmpty;

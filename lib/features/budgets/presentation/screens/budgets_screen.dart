@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/constants/category_colors.dart';
+import '../../../../core/constants/colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../widgets/add_budget_sheet.dart';
 
 class BudgetsScreen extends ConsumerStatefulWidget {
@@ -72,19 +76,33 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                     Icons.pie_chart,
                     size: 64,
                     color: theme.colorScheme.outlineVariant,
-                  ),
+                  )
+                      .animate()
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .scale(
+                        begin: const Offset(0.8, 0.8),
+                        end: const Offset(1.0, 1.0),
+                        duration: AppTheme.slowAnimation,
+                        curve: AppTheme.easeOutCurve,
+                      ),
                   const SizedBox(height: 16),
                   Text(
                     'No budgets set for ${_selectedPeriod.name}',
                     style: theme.textTheme.titleMedium,
-                  ),
+                  )
+                      .animate(delay: 100.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(begin: 0.2, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 8),
                   Text(
                     'Tap + to create your first budget',
                     style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
-                  ),
+                  )
+                      .animate(delay: 200.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(begin: 0.2, end: 0, curve: AppTheme.easeOutCurve),
                 ],
               ),
             );
@@ -95,7 +113,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             itemCount: budgets.length,
             itemBuilder: (context, index) {
               final budget = budgets[index];
-              return _BudgetCard(budget: budget);
+              return _BudgetCard(budget: budget, index: index);
             },
           );
         },
@@ -106,7 +124,15 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         label: const Text('Add Budget'),
         backgroundColor: theme.colorScheme.primary,
         foregroundColor: Colors.white,
-      ),
+      )
+          .animate()
+          .scale(
+            begin: const Offset(0.0, 0.0),
+            end: const Offset(1.0, 1.0),
+            duration: AppTheme.normalAnimation,
+            curve: AppTheme.easeOutCurve,
+          )
+          .fadeIn(duration: AppTheme.normalAnimation),
     );
   }
 
@@ -122,8 +148,9 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
 
 class _BudgetCard extends ConsumerWidget {
   final BudgetData budget;
+  final int index;
 
-  const _BudgetCard({required this.budget});
+  const _BudgetCard({required this.budget, required this.index});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -136,7 +163,7 @@ class _BudgetCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: _isOverBudget()
-              ? Colors.red.withOpacity(0.3)
+              ? AppColors.primaryRed.withOpacity(0.3)
               : theme.colorScheme.outlineVariant.withOpacity(0.3),
           width: _isOverBudget() ? 2 : 1,
         ),
@@ -155,12 +182,12 @@ class _BudgetCard extends ConsumerWidget {
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(
-                      color: _getCategoryColor(budget.category).withOpacity(0.1),
+                      color: CategoryColors.colorFor(budget.category).withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
-                      _getCategoryIcon(budget.category),
-                      color: _getCategoryColor(budget.category),
+                      CategoryColors.iconFor(budget.category),
+                      color: CategoryColors.colorFor(budget.category),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -189,7 +216,7 @@ class _BudgetCard extends ConsumerWidget {
                       Text(
                         CurrencyFormatter.format(budget.spent),
                         style: theme.textTheme.titleMedium?.copyWith(
-                              color: _isOverBudget() ? Colors.red : theme.colorScheme.primary,
+                              color: _isOverBudget() ? AppColors.primaryRed : theme.colorScheme.primary,
                               fontWeight: FontWeight.bold,
                             ),
                       ),
@@ -215,7 +242,7 @@ class _BudgetCard extends ConsumerWidget {
                       Text(
                         '${(progress * 100).toInt()}% Used',
                         style: theme.textTheme.bodySmall?.copyWith(
-                              color: _isOverBudget() ? Colors.red : null,
+                              color: _isOverBudget() ? AppColors.primaryRed : null,
                               fontWeight: _isOverBudget() ? FontWeight.bold : null,
                             ),
                       ),
@@ -234,11 +261,20 @@ class _BudgetCard extends ConsumerWidget {
                       value: progress.clamp(0.0, 1.0),
                       backgroundColor: theme.colorScheme.surfaceContainerHighest,
                       valueColor: AlwaysStoppedAnimation(
-                        _isOverBudget() ? Colors.red : theme.colorScheme.primary,
+                        _isOverBudget() ? AppColors.primaryRed : theme.colorScheme.primary,
                       ),
                       minHeight: 8,
                     ),
-                  ),
+                  )
+                      .animate(delay: (index * 80 + 200).ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .scaleX(
+                        begin: 0.0,
+                        end: 1.0,
+                        duration: AppTheme.slowAnimation,
+                        curve: AppTheme.easeOutCurve,
+                        alignment: Alignment.centerLeft,
+                      ),
                   const SizedBox(height: 12),
 
                   // Alert threshold indicator
@@ -246,33 +282,43 @@ class _BudgetCard extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.orange.withOpacity(0.1),
+                        color: AppColors.primaryOrange.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                        border: Border.all(color: AppColors.primaryOrange.withOpacity(0.3)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.warning, color: Colors.orange, size: 20),
+                          const Icon(Icons.warning, color: AppColors.primaryOrange, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               '${(progress * 100).toInt()}% of budget used. ${(100 - budget.alertThreshold).toInt()}% alert threshold.',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                    color: Colors.orange,
+                                    color: AppColors.primaryOrange,
                                   ),
                             ),
                           ),
                         ],
                       ),
-                    ),
+                    )
+                        .animate(delay: (index * 80 + 300).ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
                 ],
               ),
             ],
           ),
         ),
       ),
-    );
-    }
+    )
+        .animate(delay: (index * 80).ms)
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .slideX(begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
+  }
 
   double get progress {
     return budget.amount > 0 ? budget.spent / budget.amount : 0;
@@ -285,36 +331,6 @@ class _BudgetCard extends ConsumerWidget {
   bool _isNearThreshold() {
     final threshold = budget.amount * (budget.alertThreshold / 100);
     return budget.spent >= threshold && !_isOverBudget();
-  }
-
-  Color _getCategoryColor(String category) {
-    final colors = {
-      'food': const Color(0xFFFF9800),
-      'transport': const Color(0xFF2196F3),
-      'utilities': const Color(0xFF00BCD4),
-      'entertainment': const Color(0xFF9C27B0),
-      'shopping': const Color(0xFFE91E63),
-      'healthcare': const Color(0xFFF44336),
-      'education': const Color(0xFF3F51B5),
-      'family': const Color(0xFF4CAF50),
-      'business': const Color(0xFF795548),
-    };
-    return colors[category.toLowerCase()] ?? const Color(0xFF1B17FF);
-  }
-
-  IconData _getCategoryIcon(String category) {
-    final icons = {
-      'food': Icons.restaurant,
-      'transport': Icons.directions_car,
-      'utilities': Icons.lightbulb,
-      'entertainment': Icons.movie,
-      'shopping': Icons.shopping_cart,
-      'healthcare': Icons.local_hospital,
-      'education': Icons.school,
-      'family': Icons.family_restroom,
-      'business': Icons.business,
-    };
-    return icons[category.toLowerCase()] ?? Icons.category;
   }
 
   void _showBudgetDetails(BuildContext context) {
@@ -361,8 +377,8 @@ class _BudgetDetailsSheet extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  _getCategoryIcon(budget.category),
-                  color: _getCategoryColor(budget.category),
+                  CategoryColors.iconFor(budget.category),
+                  color: CategoryColors.colorFor(budget.category),
                   size: 32,
                 ),
                 const SizedBox(width: 16),
@@ -423,7 +439,7 @@ class _BudgetDetailsSheet extends StatelessWidget {
                       _BudgetItem(
                         label: 'Spent',
                         value: CurrencyFormatter.format(budget.spent),
-                        color: budget.spent > budget.amount ? Colors.red : null,
+                        color: budget.spent > budget.amount ? AppColors.primaryRed : null,
                       ),
                       Container(
                         width: 1,
@@ -433,7 +449,7 @@ class _BudgetDetailsSheet extends StatelessWidget {
                       _BudgetItem(
                         label: 'Remaining',
                         value: CurrencyFormatter.format(remaining),
-                        color: remaining > 0 ? Colors.green : Colors.red,
+                        color: remaining > 0 ? AppColors.secondaryGreen : AppColors.primaryRed,
                       ),
                     ],
                       ),
@@ -444,7 +460,7 @@ class _BudgetDetailsSheet extends StatelessWidget {
                           value: progress.clamp(0.0, 1.0).toDouble(),
                           backgroundColor: theme.colorScheme.surface,
                           valueColor: AlwaysStoppedAnimation(
-                            budget.spent > budget.amount ? Colors.red : theme.colorScheme.primary,
+                            budget.spent > budget.amount ? AppColors.primaryRed : theme.colorScheme.primary,
                           ),
                           minHeight: 12,
                         ),
@@ -520,36 +536,6 @@ class _BudgetDetailsSheet extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Color _getCategoryColor(String category) {
-    final colors = {
-      'food': const Color(0xFFFF9800),
-      'transport': const Color(0xFF2196F3),
-      'utilities': const Color(0xFF00BCD4),
-      'entertainment': const Color(0xFF9C27B0),
-      'shopping': const Color(0xFFE91E63),
-      'healthcare': const Color(0xFFF44336),
-      'education': const Color(0xFF3F51B5),
-      'family': const Color(0xFF4CAF50),
-      'business': const Color(0xFF795548),
-    };
-    return colors[category.toLowerCase()] ?? const Color(0xFF1B17FF);
-  }
-
-  IconData _getCategoryIcon(String category) {
-    final icons = {
-      'food': Icons.restaurant,
-      'transport': Icons.directions_car,
-      'utilities': Icons.lightbulb,
-      'entertainment': Icons.movie,
-      'shopping': Icons.shopping_cart,
-      'healthcare': Icons.local_hospital,
-      'education': Icons.school,
-      'family': Icons.family_restroom,
-      'business': Icons.business,
-    };
-    return icons[category.toLowerCase()] ?? Icons.category;
   }
 }
 

@@ -1,0 +1,106 @@
+<odoo>
+    <record id="inome_investment_tree" model="ir.ui.view">
+        <field name="name">inome.investment.tree</field>
+        <field name="model">inome.investment</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="purchase_date"/>
+                <field name="name"/>
+                <field name="amount" sum="Total Invested"/>
+                <field name="current_value" sum="Total Current Value"/>
+                <field name="category"/>
+                <field name="risk_level"/>
+                <field name="status"/>
+                <field name="business_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="inome_investment_form" model="ir.ui.view">
+        <field name="name">inome.investment.form</field>
+        <field name="model">inome.investment</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group string="Details">
+                            <field name="business_id" options="{'no_create': True}"/>
+                            <field name="name"/>
+                            <field name="amount"/>
+                            <field name="current_value"/>
+                            <field name="expected_return"/>
+                            <field name="category"/>
+                            <field name="risk_level"/>
+                            <field name="status"/>
+                        </group>
+                        <group string="Dates &amp; Institution">
+                            <field name="purchase_date"/>
+                            <field name="maturity_date"/>
+                            <field name="institution"/>
+                            <field name="account_number"/>
+                            <field name="interest_rate"/>
+                            <field name="interest_frequency"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Meta">
+                            <field name="documents"/>
+                            <field name="entity_id" invisible="1"/>
+                            <field name="local_id" invisible="1"/>
+                            <field name="user_email" invisible="1"/>
+                            <field name="created_at"/>
+                            <field name="updated_at"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Investment Search View -->
+    <record id="inome_investment_search" model="ir.ui.view">
+        <field name="name">inome.investment.search</field>
+        <field name="model">inome.investment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="category"/>
+                <field name="status"/>
+                <field name="institution"/>
+                <field name="business_id"/>
+                <field name="user_email" invisible="1"/>
+
+                <filter name="active" string="Active"
+                        domain="[('status', '=', 'active')]"/>
+                <filter name="matured" string="Matured"
+                        domain="[('status', '=', 'matured')]"/>
+                <filter name="high_risk" string="High Risk"
+                        domain="[('risk_level', '=', 'high')]"/>
+                <filter name="low_risk" string="Low Risk"
+                        domain="[('risk_level', '=', 'low')]"/>
+
+                <group expand="1" string="Group By">
+                    <filter name="group_category" string="Category"
+                            context="{'group_by': 'category'}"/>
+                    <filter name="group_status" string="Status"
+                            context="{'group_by': 'status'}"/>
+                    <filter name="group_risk" string="Risk Level"
+                            context="{'group_by': 'risk_level'}"/>
+                    <filter name="group_entity" string="Business"
+                            context="{'group_by': 'business_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_inome_investment" model="ir.actions.act_window">
+        <field name="name">Investments</field>
+        <field name="res_model">inome.investment</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('active', '=', True)]</field>
+        <field name="search_view_id" ref="inome_investment_search"/>
+    </record>
+</odoo>

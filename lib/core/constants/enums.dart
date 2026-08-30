@@ -49,6 +49,12 @@ enum ExpenseCategory {
   taxes,
   insurance,
   debt,
+  // Uganda / East Africa specific
+  airtime,          // MTN / Airtel voice credit
+  data,             // Mobile data bundles, home fiber
+  tvSubscription,   // DSTV, Zuku, StarTimes, GoTV
+  mobileMoneyFees,  // Send/withdraw fees and taxes
+  schoolFees,       // Tuition, PTA, exam fees
   other
 }
 
@@ -57,6 +63,9 @@ enum PaymentMethod {
   debitCard,
   creditCard,
   mobileMoney,
+  mtnMoMo,       // MTN Mobile Money (Uganda/Kenya/Tanzania/Rwanda)
+  airtelMoney,   // Airtel Money (Uganda/Kenya/Tanzania/Rwanda)
+  mpesa,         // M-Pesa (Kenya/Tanzania)
   bankTransfer,
   cheque,
   other
@@ -119,7 +128,26 @@ enum SavingsType {
   microfinance,
   moneyMarket,
   endowment,
+  // East Africa pension/retirement subtypes
+  publicServicePension,  // Government pension scheme
+  employerScheme,        // Employer-sponsored pension/provident fund
+  umbrellaScheme,        // Multi-employer umbrella retirement scheme
+  personalPension,       // Voluntary personal pension plan
+  annuity,               // Life annuity / retirement income plan
+  providentFund,         // Provident fund (lump-sum retirement)
   other
+}
+
+// NSSF Uganda benefit types
+enum NssfBenefitType {
+  ageBenefit,         // Age 55
+  withdrawalBenefit,  // Age 50 + out of employment 1+ year
+  midtermBenefit,     // Age 45+ + 10 years contributions
+  survivorsBenefit,   // Paid to dependents of deceased member
+  invalidityBenefit,  // Permanent loss of earning capacity
+  emigrationBenefit,  // Member leaving Uganda permanently
+  exemptedBenefit,    // Joining excepted employment category
+  voluntary,          // Voluntary contributor (self-employed)
 }
 
 enum SavingsStatus {
@@ -187,7 +215,29 @@ enum EntityType {
   investment,
   savings,
   creditor,
-  debtor
+  debtor,
+  business
+}
+
+// Business Enums
+enum BusinessType {
+  retail,
+  service,
+  manufacturing,
+  agriculture,
+  food,
+  technology,
+  consulting,
+  transport,
+  realEstate,
+  construction,
+  other
+}
+
+enum BusinessStatus {
+  active,
+  inactive,
+  closed
 }
 
 // AI Insight Enums
@@ -290,6 +340,16 @@ extension ExpenseCategoryExtension on ExpenseCategory {
         return 'Insurance';
       case ExpenseCategory.debt:
         return 'Debt Payment';
+      case ExpenseCategory.airtime:
+        return 'Airtime';
+      case ExpenseCategory.data:
+        return 'Data & Internet';
+      case ExpenseCategory.tvSubscription:
+        return 'TV Subscription';
+      case ExpenseCategory.mobileMoneyFees:
+        return 'Mobile Money Fees';
+      case ExpenseCategory.schoolFees:
+        return 'School Fees';
       case ExpenseCategory.other:
         return 'Other';
     }
@@ -395,6 +455,18 @@ extension SavingsTypeExtension on SavingsType {
         return 'Money Market';
       case SavingsType.endowment:
         return 'Endowment';
+      case SavingsType.publicServicePension:
+        return 'Public Service Pension';
+      case SavingsType.employerScheme:
+        return 'Employer Pension Scheme';
+      case SavingsType.umbrellaScheme:
+        return 'Umbrella Retirement Scheme';
+      case SavingsType.personalPension:
+        return 'Personal Pension';
+      case SavingsType.annuity:
+        return 'Annuity';
+      case SavingsType.providentFund:
+        return 'Provident Fund';
       case SavingsType.other:
         return 'Other';
     }
@@ -428,6 +500,18 @@ extension SavingsTypeExtension on SavingsType {
         return Icons.trending_up;
       case SavingsType.endowment:
         return Icons.card_giftcard;
+      case SavingsType.publicServicePension:
+        return Icons.account_balance;
+      case SavingsType.employerScheme:
+        return Icons.business_center;
+      case SavingsType.umbrellaScheme:
+        return Icons.umbrella;
+      case SavingsType.personalPension:
+        return Icons.person_outline;
+      case SavingsType.annuity:
+        return Icons.timeline;
+      case SavingsType.providentFund:
+        return Icons.savings;
       case SavingsType.other:
         return Icons.help_outline;
     }
@@ -491,6 +575,56 @@ extension InsightTypeExtension on InsightType {
         return 'Cash Flow Warning';
       case InsightType.incomeFluctuation:
         return 'Income Fluctuation';
+    }
+  }
+}
+
+extension NssfBenefitTypeExtension on NssfBenefitType {
+  String get displayName {
+    switch (this) {
+      case NssfBenefitType.ageBenefit:
+        return 'Age Benefit (55+)';
+      case NssfBenefitType.withdrawalBenefit:
+        return 'Withdrawal Benefit (50+, 1yr out)';
+      case NssfBenefitType.midtermBenefit:
+        return 'Midterm Benefit (45+, 10yr contributions)';
+      case NssfBenefitType.survivorsBenefit:
+        return 'Survivors Benefit';
+      case NssfBenefitType.invalidityBenefit:
+        return 'Invalidity Benefit';
+      case NssfBenefitType.emigrationBenefit:
+        return 'Emigration Benefit';
+      case NssfBenefitType.exemptedBenefit:
+        return 'Exempted Benefit';
+      case NssfBenefitType.voluntary:
+        return 'Voluntary Contributor';
+    }
+  }
+}
+
+extension PaymentMethodExtension on PaymentMethod {
+  String get displayName {
+    switch (this) {
+      case PaymentMethod.cash:
+        return 'Cash';
+      case PaymentMethod.debitCard:
+        return 'Debit Card';
+      case PaymentMethod.creditCard:
+        return 'Credit Card';
+      case PaymentMethod.mobileMoney:
+        return 'Mobile Money';
+      case PaymentMethod.mtnMoMo:
+        return 'MTN MoMo';
+      case PaymentMethod.airtelMoney:
+        return 'Airtel Money';
+      case PaymentMethod.mpesa:
+        return 'M-Pesa';
+      case PaymentMethod.bankTransfer:
+        return 'Bank Transfer';
+      case PaymentMethod.cheque:
+        return 'Cheque';
+      case PaymentMethod.other:
+        return 'Other';
     }
   }
 }

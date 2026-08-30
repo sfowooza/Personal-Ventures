@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
+import '../../../../core/theme/page_routes.dart';
 import '../providers/ai_insights_provider.dart';
 import 'widgets/insight_card.dart';
 import 'widgets/health_score_card.dart';
@@ -19,10 +22,9 @@ class AIInsightsScreen extends ConsumerWidget {
       backgroundColor: theme.colorScheme.surface,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => const AIChatScreen(),
-            ),
+          NavigatorExtension.pushSlideUp(
+            context,
+            const AIChatScreen(),
           );
         },
         backgroundColor: theme.colorScheme.primary,
@@ -67,7 +69,14 @@ class AIInsightsScreen extends ConsumerWidget {
                     Icons.analytics,
                     size: 60,
                     color: Colors.white.withOpacity(0.2),
-                  ),
+                  )
+                      .animate(onPlay: (controller) => controller.repeat(reverse: true))
+                      .scale(
+                        begin: const Offset(1.0, 1.0),
+                        end: const Offset(1.08, 1.08),
+                        duration: 2500.ms,
+                        curve: Curves.easeInOut,
+                      ),
                 ),
               ),
             ),
@@ -187,7 +196,10 @@ class AIInsightsScreen extends ConsumerWidget {
               savingsRate: state.healthScoreBreakdown['savingsRate'] ?? 0.0,
               debtManagement: state.healthScoreBreakdown['debtManagement'] ?? 0.0,
               budgetDiscipline: state.healthScoreBreakdown['budgetDiscipline'] ?? 0.0,
-            ),
+            )
+                .animate()
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
             const SizedBox(height: 16),
           ],
 
@@ -198,11 +210,17 @@ class AIInsightsScreen extends ConsumerWidget {
               count: state.criticalInsights.length,
               icon: Icons.warning,
               color: Colors.red,
-            ),
+            )
+                .animate()
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
             const SizedBox(height: 8),
-            ...state.criticalInsights.map((insight) => Padding(
+            ...state.criticalInsights.asMap().entries.map((entry) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: InsightCard(insight: insight),
+              child: InsightCard(insight: entry.value)
+                  .animate(delay: (entry.key * 80).ms)
+                  .fadeIn(duration: AppTheme.normalAnimation)
+                  .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
             )),
             const SizedBox(height: 16),
           ],
@@ -214,11 +232,17 @@ class AIInsightsScreen extends ConsumerWidget {
               count: state.warningInsights.length,
               icon: Icons.report_problem,
               color: Colors.orange,
-            ),
+            )
+                .animate()
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
             const SizedBox(height: 8),
-            ...state.warningInsights.map((insight) => Padding(
+            ...state.warningInsights.asMap().entries.map((entry) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: InsightCard(insight: insight),
+              child: InsightCard(insight: entry.value)
+                  .animate(delay: (entry.key * 80).ms)
+                  .fadeIn(duration: AppTheme.normalAnimation)
+                  .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
             )),
             const SizedBox(height: 16),
           ],
@@ -230,11 +254,17 @@ class AIInsightsScreen extends ConsumerWidget {
               count: state.suggestions.length,
               icon: Icons.lightbulb,
               color: Colors.blue,
-            ),
+            )
+                .animate()
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
             const SizedBox(height: 8),
-            ...state.suggestions.map((insight) => Padding(
+            ...state.suggestions.asMap().entries.map((entry) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: InsightCard(insight: insight),
+              child: InsightCard(insight: entry.value)
+                  .animate(delay: (entry.key * 80).ms)
+                  .fadeIn(duration: AppTheme.normalAnimation)
+                  .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
             )),
             const SizedBox(height: 16),
           ],
@@ -246,11 +276,17 @@ class AIInsightsScreen extends ConsumerWidget {
               count: state.positiveInsights.length,
               icon: Icons.check_circle,
               color: Colors.green,
-            ),
+            )
+                .animate()
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
             const SizedBox(height: 8),
-            ...state.positiveInsights.map((insight) => Padding(
+            ...state.positiveInsights.asMap().entries.map((entry) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: InsightCard(insight: insight),
+              child: InsightCard(insight: entry.value)
+                  .animate(delay: (entry.key * 80).ms)
+                  .fadeIn(duration: AppTheme.normalAnimation)
+                  .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
             )),
             const SizedBox(height: 16),
           ],

@@ -1,6 +1,10 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/constants/colors.dart';
 import '../../../../services/database/drift_service.dart';
 
 class TransactionItem extends ConsumerWidget {
@@ -40,90 +44,128 @@ class TransactionItem extends ConsumerWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: Colors.red,
+          color: AppColors.primaryRed,
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Icon(
           Icons.delete,
-          color: Colors.white,
+          color: AppColors.white,
         ),
       ),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+            color: theme.colorScheme.primary.withOpacity(0.1),
+            width: 1,
           ),
         ),
-        child: InkWell(
-          onTap: () => _showDetails(context),
+        child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                // Icon
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: isIncoming
-                        ? const Color(0xFF4CAF50).withOpacity(0.1)
-                        : Colors.red.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    isIncoming ? Icons.arrow_downward : Icons.arrow_upward,
-                    color: isIncoming ? const Color(0xFF4CAF50) : Colors.red,
-                  ),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    theme.colorScheme.surface.withOpacity(0.7),
+                    theme.colorScheme.surface.withOpacity(0.4),
+                  ],
                 ),
-                const SizedBox(width: 16),
-
-                // Details
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              child: InkWell(
+                onTap: () => _showDetails(context),
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
                     children: [
-                      Text(
-                        description,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      // Icon
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: isIncoming
+                              ? AppColors.secondaryGreen.withOpacity(0.1)
+                              : AppColors.primaryRed.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        child: Icon(
+                          isIncoming ? Icons.arrow_downward : Icons.arrow_upward,
+                          color: isIncoming ? AppColors.secondaryGreen : AppColors.primaryRed,
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          // Category tag
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              _formatCategory(category),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.primary,
+                      const SizedBox(width: 16),
+
+                      // Details
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              description,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                // Category tag
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primaryContainer,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    _formatCategory(category),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                // Time
+                                Icon(
+                                  Icons.access_time,
+                                  size: 14,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  DateFormat('HH:mm').format(date),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Amount
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            _formatCurrency(amount),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isIncoming ? AppColors.secondaryGreen : AppColors.primaryRed,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          // Time
-                          Icon(
-                            Icons.access_time,
-                            size: 14,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
                           Text(
-                            DateFormat('HH:mm').format(date),
+                            isIncoming ? 'Income' : 'Expense',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -133,31 +175,11 @@ class TransactionItem extends ConsumerWidget {
                     ],
                   ),
                 ),
-
-                // Amount
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      _formatCurrency(amount),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isIncoming ? const Color(0xFF4CAF50) : Colors.red,
-                      ),
-                    ),
-                    Text(
-                      isIncoming ? 'Income' : 'Expense',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+      ).animate().fadeIn(duration: 300.ms, curve: Curves.easeOutCubic).slideX(begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
     );
   }
 
@@ -199,8 +221,8 @@ class TransactionItem extends ConsumerWidget {
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primaryRed,
+              foregroundColor: AppColors.white,
             ),
             child: const Text('Delete'),
           ),
@@ -273,7 +295,7 @@ class TransactionItem extends ConsumerWidget {
               _formatCurrency(amount),
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: isIncoming ? const Color(0xFF4CAF50) : Colors.red,
+                    color: isIncoming ? AppColors.secondaryGreen : AppColors.primaryRed,
                   ),
             ),
             const SizedBox(height: 8),
@@ -283,14 +305,14 @@ class TransactionItem extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               decoration: BoxDecoration(
                 color: isIncoming
-                    ? const Color(0xFF4CAF50).withOpacity(0.1)
-                    : Colors.red.withOpacity(0.1),
+                    ? AppColors.secondaryGreen.withOpacity(0.1)
+                    : AppColors.primaryRed.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
                 isIncoming ? 'Income' : 'Expense',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: isIncoming ? const Color(0xFF4CAF50) : Colors.red,
+                      color: isIncoming ? AppColors.secondaryGreen : AppColors.primaryRed,
                       fontWeight: FontWeight.bold,
                     ),
               ),
@@ -335,8 +357,8 @@ class TransactionItem extends ConsumerWidget {
                 icon: const Icon(Icons.delete),
                 label: const Text('Delete Transaction'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.primaryRed,
+                  foregroundColor: AppColors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
               ),

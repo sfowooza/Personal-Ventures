@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:drift/drift.dart' as drift;
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../widgets/add_creditor_sheet.dart';
+import '../../../../core/state/entity_context_provider.dart';
+import '../../../../core/state/state_refresh_service.dart';
 
 class CreditorsScreen extends ConsumerStatefulWidget {
   const CreditorsScreen({super.key});
@@ -19,6 +25,7 @@ class _CreditorsScreenState extends ConsumerState<CreditorsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final db = DriftService.instance;
+    final entityId = ref.watch(entityContextProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -35,7 +42,11 @@ class _CreditorsScreenState extends ConsumerState<CreditorsScreen> {
         children: [
           // Summary Card
           StreamBuilder(
-            stream: db.select(db.creditors).watch(),
+            stream: (db.select(db.creditors)
+                  ..where((tbl) => entityId == null
+                      ? tbl.entityId.isNull()
+                      : tbl.entityId.equals(entityId!)))
+                .watch(),
             builder: (context, snapshot) {
               if (!snapshot.hasData) return const SizedBox();
 
@@ -86,14 +97,21 @@ class _CreditorsScreenState extends ConsumerState<CreditorsScreen> {
                     ),
                   ],
                 ),
-              );
+              )
+                  .animate()
+                  .fadeIn(duration: AppTheme.normalAnimation)
+                  .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve);
             },
           ),
 
           // Creditors List
           Expanded(
             child: StreamBuilder(
-              stream: db.select(db.creditors).watch(),
+              stream: (db.select(db.creditors)
+                  ..where((tbl) => entityId == null
+                      ? tbl.entityId.isNull()
+                      : tbl.entityId.equals(entityId!)))
+                .watch(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -110,19 +128,41 @@ class _CreditorsScreenState extends ConsumerState<CreditorsScreen> {
                           Icons.money_off,
                           size: 64,
                           color: theme.colorScheme.outlineVariant,
-                        ),
+                        )
+                            .animate()
+                            .fadeIn(duration: AppTheme.normalAnimation)
+                            .scale(
+                              begin: const Offset(0.8, 0.8),
+                              end: const Offset(1.0, 1.0),
+                              duration: AppTheme.slowAnimation,
+                              curve: AppTheme.easeOutCurve,
+                            ),
                         const SizedBox(height: 16),
                         Text(
                           'No debts recorded',
                           style: theme.textTheme.titleMedium,
-                        ),
+                        )
+                            .animate(delay: 100.ms)
+                            .fadeIn(duration: AppTheme.normalAnimation)
+                            .slideY(
+                              begin: 0.2,
+                              end: 0,
+                              curve: AppTheme.easeOutCurve,
+                            ),
                         const SizedBox(height: 8),
                         Text(
                           'Tap + to add a debt you owe',
                           style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
-                        ),
+                        )
+                            .animate(delay: 200.ms)
+                            .fadeIn(duration: AppTheme.normalAnimation)
+                            .slideY(
+                              begin: 0.2,
+                              end: 0,
+                              curve: AppTheme.easeOutCurve,
+                            ),
                       ],
                     ),
                   );
@@ -133,7 +173,11 @@ class _CreditorsScreenState extends ConsumerState<CreditorsScreen> {
                   itemCount: creditors.length,
                   itemBuilder: (context, index) {
                     final creditor = creditors[index];
-                    return _CreditorCard(creditor: creditor);
+                    return _CreditorCard(creditor: creditor, index: index)
+                        .animate(delay: (index * 80).ms)
+                        .fadeIn(duration: 300.ms, curve: Curves.easeOutCubic)
+                        .slideX(
+                            begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
                   },
                 );
               },
@@ -147,7 +191,15 @@ class _CreditorsScreenState extends ConsumerState<CreditorsScreen> {
         label: const Text('Add Debt'),
         backgroundColor: theme.colorScheme.primary,
         foregroundColor: Colors.white,
-      ),
+      )
+          .animate()
+          .scale(
+            begin: const Offset(0.0, 0.0),
+            end: const Offset(1.0, 1.0),
+            duration: AppTheme.normalAnimation,
+            curve: AppTheme.easeOutCurve,
+          )
+          .fadeIn(duration: AppTheme.normalAnimation),
     );
   }
 
@@ -232,8 +284,9 @@ class _SummaryItem extends StatelessWidget {
 
 class _CreditorCard extends ConsumerWidget {
   final CreditorData creditor;
+  final int index;
 
-  const _CreditorCard({required this.creditor});
+  const _CreditorCard({required this.creditor, required this.index});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -260,7 +313,7 @@ class _CreditorCard extends ConsumerWidget {
             label: 'Edit',
           ),
           SlidableAction(
-            onPressed: (_) => _deleteCreditor(context, creditor),
+            onPressed: (_) => _deleteCreditor(context, ref, creditor),
             backgroundColor: Colors.red,
             foregroundColor: Colors.white,
             icon: Icons.delete,
@@ -401,7 +454,16 @@ class _CreditorCard extends ConsumerWidget {
                         ),
                         minHeight: 6,
                       ),
-                    ),
+                    )
+                        .animate(delay: (index * 80 + 200).ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .scaleX(
+                          begin: 0.0,
+                          end: 1.0,
+                          duration: AppTheme.slowAnimation,
+                          curve: AppTheme.easeOutCurve,
+                          alignment: Alignment.centerLeft,
+                        ),
                     if (creditor.interestRate != null && creditor.interestRate! > 0) ...[
                       const SizedBox(height: 8),
                       Row(
@@ -442,7 +504,10 @@ class _CreditorCard extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    )
+        .animate(delay: (index * 80).ms)
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve);
   }
 
   void _editCreditor(BuildContext context, CreditorData creditor) {
@@ -454,7 +519,7 @@ class _CreditorCard extends ConsumerWidget {
     );
   }
 
-  void _deleteCreditor(BuildContext context, CreditorData creditor) async {
+  void _deleteCreditor(BuildContext context, WidgetRef ref, CreditorData creditor) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -481,6 +546,8 @@ class _CreditorCard extends ConsumerWidget {
       final db = DriftService.instance;
       await (db.delete(db.creditors)..where((tbl) => tbl.id.equals(creditor.id))).go();
 
+      await ref.read(stateRefreshServiceProvider).refreshAll(ref);
+
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Debt deleted successfully')),
@@ -499,16 +566,16 @@ class _CreditorCard extends ConsumerWidget {
   }
 }
 
-class _CreditorDetailsSheet extends StatefulWidget {
+class _CreditorDetailsSheet extends ConsumerStatefulWidget {
   final CreditorData creditor;
 
   const _CreditorDetailsSheet({required this.creditor});
 
   @override
-  State<_CreditorDetailsSheet> createState() => _CreditorDetailsSheetState();
+  ConsumerState<_CreditorDetailsSheet> createState() => _CreditorDetailsSheetState();
 }
 
-class _CreditorDetailsSheetState extends State<_CreditorDetailsSheet> {
+class _CreditorDetailsSheetState extends ConsumerState<_CreditorDetailsSheet> {
   late final TextEditingController _paymentController;
 
   @override
@@ -783,6 +850,13 @@ class _CreditorDetailsSheetState extends State<_CreditorDetailsSheet> {
         updatedAt: DateTime.now(),
       ),
     );
+
+    final odoo = OdooService.instance;
+    if (odoo.isAuthenticated) {
+      await odoo.pushSingleCreditor(widget.creditor.id);
+    }
+
+    await ref.read(stateRefreshServiceProvider).refreshAll(ref);
 
     if (context.mounted) {
       Navigator.pop(context);

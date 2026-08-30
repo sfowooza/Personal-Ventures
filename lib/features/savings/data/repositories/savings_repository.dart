@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:drift/drift.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/constants/enums.dart';
+import '../../../../core/state/entity_context_provider.dart';
 
 part 'savings_repository.g.dart';
 
@@ -12,18 +13,29 @@ SavingsRepository savingsRepository(SavingsRepositoryRef ref) {
 
 class SavingsRepository {
   // Get all savings accounts
-  Future<List<SavingsAccountData>> getAllSavings() async {
+  Future<List<SavingsAccountData>> getAllSavings({int? entityId}) async {
     final db = DriftService.instance;
-    return await db.select(db.savingsAccounts).get();
+    final query = db.select(db.savingsAccounts);
+    if (entityId == null) {
+      query.where((tbl) => tbl.entityId.isNull());
+    } else {
+      query.where((tbl) => tbl.entityId.equals(entityId));
+    }
+    return await query.get();
   }
 
   // Get active savings accounts
-  Future<List<SavingsAccountData>> getActiveSavings() async {
+  Future<List<SavingsAccountData>> getActiveSavings({int? entityId}) async {
     final db = DriftService.instance;
-    return await (db.select(db.savingsAccounts)
-          ..where((tbl) => tbl.isActive.equals(true))
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
-        .get();
+    final query = db.select(db.savingsAccounts)
+      ..where((tbl) => tbl.isActive.equals(true))
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]);
+    if (entityId == null) {
+      query.where((tbl) => tbl.entityId.isNull());
+    } else {
+      query.where((tbl) => tbl.entityId.equals(entityId));
+    }
+    return await query.get();
   }
 
   // Get savings by type
@@ -123,9 +135,9 @@ class SavingsRepository {
   }
 
   // Get savings statistics
-  Future<Map<String, dynamic>> getSavingsStatistics() async {
-    final allSavings = await getAllSavings();
-    final activeSavings = await getActiveSavings();
+  Future<Map<String, dynamic>> getSavingsStatistics({int? entityId}) async {
+    final allSavings = await getAllSavings(entityId: entityId);
+    final activeSavings = await getActiveSavings(entityId: entityId);
 
     final totalBalance = activeSavings.fold<double>(0, (sum, item) => sum + item.currentBalance);
     final totalTarget = activeSavings.fold<double>(0, (sum, item) => sum + (item.targetAmount));

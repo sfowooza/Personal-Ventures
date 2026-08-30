@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:widget_and_text_animator/widget_and_text_animator.dart';
 import '../../../../core/widgets/charts/line_chart_widget.dart';
 import '../providers/dashboard_provider.dart';
 
@@ -15,45 +17,74 @@ class CashFlowChart extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withOpacity(0.5),
+          color: theme.colorScheme.primary.withOpacity(0.15),
+          width: 1,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  theme.colorScheme.surface.withOpacity(0.75),
+                  theme.colorScheme.surface.withOpacity(0.45),
+                ],
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
           // Header
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
+                  gradient: LinearGradient(
+                    colors: [
+                      theme.colorScheme.primaryContainer,
+                      theme.colorScheme.primaryContainer.withOpacity(0.7),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
                   Icons.show_chart,
-                  size: 20,
+                  size: 22,
                   color: theme.colorScheme.primary,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    TextAnimator(
                       'Cash Flow',
+                      incomingEffect:
+                          WidgetTransitionEffects.incomingSlideInFromLeft(
+                        duration: const Duration(milliseconds: 500),
+                      ),
+                      characterDelay: const Duration(milliseconds: 20),
                       style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
                           ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       'Last 6 months',
                       style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
                           ),
                     ),
                   ],
@@ -61,9 +92,9 @@ class CashFlowChart extends ConsumerWidget {
               ),
               _buildLegend(theme),
             ],
-          ),
+          ).animate().fadeIn(duration: 400.ms, curve: Curves.easeOutCubic).slideX(begin: -0.3, end: 0, duration: 400.ms, curve: Curves.easeOutCubic),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
 
           // Chart
           dashboardAsync.when(
@@ -73,30 +104,51 @@ class CashFlowChart extends ConsumerWidget {
                   .toList();
 
               return SizedBox(
-                height: 180,
+                height: 200,
                 child: LineChartWidget(
                   data: data.monthlyIncomeExpenseData.map((d) => d.income).toList(),
                   labels: labels,
                   lineColor: theme.colorScheme.primary,
                   showArea: true,
-                ).animate().fadeIn(duration: 600.ms).slideY(begin: 0.2, end: 0),
+                ).animate().fadeIn(delay: 200.ms, duration: 600.ms, curve: Curves.easeOutCubic).slideX(begin: -0.2, end: 0, duration: 700.ms, curve: Curves.easeOutCubic),
               );
             },
-            loading: () => const SizedBox(
-              height: 180,
+            loading: () => SizedBox(
+              height: 200,
               child: Center(
-                child: CircularProgressIndicator(),
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    theme.colorScheme.primary,
+                  ),
+                ),
               ),
             ),
-            error: (_, __) => const SizedBox(
-              height: 180,
+            error: (_, __) => SizedBox(
+              height: 200,
               child: Center(
-                child: Icon(Icons.error_outline, size: 48),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: theme.colorScheme.error,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Failed to load chart',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
 
           // Summary stats
           dashboardAsync.when(
@@ -112,13 +164,21 @@ class CashFlowChart extends ConsumerWidget {
                       theme: theme,
                     ),
                   ),
-                  const SizedBox(width: 12),
                   Container(
                     width: 1,
-                    height: 40,
-                    color: theme.colorScheme.outlineVariant,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          theme.colorScheme.outlineVariant.withOpacity(0.0),
+                          theme.colorScheme.outlineVariant.withOpacity(0.5),
+                          theme.colorScheme.outlineVariant.withOpacity(0.0),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: _buildSummaryStat(
                       icon: Icons.arrow_upward,
@@ -129,14 +189,17 @@ class CashFlowChart extends ConsumerWidget {
                     ),
                   ),
                 ],
-              ).animate().fadeIn(delay: 300.ms);
+              ).animate().fadeIn(delay: 400.ms);
             },
             loading: () => const SizedBox.shrink(),
             error: (_, __) => const SizedBox.shrink(),
           ),
         ],
       ),
-    );
+    ),
+  ),
+),
+);
   }
 
   Widget _buildLegend(ThemeData theme) {
@@ -154,17 +217,28 @@ class CashFlowChart extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 12,
-          height: 12,
+          width: 14,
+          height: 14,
           decoration: BoxDecoration(
-            color: color,
+            gradient: LinearGradient(
+              colors: [color, color.withOpacity(0.7)],
+            ),
             shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: color.withOpacity(0.3),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 6),
         Text(
           label,
-          style: theme.textTheme.bodySmall,
+          style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
         ),
       ],
     );
@@ -182,22 +256,38 @@ class CashFlowChart extends ConsumerWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 4),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Icon(icon, size: 14, color: color),
+            ),
+            const SizedBox(width: 6),
             Text(
               label,
               style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
                   ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        Text(
-          _formatCompactValue(value),
-          style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+        const SizedBox(height: 8),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: value),
+          duration: 800.ms,
+          builder: (context, animatedValue, child) {
+            return Text(
+              _formatCompactValue(animatedValue),
+              style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                    letterSpacing: -0.5,
+                  ),
+            );
+          },
         ),
       ],
     );

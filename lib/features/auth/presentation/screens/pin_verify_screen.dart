@@ -24,6 +24,42 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
   final List<String> _pin = [];
   bool _isError = false;
   bool _isLoading = false;
+  bool _isLockedOut = false;
+  DateTime? _lockoutUntil;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkLockoutStatus();
+  }
+
+  Future<void> _checkLockoutStatus() async {
+    final authState = ref.read(authNotifierProvider);
+    authState.maybeWhen(
+      lockedOut: (remainingTime) {
+        if (mounted) {
+          setState(() {
+            _isLockedOut = true;
+            _lockoutUntil = DateTime.now().add(remainingTime);
+          });
+          // Start countdown
+          _startLockoutCountdown(remainingTime);
+        }
+      },
+      orElse: () {},
+    );
+  }
+
+  void _startLockoutCountdown(Duration remaining) {
+    Future.delayed(remaining, () {
+      if (mounted) {
+        setState(() {
+          _isLockedOut = false;
+          _lockoutUntil = null;
+        });
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +94,8 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
                     width: 80,
                     height: 80,
                     fit: BoxFit.cover,
+                    cacheWidth: (80 * 3).toInt(),
+                    gaplessPlayback: true,
                   ),
                 ),
               ).animate().scale(
@@ -222,6 +260,14 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
   }
 
   void _onNumberPressed(String number) async {
+    // CRITICAL FIX: Check lockout status before allowing PIN input
+    if (_isLockedOut) {
+      setState(() {
+        _isError = true;
+      });
+      return;
+    }
+
     if (_pin.length < AppConstants.pinLength) {
       setState(() {
         _pin.add(number);
@@ -240,11 +286,32 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
           if (success) {
             widget.onVerified?.call();
           } else {
-            setState(() {
-              _isError = true;
-              _isLoading = false;
-              _pin.clear();
-            });
+            // Check if we're now locked out
+            final authState = ref.read(authNotifierProvider);
+            bool wasLockedOut = false;
+            authState.maybeWhen(
+              lockedOut: (remainingTime) {
+                wasLockedOut = true;
+                if (mounted) {
+                  setState(() {
+                    _isLockedOut = true;
+                    _lockoutUntil = DateTime.now().add(remainingTime);
+                    _isLoading = false;
+                    _pin.clear();
+                  });
+                  _startLockoutCountdown(remainingTime);
+                }
+              },
+              orElse: () {},
+            );
+
+            if (!wasLockedOut && mounted) {
+              setState(() {
+                _isError = true;
+                _isLoading = false;
+                _pin.clear();
+              });
+            }
           }
         }
       }

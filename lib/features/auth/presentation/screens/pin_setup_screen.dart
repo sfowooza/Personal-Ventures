@@ -7,8 +7,9 @@ import '../providers/auth_notifier.dart';
 
 class PinSetupScreen extends ConsumerStatefulWidget {
   final VoidCallback? onSetupComplete;
+  final bool isChangingPin;
 
-  const PinSetupScreen({super.key, this.onSetupComplete});
+  const PinSetupScreen({super.key, this.onSetupComplete, this.isChangingPin = false});
 
   @override
   ConsumerState<PinSetupScreen> createState() => _PinSetupScreenState();
@@ -102,9 +103,10 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
   }
 
   String _getTitle() {
+    final prefix = widget.isChangingPin ? 'Change' : 'Create';
     switch (_step) {
       case PinSetupStep.enter:
-        return 'Create your PIN';
+        return '$prefix your PIN';
       case PinSetupStep.confirm:
         return 'Confirm your PIN';
     }
@@ -113,7 +115,9 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
   String _getSubtitle() {
     switch (_step) {
       case PinSetupStep.enter:
-        return 'Enter a 4-digit PIN to secure your account';
+        return widget.isChangingPin
+            ? 'Enter a new 4-digit PIN'
+            : 'Enter a 4-digit PIN to secure your account';
       case PinSetupStep.confirm:
         return 'Enter your PIN again to confirm';
     }
@@ -122,6 +126,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
   Widget _buildPinDot(int index, ThemeData theme) {
     final currentPin = _step == PinSetupStep.confirm ? _confirmPin : _pin;
     final isFilled = index < currentPin.length;
+    final hasError = _errorMessage != null;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -130,10 +135,20 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
       height: 20,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isFilled
-            ? theme.colorScheme.primary
-            : theme.colorScheme.outlineVariant.withOpacity(0.5),
-        boxShadow: isFilled
+        color: hasError
+            ? theme.colorScheme.error
+            : isFilled
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outlineVariant.withOpacity(0.5),
+        boxShadow: hasError
+            ? [
+                BoxShadow(
+                  color: theme.colorScheme.error.withOpacity(0.5),
+                  blurRadius: 8,
+                  spreadRadius: 2,
+                ),
+              ]
+            : isFilled
             ? [
                 BoxShadow(
                   color: theme.colorScheme.primary.withOpacity(0.3),

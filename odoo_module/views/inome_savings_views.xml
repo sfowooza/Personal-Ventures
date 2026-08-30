@@ -1,0 +1,101 @@
+<odoo>
+    <record id="inome_savings_tree" model="ir.ui.view">
+        <field name="name">inome.savings.tree</field>
+        <field name="model">inome.savings</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="type"/>
+                <field name="current_amount" sum="Total Saved"/>
+                <field name="target_amount" sum="Total Target"/>
+                <field name="interest_rate"/>
+                <field name="opening_date"/>
+                <field name="target_date"/>
+                <field name="is_active"/>
+                <field name="business_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="inome_savings_form" model="ir.ui.view">
+        <field name="name">inome.savings.form</field>
+        <field name="model">inome.savings</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group string="Account">
+                            <field name="business_id" options="{'no_create': True}"/>
+                            <field name="name"/>
+                            <field name="type"/>
+                            <field name="account_number"/>
+                            <field name="institution"/>
+                        </group>
+                        <group string="Amounts">
+                            <field name="current_amount"/>
+                            <field name="target_amount"/>
+                            <field name="interest_rate"/>
+                            <field name="interest_frequency"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Dates">
+                            <field name="opening_date"/>
+                            <field name="target_date"/>
+                            <field name="status"/>
+                            <field name="is_active"/>
+                        </group>
+                        <group string="Meta">
+                            <field name="entity_id" invisible="1"/>
+                            <field name="local_id" invisible="1"/>
+                            <field name="user_email" invisible="1"/>
+                            <field name="created_at"/>
+                            <field name="updated_at"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Savings Search View -->
+    <record id="inome_savings_search" model="ir.ui.view">
+        <field name="name">inome.savings.search</field>
+        <field name="model">inome.savings</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="type"/>
+                <field name="institution"/>
+                <field name="status"/>
+                <field name="business_id"/>
+                <field name="user_email" invisible="1"/>
+
+                <filter name="active" string="Active"
+                        domain="[('is_active', '=', True)]"/>
+                <filter name="inactive" string="Inactive"
+                        domain="[('is_active', '=', False)]"/>
+
+                <group expand="1" string="Group By">
+                    <filter name="group_type" string="Type"
+                            context="{'group_by': 'type'}"/>
+                    <filter name="group_status" string="Status"
+                            context="{'group_by': 'status'}"/>
+                    <filter name="group_entity" string="Business"
+                            context="{'group_by': 'business_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_inome_savings" model="ir.actions.act_window">
+        <field name="name">Savings</field>
+        <field name="res_model">inome.savings</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('active', '=', True)]</field>
+        <field name="search_view_id" ref="inome_savings_search"/>
+    </record>
+</odoo>

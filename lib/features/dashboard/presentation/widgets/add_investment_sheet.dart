@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/enums.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 
 class AddInvestmentSheet extends ConsumerStatefulWidget {
@@ -81,7 +83,7 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();
-    final amount = double.parse(_amountController.text.replaceAll(',', ''));
+    final amount = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
 
     final investment = InvestmentsCompanion.insert(
       name: _nameController.text,
@@ -119,7 +121,12 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
       final db = DriftService.instance;
 
       if (widget.investment == null) {
-        await db.into(db.investments).insert(investment);
+        final newId = await db.into(db.investments).insert(investment);
+
+        final odoo = OdooService.instance;
+        if (odoo.isAuthenticated) {
+          await odoo.pushSingleInvestment(newId);
+        }
       } else {
         await db.update(db.investments).replace(
           InvestmentData(
@@ -147,6 +154,11 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
             updatedAt: now,
           ),
         );
+
+        final odoo = OdooService.instance;
+        if (odoo.isAuthenticated) {
+          await odoo.pushSingleInvestment(widget.investment!.id);
+        }
       }
 
       // Refresh all related providers
@@ -233,8 +245,23 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerLowest,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -247,7 +274,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
               color: theme.colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: 200.ms)
+              .slideY(begin: -0.3, end: 0),
 
           // Header
           Padding(
@@ -279,9 +309,14 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 50.ms)
+              .fadeIn(duration: 250.ms)
+              .slideY(begin: -0.2, end: 0),
 
-          const Divider(),
+          const Divider()
+              .animate(delay: 100.ms)
+              .fadeIn(duration: 200.ms),
 
           // Form
           Expanded(
@@ -305,7 +340,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 150.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Amount
@@ -333,7 +371,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 200.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Start Date Picker
@@ -357,7 +398,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       ),
                       child: Text(_formatDate(_startDate)),
                     ),
-                  ),
+                  )
+                      .animate(delay: 250.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Maturity Date Picker
@@ -381,7 +425,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       ),
                       child: Text(_maturityDate != null ? _formatDate(_maturityDate!) : 'Select date'),
                     ),
-                  ),
+                  )
+                      .animate(delay: 300.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Investment Type Dropdown
@@ -403,7 +450,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         setState(() => _selectedType = value);
                       }
                     },
-                  ),
+                  )
+                      .animate(delay: 350.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Risk Level Dropdown
@@ -425,7 +475,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         setState(() => _selectedRiskLevel = value);
                       }
                     },
-                  ),
+                  )
+                      .animate(delay: 400.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Status Dropdown
@@ -447,7 +500,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         setState(() => _selectedStatus = value);
                       }
                     },
-                  ),
+                  )
+                      .animate(delay: 450.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Institution
@@ -459,7 +515,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.business),
                     ),
-                  ),
+                  )
+                      .animate(delay: 500.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Account Number
@@ -470,7 +529,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.numbers),
                     ),
-                  ),
+                  )
+                      .animate(delay: 550.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Expected Return / Interest Rate
@@ -487,7 +549,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         color: theme.colorScheme.primary,
                       ),
                     ),
-                  ),
+                  )
+                      .animate(delay: 600.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 16),
 
                   // Interest Frequency
@@ -509,7 +574,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       onChanged: (value) {
                         setState(() => _selectedInterestFrequency = value);
                       },
-                    ),
+                    )
+                        .animate(delay: 650.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
                   if (_interestRateController.text.isNotEmpty) const SizedBox(height: 16),
 
                   // Notes
@@ -521,7 +589,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.note),
                     ),
-                  ),
+                  )
+                      .animate(delay: 700.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.1, end: 0),
                   const SizedBox(height: 24),
                 ],
               ),
@@ -535,7 +606,10 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
               text: isEditing ? 'Update Investment' : 'Save Investment',
               onPressed: _saveInvestment,
               icon: Icons.check,
-            ),
+            )
+                .animate(delay: 750.ms)
+                .fadeIn(duration: 300.ms)
+                .slideY(begin: 0.2, end: 0),
           ),
         ],
       ),

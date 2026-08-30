@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- List View -->
+        <record id="inome_business_list" model="ir.ui.view">
+            <field name="name">inome.business.list</field>
+            <field name="model">inome.business</field>
+            <field name="arch" type="xml">
+                <list string="Businesses">
+                    <field name="name"/>
+                    <field name="type"/>
+                    <field name="status" widget="badge" decoration-success="status == 'active'" decoration-danger="status == 'closed'" decoration-warning="status == 'inactive'"/>
+                    <field name="total_income" sum="Total Income"/>
+                    <field name="total_expense" sum="Total Expenses"/>
+                    <field name="net_cash_flow" sum="Net Cash Flow"/>
+                    <field name="net_worth" sum="Total Net Worth"/>
+                    <field name="transaction_count" sum="Total Transactions"/>
+                    <field name="location"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form View with Financial Dashboard -->
+        <record id="inome_business_form" model="ir.ui.view">
+            <field name="name">inome.business.form</field>
+            <field name="model">inome.business</field>
+            <field name="arch" type="xml">
+                <form string="Business">
+                    <sheet>
+                        <!-- Financial Position Banner -->
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_incomes" type="object" class="oe_stat_button" icon="fa-arrow-up">
+                                <field name="total_income"  />
+                                <div class="o_stat_info">
+                                    <span class="o_stat_text">Incomes</span>
+                                </div>
+                            </button>
+                            <button name="action_view_expenses" type="object" class="oe_stat_button" icon="fa-arrow-down">
+                                <field name="total_expense"  />
+                                <div class="o_stat_info">
+                                    <span class="o_stat_text">Expenses</span>
+                                </div>
+                            </button>
+                            <button name="action_view_investments" type="object" class="oe_stat_button" icon="fa-line-chart">
+                                <field name="total_investments"  />
+                                <div class="o_stat_info">
+                                    <span class="o_stat_text">Investments</span>
+                                </div>
+                            </button>
+                            <button name="action_view_savings" type="object" class="oe_stat_button" icon="fa-piggy-bank">
+                                <field name="total_savings"  />
+                                <div class="o_stat_info">
+                                    <span class="o_stat_text">Savings</span>
+                                </div>
+                            </button>
+                            <button name="action_view_creditors" type="object" class="oe_stat_button" icon="fa-credit-card">
+                                <field name="total_creditors"  />
+                                <div class="o_stat_info">
+                                    <span class="o_stat_text">Creditors</span>
+                                </div>
+                            </button>
+                            <button name="action_view_debtors" type="object" class="oe_stat_button" icon="fa-handshake-o">
+                                <field name="total_debtors"  />
+                                <div class="o_stat_info">
+                                    <span class="o_stat_text">Debtors</span>
+                                </div>
+                            </button>
+                        </div>
+
+                        <widget name="web_ribbon" title="Closed" bg_color="bg-danger" invisible="status != 'closed'"/>
+
+                        <group>
+                            <group string="Business Details">
+                                <field name="name"/>
+                                <field name="type"/>
+                                <field name="status"/>
+                                <field name="description"/>
+                                <field name="industry"/>
+                                <field name="founded_date"/>
+                                <field name="employee_count"/>
+                            </group>
+                            <group string="Financial Position">
+                                <field name="currency" invisible="1"/>
+                                <field name="total_income" />
+                                <field name="total_expense" />
+                                <field name="net_cash_flow" />
+                                <separator string="Net Worth Breakdown"/>
+                                <field name="total_savings" />
+                                <field name="total_investments" />
+                                <field name="total_debtors" />
+                                <field name="total_creditors" />
+                                <field name="net_worth"  class="oe_subtotal_footer_separator"/>
+                                <field name="transaction_count"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="Contact &amp; Address" name="contact">
+                                <group>
+                                    <group string="Contact">
+                                        <field name="contact_info"/>
+                                        <field name="email"/>
+                                        <field name="phone"/>
+                                        <field name="website"/>
+                                    </group>
+                                    <group string="Address">
+                                        <field name="address_street"/>
+                                        <field name="address_city"/>
+                                        <field name="address_state"/>
+                                        <field name="address_country"/>
+                                        <field name="address_zip"/>
+                                    </group>
+                                </group>
+                            </page>
+                            <page string="Banking" name="banking">
+                                <group>
+                                    <group>
+                                        <field name="bank_name"/>
+                                        <field name="bank_account"/>
+                                        <field name="mobile_money_number"/>
+                                    </group>
+                                    <group>
+                                        <field name="annual_revenue_target"/>
+                                        <field name="monthly_budget"/>
+                                        <field name="tax_rate"/>
+                                        <field name="tax_id"/>
+                                        <field name="registration_number"/>
+                                    </group>
+                                </group>
+                            </page>
+                            <page string="Notes &amp; Tags" name="notes">
+                                <group>
+                                    <field name="notes"/>
+                                    <field name="tags"/>
+                                    <field name="documents"/>
+                                    <field name="logo"/>
+                                </group>
+                            </page>
+                            <page string="Meta" name="meta">
+                                <group>
+                                    <group>
+                                        <field name="local_id"/>
+                                        <field name="user_email"/>
+                                    </group>
+                                    <group>
+                                        <field name="created_at"/>
+                                        <field name="updated_at"/>
+                                    </group>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Search View -->
+        <record id="inome_business_search" model="ir.ui.view">
+            <field name="name">inome.business.search</field>
+            <field name="model">inome.business</field>
+            <field name="arch" type="xml">
+                <search string="Businesses">
+                    <field name="name"/>
+                    <field name="type"/>
+                    <field name="status"/>
+                    <field name="user_email"/>
+                    <field name="industry"/>
+                    <field name="location"/>
+
+                    <!-- Quick Filters -->
+                    <filter name="active" string="Active"
+                            domain="[('status', '=', 'active')]"/>
+                    <filter name="inactive" string="Inactive"
+                            domain="[('status', '=', 'inactive')]"/>
+                    <filter name="closed" string="Closed"
+                            domain="[('status', '=', 'closed')]"/>
+
+                    <!-- Group By -->
+                    <group expand="0" string="Group By">
+                        <filter name="group_type" string="Type"
+                                context="{'group_by': 'type'}"/>
+                        <filter name="group_status" string="Status"
+                                context="{'group_by': 'status'}"/>
+                        <filter name="group_industry" string="Industry"
+                                context="{'group_by': 'industry'}"/>
+                        <filter name="group_country" string="Country"
+                                context="{'group_by': 'address_country'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Action -->
+        <record id="action_inome_business" model="ir.actions.act_window">
+            <field name="name">Businesses</field>
+            <field name="res_model">inome.business</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="inome_business_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first business entity
+                </p>
+            </field>
+        </record>
+    </data>
+</odoo>

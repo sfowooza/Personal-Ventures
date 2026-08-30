@@ -15,6 +15,7 @@ class SecureStorageService {
   static const String _masterKeyKey = 'master_key';
   static const String _saltKey = 'salt';
   static const String _pinHashKey = 'pin_hash';
+  static const String _pinSaltKey = 'pin_salt';
   static const String _biometricEnabledKey = 'biometric_enabled';
   static const String _isFirstLaunchKey = 'is_first_launch';
   static const String _isOnboardedKey = 'is_onboarded';
@@ -24,6 +25,10 @@ class SecureStorageService {
   static const String _pinSetupCompletedKey = 'pin_setup_completed';
   static const String _appLockRequiredKey = 'app_lock_required';
   static const String _lastAuthTimeKey = 'last_auth_time';
+  static const String _lastExportDateKey = 'last_export_date';
+  static const String _lastExportPathKey = 'last_export_path';
+  static const String _lastAppVersionKey = 'last_app_version';
+  static const String _scheduledBackupDateKey = 'scheduled_backup_date';
 
   // ==================== Master Key ====================
   Future<void> saveMasterKey(String key) async {
@@ -62,11 +67,34 @@ class SecureStorageService {
     return await _storage.read(key: _pinHashKey);
   }
 
+  Future<void> savePinSalt(String salt) async {
+    await _storage.write(key: _pinSaltKey, value: salt);
+  }
+
+  Future<String?> getPinSalt() async {
+    return await _storage.read(key: _pinSaltKey);
+  }
+
   Future<bool> verifyPin(String pin) async {
     final storedHash = await getPinHash();
     if (storedHash == null) return false;
-    final inputHash = EncryptionService.hashPIN(pin);
-    return storedHash == inputHash;
+
+    final storedSalt = await getPinSalt();
+    final currentHash = EncryptionService.hashPIN(pin, salt: storedSalt);
+    if (storedHash == currentHash) return true;
+
+    // Backward-compatible fallback: accept PINs hashed with the legacy
+    // scheme (SHA-256 of 'inome_pin_<pin>', hex) stored by older builds.
+    final legacyHash = EncryptionService.hashString('inome_pin_$pin');
+    if (storedHash == legacyHash) {
+      // Migrate to the current salted scheme so future logins verify fast.
+      final salt = EncryptionService.generatePinSalt();
+      await savePinSalt(salt);
+      await savePinHash(EncryptionService.hashPIN(pin, salt: salt));
+      return true;
+    }
+
+    return false;
   }
 
   Future<bool> isPinSet() async {
@@ -90,10 +118,6 @@ class SecureStorageService {
   }
 
   // ==================== Biometric Settings ====================
-  Future<void> setBiometricEnabled(bool enabled) async {
-    await _storage.write(key: _biometricEnabledKey, value: enabled.toString());
-  }
-
   Future<bool> isBiometricEnabled() async {
     final value = await _storage.read(key: _biometricEnabledKey);
     return value == 'true';
@@ -261,5 +285,62 @@ class SecureStorageService {
 
   Future<void> clearAppLockRequired() async {
     await _storage.delete(key: _appLockRequiredKey);
+  }
+
+  // ==================== Export History ====================
+  static Future<void> setLastExportDate(String date) async {
+    await _storage.write(key: _lastExportDateKey, value: date);
+  }
+
+  static Future<String?> getLastExportDate() async {
+    return await _storage.read(key: _lastExportDateKey);
+  }
+
+  static Future<void> setLastExportPath(String path) async {
+    await _storage.write(key: _lastExportPathKey, value: path);
+  }
+
+  static Future<String?> getLastExportPath() async {
+    return await _storage.read(key: _lastExportPathKey);
+  }
+
+  static Future<void> clearExportHistory() async {
+    await _storage.delete(key: _lastExportDateKey);
+    await _storage.delete(key: _lastExportPathKey);
+  }
+
+  // ==================== App Version (for auto-backup) ====================
+  Future<String?> getLastAppVersion() async {
+    return await _storage.read(key: _lastAppVersionKey);
+  }
+
+  Future<void> setLastAppVersion(String version) async {
+    await _storage.write(key: _lastAppVersionKey, value: version);
+  }
+
+  // ==================== Scheduled Backup ====================
+  Future<DateTime?> getScheduledBackupDate() async {
+    final value = await _storage.read(key: _scheduledBackupDateKey);
+    if (value == null) return null;
+    try {
+      return DateTime.parse(value);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Future<void> setScheduledBackupDate(DateTime date) async {
+    await _storage.write(
+        key: _scheduledBackupDateKey, value: date.toIso8601String());
+  }
+
+  // ==================== Static Biometric Methods ====================
+  static Future<void> setBiometricEnabled(bool enabled) async {
+    await _storage.write(key: _biometricEnabledKey, value: enabled.toString());
+  }
+
+  static Future<bool> getBiometricEnabled() async {
+    final value = await _storage.read(key: _biometricEnabledKey);
+    return value == 'true';
   }
 }

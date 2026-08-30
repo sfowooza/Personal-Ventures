@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:drift/drift.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/constants/enums.dart';
+import '../../../../core/state/entity_context_provider.dart';
 
 part 'investments_repository.g.dart';
 
@@ -12,18 +13,29 @@ InvestmentsRepository investmentsRepository(InvestmentsRepositoryRef ref) {
 
 class InvestmentsRepository {
   // Get all investments
-  Future<List<InvestmentData>> getAllInvestments() async {
+  Future<List<InvestmentData>> getAllInvestments({int? entityId}) async {
     final db = DriftService.instance;
-    return await db.select(db.investments).get();
+    final query = db.select(db.investments);
+    if (entityId == null) {
+      query.where((tbl) => tbl.entityId.isNull());
+    } else {
+      query.where((tbl) => tbl.entityId.equals(entityId));
+    }
+    return await query.get();
   }
 
   // Get active investments
-  Future<List<InvestmentData>> getActiveInvestments() async {
+  Future<List<InvestmentData>> getActiveInvestments({int? entityId}) async {
     final db = DriftService.instance;
-    return await (db.select(db.investments)
-          ..where((tbl) => tbl.status.equals(InvestmentStatus.active.name))
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
-        .get();
+    final query = db.select(db.investments)
+      ..where((tbl) => tbl.status.equals(InvestmentStatus.active.name))
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]);
+    if (entityId == null) {
+      query.where((tbl) => tbl.entityId.isNull());
+    } else {
+      query.where((tbl) => tbl.entityId.equals(entityId));
+    }
+    return await query.get();
   }
 
   // Get investments by type
@@ -141,9 +153,9 @@ class InvestmentsRepository {
   }
 
   // Get investment statistics
-  Future<Map<String, dynamic>> getInvestmentStatistics() async {
-    final allInvestments = await getAllInvestments();
-    final activeInvestments = await getActiveInvestments();
+  Future<Map<String, dynamic>> getInvestmentStatistics({int? entityId}) async {
+    final allInvestments = await getAllInvestments(entityId: entityId);
+    final activeInvestments = await getActiveInvestments(entityId: entityId);
 
     final totalValue = activeInvestments.fold<double>(0, (sum, item) => sum + item.currentValue);
     final totalInvested = activeInvestments.fold<double>(0, (sum, item) => sum + item.initialInvestment);
@@ -216,11 +228,13 @@ class InvestmentsRepository {
     double? interestRate,
     InterestFrequency? interestFrequency,
     String? notes,
+    int? entityId,
   }) async {
     try {
       final now = DateTime.now();
       await addInvestment(
         InvestmentsCompanion.insert(
+          entityId: entityId != null ? Value(entityId) : const Value.absent(),
           name: streamName,
           type: type.name,
           startDate: now,

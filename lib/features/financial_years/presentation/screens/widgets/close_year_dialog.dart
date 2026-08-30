@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../../../../../../../core/theme/app_theme.dart';
 import '../../../../../../../services/database/drift_service.dart';
 import '../../providers/financial_year_provider.dart';
 
@@ -38,7 +40,9 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
           notes: _notesController.text.isEmpty ? null : _notesController.text,
         );
 
-    setState(() => _isClosing = false);
+    if (mounted) {
+      setState(() => _isClosing = false);
+    }
 
     if (!mounted) return;
 
@@ -70,8 +74,23 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
         maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerLowest,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -85,7 +104,15 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
               color: theme.colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .scaleY(
+                begin: 0.0,
+                end: 1.0,
+                curve: AppTheme.easeOutCurve,
+                duration: AppTheme.normalAnimation,
+              ),
 
           // Header
           Padding(
@@ -129,7 +156,10 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 50.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
           const Divider(),
 
@@ -188,7 +218,11 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
                           )),
                     ],
                   ),
-                ),
+                )
+                    .animate(delay: 100.ms)
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .slideY(
+                        begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                 const SizedBox(height: 24),
 
                 // Summary
@@ -198,7 +232,11 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
-                ),
+                )
+                    .animate(delay: 150.ms)
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .slideY(
+                        begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                 const SizedBox(height: 16),
 
                 Row(
@@ -221,7 +259,11 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
                       ),
                     ),
                   ],
-                ),
+                )
+                    .animate(delay: 200.ms)
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .slideY(
+                        begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                 const SizedBox(height: 12),
                 _SummaryCard(
                   label: 'Net Profit',
@@ -233,7 +275,11 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
                       ? Colors.green
                       : Colors.red,
                   fullWidth: true,
-                ),
+                )
+                    .animate(delay: 250.ms)
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .slideY(
+                        begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
                 const SizedBox(height: 24),
 
@@ -247,7 +293,11 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
                     border: const OutlineInputBorder(),
                     prefixIcon: const Icon(Icons.note),
                   ),
-                ),
+                )
+                    .animate(delay: 300.ms)
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .slideY(
+                        begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
               ],
             ),
           ),
@@ -288,10 +338,21 @@ class _CloseYearDialogState extends ConsumerState<CloseYearDialog> {
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 350.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
         ],
       ),
-    );
+    )
+        .animate()
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .scale(
+          begin: const Offset(0.9, 0.9),
+          end: const Offset(1.0, 1.0),
+          curve: AppTheme.easeOutCurve,
+          duration: AppTheme.normalAnimation,
+        );
   }
 }
 

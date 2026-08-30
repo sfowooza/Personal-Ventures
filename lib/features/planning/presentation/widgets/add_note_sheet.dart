@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:personal_ventures/core/widgets/styled_form_field.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/constants/category_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/state/state_refresh_service.dart';
 
 class AddNoteSheet extends ConsumerStatefulWidget {
   final PlanningNoteData? note;
@@ -31,15 +36,6 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
     'expense_tracking',
     'general',
   ];
-
-  final Map<String, Color> _categoryColors = {
-    'financial_goal': const Color(0xFF4CAF50),
-    'investment_plan': const Color(0xFF2196F3),
-    'savings_plan': const Color(0xFF9C27B0),
-    'debt_management': const Color(0xFFF44336),
-    'expense_tracking': const Color(0xFFFF9800),
-    'general': const Color(0xFF607D8B),
-  };
 
   String? _selectedCategory;
 
@@ -120,6 +116,8 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
         );
       }
 
+      await ref.read(stateRefreshServiceProvider).refreshAll(ref);
+
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -152,8 +150,23 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.9,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerLowest,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -166,7 +179,15 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
               color: theme.colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .scaleY(
+                begin: 0.0,
+                end: 1.0,
+                curve: AppTheme.easeOutCurve,
+                duration: AppTheme.normalAnimation,
+              ),
 
           // Header
           Padding(
@@ -191,7 +212,10 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
                 ),
               ],
             ),
-          ),
+          )
+              .animate(delay: 50.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
           const Divider(),
 
@@ -203,19 +227,21 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
                 padding: const EdgeInsets.all(24),
                 children: [
                   // Title
-                  TextFormField(
+                  StyledFormField(
                     controller: _titleController,
-                    decoration: const InputDecoration(
-                      labelText: 'Title *',
-                      hintText: 'Enter note title',
-                    ),
+                    labelText: 'Title *',
+                    hintText: 'Enter note title',
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
                         return 'Please enter a title';
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 100.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 16),
 
                   // Category Selection
@@ -224,14 +250,18 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
-                  ),
+                  )
+                      .animate(delay: 150.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: _categories.map((category) {
                       final isSelected = _selectedCategory == category;
-                      final color = _categoryColors[category] ?? theme.colorScheme.primary;
+                      final color = CategoryColors.planningNoteColorFor(category);
                       return FilterChip(
                         label: Text(_formatCategoryName(category)),
                         selected: isSelected,
@@ -243,18 +273,24 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
                         backgroundColor: theme.colorScheme.surfaceContainerHighest,
                       );
                     }).toList(),
-                  ),
+                  )
+                      .animate(delay: 200.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 8),
-                  TextFormField(
+                  StyledFormField(
                     controller: _categoryController,
-                    decoration: const InputDecoration(
-                      labelText: 'Or enter custom category',
-                      hintText: 'custom_category',
-                    ),
+                    labelText: 'Or enter custom category',
+                    hintText: 'custom_category',
                     onChanged: (value) {
                       setState(() => _selectedCategory = value.trim());
                     },
-                  ),
+                  )
+                      .animate(delay: 250.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 16),
 
                   // Priority
@@ -263,7 +299,11 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
-                  ),
+                  )
+                      .animate(delay: 300.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 8),
                   SegmentedButton<NotePriority>(
                     segments: const [
@@ -287,25 +327,31 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
                     onSelectionChanged: (Set<NotePriority> selected) {
                       setState(() => _priority = selected.first);
                     },
-                  ),
+                  )
+                      .animate(delay: 350.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 16),
 
                   // Content (supports Markdown)
-                  TextFormField(
+                  StyledFormField(
                     controller: _contentController,
                     maxLines: 10,
-                    decoration: const InputDecoration(
-                      labelText: 'Content *',
-                      hintText: 'Write your note here... (Markdown supported)',
-                      alignLabelWithHint: true,
-                    ),
+                    labelText: 'Content *',
+                    hintText: 'Write your note here... (Markdown supported)',
+                    alignLabelWithHint: true,
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
                         return 'Please enter content';
                       }
                       return null;
                     },
-                  ),
+                  )
+                      .animate(delay: 400.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -331,17 +377,23 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
                         ),
                       ],
                     ),
-                  ),
+                  )
+                      .animate(delay: 450.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 16),
 
                   // Tags
-                  TextFormField(
+                  StyledFormField(
                     controller: _tagsController,
-                    decoration: const InputDecoration(
-                      labelText: 'Tags (comma separated)',
-                      hintText: 'urgent, review, 2024',
-                    ),
-                  ),
+                    labelText: 'Tags (comma separated)',
+                    hintText: 'urgent, review, 2024',
+                  )
+                      .animate(delay: 500.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 16),
 
                   // Completed Switch
@@ -353,7 +405,11 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
                       setState(() => _isCompleted = value);
                     },
                     contentPadding: EdgeInsets.zero,
-                  ),
+                  )
+                      .animate(delay: 550.ms)
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .slideY(
+                          begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
                   const SizedBox(height: 24),
                 ],
               ),
@@ -368,10 +424,16 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
               onPressed: _saveNote,
               icon: Icons.save,
             ),
-          ),
+          )
+              .animate(delay: 600.ms)
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
         ],
       ),
-    );
+    )
+        .animate()
+        .fadeIn(duration: AppTheme.normalAnimation)
+        .slideY(begin: 0.05, end: 0, curve: AppTheme.easeOutCurve);
   }
 }
 

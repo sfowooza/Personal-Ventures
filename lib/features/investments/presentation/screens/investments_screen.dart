@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:personal_ventures/core/widgets/styled_form_field.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/constants/colors.dart';
@@ -63,13 +64,13 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
               title: Text(
                 'Investments',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppColors.white,
                   fontWeight: FontWeight.bold,
                   shadows: [
                     Shadow(
                       offset: const Offset(0, 2),
                       blurRadius: 4,
-                      color: Colors.black.withOpacity(0.3),
+                      color: AppColors.black.withOpacity(0.3),
                     ),
                   ],
                 ),
@@ -86,14 +87,14 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                         colors: [
                           AppColors.investmentColor,
                           AppColors.investmentColor.withOpacity(0.7),
-                          const Color(0xFF1976D2),
+                          AppColors.primaryBlueDark,
                         ],
                       ),
                     ),
                   ).animate(onPlay: (controller) => controller.repeat())
                       .shimmer(
                         duration: 3000.ms,
-                        color: Colors.white.withOpacity(0.3),
+                        color: AppColors.white.withOpacity(0.3),
                         angle: 45,
                       ),
 
@@ -106,7 +107,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                       height: 200,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.1),
+                        color: AppColors.white.withOpacity(0.1),
                       ),
                     ).animate().scale(duration: 800.ms, curve: Curves.elasticOut),
                   ),
@@ -118,7 +119,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                       height: 100,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.1),
+                        color: AppColors.white.withOpacity(0.1),
                       ),
                     ).animate().scale(delay: 200.ms, duration: 800.ms, curve: Curves.elasticOut),
                   ),
@@ -133,17 +134,17 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: AppColors.white.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: Colors.white.withOpacity(0.3),
+                              color: AppColors.white.withOpacity(0.3),
                               width: 1,
                             ),
                           ),
                           child: Text(
                             'Total Value',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
+                              color: AppColors.white.withOpacity(0.9),
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
@@ -155,7 +156,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                             width: 40,
                             height: 40,
                             child: CircularProgressIndicator(
-                              color: Colors.white,
+                              color: AppColors.white,
                               strokeWidth: 3,
                             ),
                           )
@@ -168,8 +169,8 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                                 CurrencyFormatter.format(investmentsState.totalValue),
                                 style: TextStyle(
                                   color: investmentsState.totalProfit >= 0
-                                      ? Colors.white
-                                      : const Color(0xFFFFCDD2),
+                                      ? AppColors.white
+                                      : AppColors.primaryRedLight,
                                   fontSize: 42,
                                   fontWeight: FontWeight.bold,
                                   shadows: [
@@ -195,14 +196,14 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                                   investmentsState.totalProfit >= 0
                                       ? Icons.trending_up
                                       : Icons.trending_down,
-                                  color: Colors.white.withOpacity(0.9),
+                                  color: AppColors.white.withOpacity(0.9),
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
                                   '${investmentsState.totalProfit >= 0 ? '+' : ''}${CurrencyFormatter.format(investmentsState.totalProfit)}',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.9),
+                                    color: AppColors.white.withOpacity(0.9),
                                     fontSize: 16,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -211,7 +212,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                                 Text(
                                   '(${investmentsState.profitPercentage.toStringAsFixed(1)}%)',
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.7),
+                                    color: AppColors.white.withOpacity(0.7),
                                     fontSize: 14,
                                   ),
                                 ),
@@ -293,7 +294,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                       ),
                     ).animate().scale(duration: 600.ms, curve: Curves.elasticOut)
                         .then().animate(onPlay: (controller) => controller.repeat())
-                        .shimmer(duration: 2000.ms, color: Colors.white.withOpacity(0.3)),
+                        .shimmer(duration: 2000.ms, color: AppColors.white.withOpacity(0.3)),
                     const SizedBox(height: 24),
                     Text(
                       'No investments yet',
@@ -332,7 +333,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                         label: const Text('Add Your First Investment'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.transparent,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.white,
                           shadowColor: Colors.transparent,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 32,
@@ -418,7 +419,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                 gradient: const LinearGradient(
                   colors: [
                     AppColors.investmentColor,
-                    Color(0xFF1976D2),
+                    AppColors.primaryBlueDark,
                   ],
                 ),
                 borderRadius: BorderRadius.circular(20),
@@ -577,7 +578,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
             child: Banner(
               location: BannerLocation.topStart,
               message: '${profit >= 0 ? '+' : ''}${profitPercentage.toStringAsFixed(1)}%',
-              color: profit >= 0 ? Colors.green : Colors.red,
+              color: profit >= 0 ? AppColors.secondaryGreen : AppColors.primaryRed,
               child: Container(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -713,7 +714,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                                 .animate(onPlay: (controller) => controller.repeat())
                                 .shimmer(
                                   duration: 2000.ms,
-                                  color: Colors.white.withOpacity(0.5),
+                                  color: AppColors.white.withOpacity(0.5),
                                 ),
                           ),
                         ],
@@ -898,32 +899,32 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
     switch (type) {
       case InvestmentType.realEstate:
       case InvestmentType.rentalProperty:
-        return const Color(0xFF795548);
+        return AppColors.taxesColor;
       case InvestmentType.agriculture:
       case InvestmentType.farming:
-        return const Color(0xFF4CAF50);
+        return AppColors.secondaryGreen;
       case InvestmentType.stocks:
-        return const Color(0xFF2196F3);
+        return AppColors.primaryBlue;
       case InvestmentType.bonds:
-        return const Color(0xFF9C27B0);
+        return AppColors.primaryPurple;
       case InvestmentType.mutualFunds:
-        return const Color(0xFFFF9800);
+        return AppColors.primaryOrange;
       case InvestmentType.cryptocurrency:
-        return const Color(0xFF673AB7);
+        return AppColors.primaryPurpleDark;
       case InvestmentType.business:
-        return const Color(0xFF607D8B);
+        return AppColors.utilitiesColor;
       case InvestmentType.commodities:
-        return const Color(0xFFFFEB3B);
+        return AppColors.foodColor;
       case InvestmentType.fixedDeposit:
-        return const Color(0xFF00BCD4);
+        return AppColors.shoppingColor;
       case InvestmentType.nssf:
-        return const Color(0xFF1976D2);
+        return AppColors.primaryBlueDark;
       case InvestmentType.reit:
-        return const Color(0xFF795548);
+        return AppColors.taxesColor;
       case InvestmentType.livestock:
-        return const Color(0xFF8BC34A);
+        return AppColors.charityColor;
       case InvestmentType.other:
-        return const Color(0xFF757575);
+        return AppColors.grey600;
     }
   }
 
@@ -1155,14 +1156,14 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                     Text(
                       'Current Value',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withOpacity(0.9),
+                        color: AppColors.white.withOpacity(0.9),
                       ),
                     ).animate().fadeIn(delay: 200.ms),
                     const SizedBox(height: 8),
                     Text(
                       CurrencyFormatter.format(investment.currentValue),
                       style: theme.textTheme.headlineMedium?.copyWith(
-                        color: Colors.white,
+                        color: AppColors.white,
                         fontWeight: FontWeight.bold,
                       ),
                     ).animate().fadeIn(delay: 250.ms).scale(),
@@ -1173,21 +1174,21 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                         Text(
                           'Invested: ${CurrencyFormatter.format(investment.initialInvestment)}',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.white.withOpacity(0.9),
+                            color: AppColors.white.withOpacity(0.9),
                           ),
                         ).animate().fadeIn(delay: 300.ms),
                         Row(
                           children: [
                             Icon(
                               profit >= 0 ? Icons.trending_up : Icons.trending_down,
-                              color: Colors.white,
+                              color: AppColors.white,
                               size: 16,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               '${profit >= 0 ? '+' : ''}${profitPercentage.toStringAsFixed(1)}%',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: Colors.white,
+                                color: AppColors.white,
                                 fontWeight: FontWeight.bold,
                               ),
                             ).animate().fadeIn(delay: 320.ms),
@@ -1281,7 +1282,7 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                         icon: const Icon(Icons.delete),
                         label: const Text('Delete'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.red,
+                          backgroundColor: AppColors.primaryRed,
                         ),
                       ),
                     ),
@@ -1489,7 +1490,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                         ),
                         child: const Icon(
                           Icons.show_chart,
-                          color: Colors.white,
+                          color: AppColors.white,
                         ),
                       ).animate().scale(),
                       const SizedBox(width: 16),
@@ -1575,7 +1576,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                                   Text(
                                     type.displayName,
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      color: isSelected ? Colors.white : null,
+                                      color: isSelected ? AppColors.white : null,
                                       fontWeight: isSelected
                                           ? FontWeight.bold
                                           : FontWeight.normal,
@@ -1669,7 +1670,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                               child: Text(
                                 risk.name.toUpperCase(),
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: isSelected ? Colors.white : null,
+                                  color: isSelected ? AppColors.white : null,
                                   fontWeight: isSelected
                                       ? FontWeight.bold
                                       : FontWeight.normal,
@@ -1779,7 +1780,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                         gradient: const LinearGradient(
                           colors: [
                             AppColors.investmentColor,
-                            Color(0xFF1976D2),
+                            AppColors.primaryBlueDark,
                           ],
                         ),
                         borderRadius: BorderRadius.circular(16),
@@ -1819,34 +1820,13 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
     String? Function(String?)? validator,
     int maxLines = 1,
   }) {
-    return TextFormField(
+    return StyledFormField(
       controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
-        hintText: hintText,
-        helperText: helperText,
-        prefixText: prefixText,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: AppColors.investmentColor,
-            width: 2,
-          ),
-        ),
-        filled: true,
-        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      ),
+      labelText: label,
+      prefixIcon: icon,
+      hintText: hintText,
+      helperText: helperText,
+      prefixText: prefixText,
       keyboardType: keyboardType,
       validator: validator,
       maxLines: maxLines,
@@ -1889,13 +1869,13 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
   Color _getRiskColor(RiskLevel risk) {
     switch (risk) {
       case RiskLevel.low:
-        return Colors.green;
+        return AppColors.secondaryGreen;
       case RiskLevel.medium:
-        return Colors.orange;
+        return AppColors.primaryOrange;
       case RiskLevel.high:
-        return Colors.red;
+        return AppColors.primaryRed;
       case RiskLevel.veryHigh:
-        return const Color(0xFF8B0000);
+        return AppColors.primaryRedDark;
     }
   }
 
@@ -1905,13 +1885,13 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
     final success = await ref.read(investmentsNotifierProvider.notifier).addInvestment(
       streamName: _nameController.text,
       type: _selectedType,
-      initialInvestment: double.parse(_initialInvestmentController.text),
+      initialInvestment: double.tryParse(_initialInvestmentController.text.replaceAll(',', '')) ?? 0.0,
       institution: _institutionController.text.isEmpty ? null : _institutionController.text,
       riskLevel: _selectedRisk,
       maturityDate: _maturityDate,
-      expectedReturn: _expectedReturnController.text.isEmpty ? null : double.parse(_expectedReturnController.text),
+      expectedReturn: _expectedReturnController.text.isEmpty ? null : double.tryParse(_expectedReturnController.text),
       accountNumber: _accountNumberController.text.isEmpty ? null : _accountNumberController.text,
-      interestRate: _interestRateController.text.isEmpty ? null : double.parse(_interestRateController.text),
+      interestRate: _interestRateController.text.isEmpty ? null : double.tryParse(_interestRateController.text),
       notes: _notesController.text.isEmpty ? null : _notesController.text,
     );
 
@@ -1921,7 +1901,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
         SnackBar(
           content: const Row(
             children: [
-              Icon(Icons.check_circle, color: Colors.white),
+              Icon(Icons.check_circle, color: AppColors.white),
               SizedBox(width: 12),
               Text('Investment saved successfully'),
             ],
@@ -1989,7 +1969,7 @@ class _UpdateValueDialogState extends ConsumerState<UpdateValueDialog>
                 ),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(Icons.update, color: Colors.white),
+              child: const Icon(Icons.update, color: AppColors.white),
             ).animate().scale(),
             const SizedBox(width: 16),
             Expanded(
@@ -2035,7 +2015,8 @@ class _UpdateValueDialogState extends ConsumerState<UpdateValueDialog>
           FilledButton(
             onPressed: () async {
               if (_valueController.text.isEmpty) return;
-              final newValue = double.parse(_valueController.text);
+              final newValue = double.tryParse(_valueController.text);
+              if (newValue == null) return;
               final success = await ref.read(investmentsNotifierProvider.notifier)
                   .updateCurrentValue(widget.investment.id, newValue);
               if (mounted) {
@@ -2045,7 +2026,7 @@ class _UpdateValueDialogState extends ConsumerState<UpdateValueDialog>
                     SnackBar(
                       content: Row(
                         children: [
-                          const Icon(Icons.check_circle, color: Colors.white),
+                          const Icon(Icons.check_circle, color: AppColors.white),
                           const SizedBox(width: 12),
                           Text('Updated to ${CurrencyFormatter.format(newValue)}'),
                         ],
@@ -2129,7 +2110,7 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                 ),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(Icons.add, color: Colors.white),
+              child: const Icon(Icons.add, color: AppColors.white),
             ).animate().scale(),
             const SizedBox(width: 16),
             Expanded(
@@ -2223,7 +2204,8 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
           FilledButton(
             onPressed: () async {
               if (_amountController.text.isEmpty) return;
-              final amount = double.parse(_amountController.text);
+              final amount = double.tryParse(_amountController.text);
+              if (amount == null) return;
               // Add contribution logic here
               if (mounted) {
                 Navigator.pop(context);
@@ -2231,7 +2213,7 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                   SnackBar(
                     content: Row(
                       children: [
-                        const Icon(Icons.check_circle, color: Colors.white),
+                        const Icon(Icons.check_circle, color: AppColors.white),
                         const SizedBox(width: 12),
                         Text('Added ${CurrencyFormatter.format(amount)}'),
                       ],
