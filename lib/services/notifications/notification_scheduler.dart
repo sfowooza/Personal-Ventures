@@ -28,6 +28,10 @@ class NotificationScheduler {
     tz_data.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('UTC'));
 
+    // App startup: restore creditor/debtor due-date reminders and re-check
+    // budget thresholds and savings milestones (those alerts are not persisted).
+    await NotificationHelper.scheduleAllReminders();
+
     // Start timers
     _startDailyScheduler();
     _startWeeklyScheduler();
@@ -87,10 +91,12 @@ class NotificationScheduler {
 
       // Get today's income
       final allIncomes = await (db.select(db.incomes)).get();
-      final incomes = allIncomes.where((i) =>
-        i.dateEarned.isAfter(startOfDay.subtract(const Duration(seconds: 1))) &&
-        i.dateEarned.isBefore(endOfDay)
-      ).toList();
+      final incomes = allIncomes
+          .where((i) =>
+              i.dateEarned
+                  .isAfter(startOfDay.subtract(const Duration(seconds: 1))) &&
+              i.dateEarned.isBefore(endOfDay))
+          .toList();
 
       final totalIncome = incomes.fold<double>(
         0,
@@ -99,10 +105,12 @@ class NotificationScheduler {
 
       // Get today's expenses
       final allExpenses = await (db.select(db.expenses)).get();
-      final expenses = allExpenses.where((e) =>
-        e.dateSpent.isAfter(startOfDay.subtract(const Duration(seconds: 1))) &&
-        e.dateSpent.isBefore(endOfDay)
-      ).toList();
+      final expenses = allExpenses
+          .where((e) =>
+              e.dateSpent
+                  .isAfter(startOfDay.subtract(const Duration(seconds: 1))) &&
+              e.dateSpent.isBefore(endOfDay))
+          .toList();
 
       final totalExpense = expenses.fold<double>(
         0,
@@ -149,10 +157,12 @@ class NotificationScheduler {
 
       // Get this week's income
       final allIncomes = await (db.select(db.incomes)).get();
-      final incomes = allIncomes.where((i) =>
-        i.dateEarned.isAfter(weekStart.subtract(const Duration(seconds: 1))) &&
-        i.dateEarned.isBefore(weekEnd)
-      ).toList();
+      final incomes = allIncomes
+          .where((i) =>
+              i.dateEarned
+                  .isAfter(weekStart.subtract(const Duration(seconds: 1))) &&
+              i.dateEarned.isBefore(weekEnd))
+          .toList();
 
       final totalIncome = incomes.fold<double>(
         0,
@@ -161,10 +171,12 @@ class NotificationScheduler {
 
       // Get this week's expenses
       final allExpenses = await (db.select(db.expenses)).get();
-      final expenses = allExpenses.where((e) =>
-        e.dateSpent.isAfter(weekStart.subtract(const Duration(seconds: 1))) &&
-        e.dateSpent.isBefore(weekEnd)
-      ).toList();
+      final expenses = allExpenses
+          .where((e) =>
+              e.dateSpent
+                  .isAfter(weekStart.subtract(const Duration(seconds: 1))) &&
+              e.dateSpent.isBefore(weekEnd))
+          .toList();
 
       final totalExpense = expenses.fold<double>(
         0,
@@ -181,7 +193,8 @@ class NotificationScheduler {
       // Update last scheduled time
       await _setLastScheduledTime(_lastWeeklyScheduleKey, now);
 
-      SecureLogger.info('Weekly summary scheduled for ${now.toIso8601String()}');
+      SecureLogger.info(
+          'Weekly summary scheduled for ${now.toIso8601String()}');
     } catch (e) {
       SecureLogger.error('Failed to schedule weekly summary', error: e);
     }
@@ -198,12 +211,13 @@ class NotificationScheduler {
       if (!isEnabled) return;
 
       // Check if we already scheduled a monthly summary this month
-      final lastScheduled = await _getLastScheduledTime(_lastMonthlyScheduleKey);
+      final lastScheduled =
+          await _getLastScheduledTime(_lastMonthlyScheduleKey);
       final now = DateTime.now();
 
       if (lastScheduled != null) {
-        final monthsSinceLastSchedule =
-            (now.year - lastScheduled.year) * 12 + (now.month - lastScheduled.month);
+        final monthsSinceLastSchedule = (now.year - lastScheduled.year) * 12 +
+            (now.month - lastScheduled.month);
         if (monthsSinceLastSchedule < 1) {
           return; // Already scheduled this month
         }
@@ -216,10 +230,12 @@ class NotificationScheduler {
 
       // Get this month's income
       final allIncomes = await (db.select(db.incomes)).get();
-      final incomes = allIncomes.where((i) =>
-        i.dateEarned.isAfter(monthStart.subtract(const Duration(seconds: 1))) &&
-        i.dateEarned.isBefore(monthEnd)
-      ).toList();
+      final incomes = allIncomes
+          .where((i) =>
+              i.dateEarned
+                  .isAfter(monthStart.subtract(const Duration(seconds: 1))) &&
+              i.dateEarned.isBefore(monthEnd))
+          .toList();
 
       final totalIncome = incomes.fold<double>(
         0,
@@ -228,10 +244,12 @@ class NotificationScheduler {
 
       // Get this month's expenses
       final allExpenses = await (db.select(db.expenses)).get();
-      final expenses = allExpenses.where((e) =>
-        e.dateSpent.isAfter(monthStart.subtract(const Duration(seconds: 1))) &&
-        e.dateSpent.isBefore(monthEnd)
-      ).toList();
+      final expenses = allExpenses
+          .where((e) =>
+              e.dateSpent
+                  .isAfter(monthStart.subtract(const Duration(seconds: 1))) &&
+              e.dateSpent.isBefore(monthEnd))
+          .toList();
 
       final totalExpense = expenses.fold<double>(
         0,
@@ -248,7 +266,8 @@ class NotificationScheduler {
       // Update last scheduled time
       await _setLastScheduledTime(_lastMonthlyScheduleKey, now);
 
-      SecureLogger.info('Monthly summary scheduled for ${now.toIso8601String()}');
+      SecureLogger.info(
+          'Monthly summary scheduled for ${now.toIso8601String()}');
     } catch (e) {
       SecureLogger.error('Failed to schedule monthly summary', error: e);
     }

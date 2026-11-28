@@ -7,8 +7,10 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/dark_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/theme/page_routes.dart';
+import 'core/state/app_lifecycle_observer.dart';
 import 'services/database/drift_service.dart';
 import 'services/security/secure_storage_service.dart';
+import 'services/security/pin_backup_service.dart';
 import 'services/recurring_transaction_service.dart';
 import 'services/notifications/notification_service.dart';
 import 'services/notifications/notification_scheduler.dart';
@@ -28,6 +30,9 @@ import 'features/auth/presentation/providers/auth_notifier.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // One-time cleanup: remove a plaintext PIN backup left by older builds.
+  await PinBackupService.deleteLegacyPinBackup();
 
   // Only Drift is required before runApp — everything else is lazy.
   await DriftService.initialize();
@@ -99,7 +104,8 @@ Future<void> _initNotifications() async {
 
 Future<void> _initRecurringTransactions() async {
   try {
-    final created = await RecurringTransactionService.processRecurringTransactions();
+    final created =
+        await RecurringTransactionService.processRecurringTransactions();
     if (created > 0) debugPrint('Created $created recurring transactions');
   } catch (e) {
     debugPrint('Recurring transaction init error: $e');
@@ -122,9 +128,14 @@ class VenturesApp extends ConsumerStatefulWidget {
 }
 
 class _VenturesAppState extends ConsumerState<VenturesApp> {
+  // Records background locks and raises the dashboard's lock signal on
+  // resume. Kept at the app root so it is alive for the whole session.
+  final AppLifecycleObserver _lifecycleObserver = AppLifecycleObserver();
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(_lifecycleObserver);
     // Expose the ProviderContainer so _initBackups can trigger the
     // restore-prompt check from outside the widget tree. Defer to after
     // the first frame so the ProviderScope is available.
@@ -133,6 +144,12 @@ class _VenturesAppState extends ConsumerState<VenturesApp> {
           ProviderScope.containerOf(context, listen: false);
     });
     _loadThemePreference();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(_lifecycleObserver);
+    super.dispose();
   }
 
   Future<void> _loadThemePreference() async {

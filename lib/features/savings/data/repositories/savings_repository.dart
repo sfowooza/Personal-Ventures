@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:drift/drift.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/notifications/notification_helper.dart';
 import '../../../../core/constants/enums.dart';
 import '../../../../core/state/entity_context_provider.dart';
 
@@ -73,32 +74,38 @@ class SavingsRepository {
     if (savings == null) return false;
 
     final db = DriftService.instance;
-    return await db.update(db.savingsAccounts).replace(
-      SavingsAccountData(
-        id: id,
-        accountName: savings.accountName,
-        type: savings.type,
-        accountNumber: savings.accountNumber,
-        institution: savings.institution,
-        currentBalance: newBalance,
-        targetAmount: savings.targetAmount,
-        interestRate: savings.interestRate,
-        interestFrequency: savings.interestFrequency,
-        openingDate: savings.openingDate,
-        maturityDate: savings.maturityDate,
-        status: savings.status,
-        isActive: savings.isActive,
-        notes: savings.notes,
-        createdAt: savings.createdAt,
-        updatedAt: DateTime.now(),
-      ),
+    final updated = SavingsAccountData(
+      id: id,
+      accountName: savings.accountName,
+      type: savings.type,
+      accountNumber: savings.accountNumber,
+      institution: savings.institution,
+      currentBalance: newBalance,
+      targetAmount: savings.targetAmount,
+      interestRate: savings.interestRate,
+      interestFrequency: savings.interestFrequency,
+      openingDate: savings.openingDate,
+      maturityDate: savings.maturityDate,
+      status: savings.status,
+      isActive: savings.isActive,
+      notes: savings.notes,
+      createdAt: savings.createdAt,
+      updatedAt: DateTime.now(),
     );
+    final result = await db.update(db.savingsAccounts).replace(updated);
+
+    // Personal finance: a contribution can cross a savings milestone.
+    await NotificationHelper.handleSavingsChange(updated);
+    return result;
   }
 
   // Delete savings account
   Future<bool> deleteSavings(int id) async {
     final db = DriftService.instance;
-    return await (db.delete(db.savingsAccounts)..where((tbl) => tbl.id.equals(id))).go() > 0;
+    return await (db.delete(db.savingsAccounts)
+              ..where((tbl) => tbl.id.equals(id)))
+            .go() >
+        0;
   }
 
   // Get total savings balance
@@ -108,7 +115,8 @@ class SavingsRepository {
   }
 
   // Get savings by institution
-  Future<List<SavingsAccountData>> getSavingsByInstitution(String institution) async {
+  Future<List<SavingsAccountData>> getSavingsByInstitution(
+      String institution) async {
     final db = DriftService.instance;
     return await (db.select(db.savingsAccounts)
           ..where((tbl) => tbl.institution.equals(institution)))
@@ -139,8 +147,10 @@ class SavingsRepository {
     final allSavings = await getAllSavings(entityId: entityId);
     final activeSavings = await getActiveSavings(entityId: entityId);
 
-    final totalBalance = activeSavings.fold<double>(0, (sum, item) => sum + item.currentBalance);
-    final totalTarget = activeSavings.fold<double>(0, (sum, item) => sum + (item.targetAmount));
+    final totalBalance =
+        activeSavings.fold<double>(0, (sum, item) => sum + item.currentBalance);
+    final totalTarget =
+        activeSavings.fold<double>(0, (sum, item) => sum + (item.targetAmount));
 
     // Group by type
     final byType = <SavingsType, double>{};
@@ -157,7 +167,8 @@ class SavingsRepository {
       'activeAccounts': activeSavings.length,
       'totalBalance': totalBalance,
       'totalTarget': totalTarget,
-      'progressPercentage': totalTarget > 0 ? (totalBalance / totalTarget * 100) : 0,
+      'progressPercentage':
+          totalTarget > 0 ? (totalBalance / totalTarget * 100) : 0,
       'byType': byType,
     };
   }
@@ -168,10 +179,11 @@ class SavingsRepository {
     final lowerQuery = query.toLowerCase();
 
     final allSavings = await db.select(db.savingsAccounts).get();
-    return allSavings.where((s) =>
-      s.accountName.toLowerCase().contains(lowerQuery) ||
-      (s.institution?.toLowerCase().contains(lowerQuery) ?? false) ||
-      (s.accountNumber?.toLowerCase().contains(lowerQuery) ?? false)
-    ).toList();
+    return allSavings
+        .where((s) =>
+            s.accountName.toLowerCase().contains(lowerQuery) ||
+            (s.institution?.toLowerCase().contains(lowerQuery) ?? false) ||
+            (s.accountNumber?.toLowerCase().contains(lowerQuery) ?? false))
+        .toList();
   }
 }

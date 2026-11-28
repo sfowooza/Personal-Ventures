@@ -12,20 +12,16 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:encrypt/encrypt.dart' as enc;
-import 'package:crypto/crypto.dart';
 import 'package:open_file/open_file.dart';
-import 'dart:typed_data';
-import 'dart:convert';
-import 'package:drift/drift.dart';
 import '../database/drift_service.dart';
 import '../security/secure_storage_service.dart';
 import '../security/encryption_service.dart';
-import '../../core/utils/currency_formatter.dart';
 import '../../core/constants/app_constants.dart';
 
 typedef EncryptKey = enc.Key;
 
 enum ExportFormat { csv, excel, pdf }
+
 enum ExportType {
   all,
   incomes,
@@ -58,12 +54,7 @@ class DataService {
     return newKey;
   }
 
-  // Encrypt data using AES-256-CBC
-  static String _encryptData(String data, EncryptKey key) {
-    return EncryptionService.encryptData(data, key);
-  }
-
-  // Decrypt data
+  // Decrypt legacy encrypted CSV exports (new exports are plain files).
   static String _decryptData(String encrypted, EncryptKey key) {
     return EncryptionService.decryptData(encrypted, key);
   }
@@ -77,38 +68,9 @@ class DataService {
     String? customPath,
   }) async {
     final db = DriftService.instance;
-    final key = await _getEncryptionKey();
 
-    // Get data based on type
+    // Export only the user's real data — no fabricated sample rows.
     final data = await _getData(db, type, startDate, endDate);
-
-    if (data.isEmpty) {
-      // Create sample data for demo purposes
-      final sampleData = _createSampleData(type);
-      debugPrint('No data found, using sample data: ${sampleData.length} records');
-      
-      // Generate filename
-      final filename = _generateFilename(type, format);
-      final dir = await getApplicationDocumentsDirectory();
-      final saveDir = Directory(dir.path);
-      if (!await saveDir.exists()) {
-        await saveDir.create(recursive: true);
-      }
-
-      String filePath;
-      switch (format) {
-        case ExportFormat.csv:
-          filePath = await _exportToCsv(sampleData, filename, key, saveDir);
-          break;
-        case ExportFormat.excel:
-          filePath = await _exportToExcel(sampleData, filename, key, saveDir);
-          break;
-        case ExportFormat.pdf:
-          filePath = await _exportToPdf(sampleData, filename, key, saveDir);
-          break;
-      }
-      return filePath;
-    }
 
     // Generate filename
     final filename = _generateFilename(type, format);
@@ -120,66 +82,47 @@ class DataService {
       await saveDir.create(recursive: true);
     }
 
-    // Export based on format
+    // Export based on format. CSV/PDF/Excel are plain, readable files.
     String filePath;
     switch (format) {
       case ExportFormat.csv:
-        filePath = await _exportToCsv(data, filename, key, saveDir);
+        filePath = await _exportToCsv(data, filename, saveDir);
         break;
       case ExportFormat.excel:
-        filePath = await _exportToExcel(data, filename, key, saveDir);
+        filePath = await _exportToExcel(data, filename, saveDir);
         break;
       case ExportFormat.pdf:
-        filePath = await _exportToPdf(data, filename, key, saveDir);
+        filePath = await _exportToPdf(data, filename, saveDir);
         break;
     }
 
     return filePath;
   }
 
-  // Create sample data for demonstration
-  static List<Map<String, dynamic>> _createSampleData(ExportType type) {
-    final now = DateTime.now();
-    switch (type) {
-      case ExportType.incomes:
-      case ExportType.all:
-        return [
-          {'id': 1, 'date': now.toIso8601String(), 'amount': 500000.0, 'description': 'Salary', 'type': 'salary', 'status': 'received', 'medium': 'bank', 'income_stream_name': 'Monthly Salary', 'is_recurring': 'Yes', 'created_at': now.toIso8601String()},
-          {'id': 2, 'date': now.toIso8601String(), 'amount': 50000.0, 'description': 'Freelance Work', 'type': 'freelance', 'status': 'received', 'medium': 'mobile_money', 'income_stream_name': 'Side Hustle', 'is_recurring': 'No', 'created_at': now.toIso8601String()},
-          {'id': 3, 'date': now.toIso8601String(), 'amount': 25000.0, 'description': 'Business Income', 'type': 'business', 'status': 'received', 'medium': 'cash', 'income_stream_name': 'Shop Sales', 'is_recurring': 'Yes', 'created_at': now.toIso8601String()},
-        ];
-      case ExportType.expenses:
-        return [
-          {'id': 1, 'date': now.toIso8601String(), 'amount': 150000.0, 'description': 'Rent', 'category': 'housing', 'subcategory': 'rent', 'method': 'bank_transfer', 'vendor': 'Landlord', 'location': 'Kampala', 'is_planned': 'Yes', 'is_recurring': 'Yes', 'created_at': now.toIso8601String()},
-          {'id': 2, 'date': now.toIso8601String(), 'amount': 80000.0, 'description': 'Groceries', 'category': 'food', 'subcategory': 'groceries', 'method': 'mobile_money', 'vendor': 'Supermarket', 'location': 'Kampala', 'is_planned': 'No', 'is_recurring': 'No', 'created_at': now.toIso8601String()},
-          {'id': 3, 'date': now.toIso8601String(), 'amount': 50000.0, 'description': 'Transport', 'category': 'transport', 'subcategory': 'fuel', 'method': 'cash', 'vendor': 'Fuel Station', 'location': 'Kampala', 'is_planned': 'No', 'is_recurring': 'No', 'created_at': now.toIso8601String()},
-        ];
-      case ExportType.savings:
-        return [
-          {'id': 1, 'account_name': 'Emergency Fund', 'type': 'savings', 'current_balance': 500000.0, 'target_amount': 1000000.0, 'interest_rate': 5.0, 'opening_date': now.toIso8601String(), 'status': 'active', 'institution': 'Bank of Uganda', 'created_at': now.toIso8601String()},
-          {'id': 2, 'account_name': 'School Fees', 'type': 'target', 'current_balance': 200000.0, 'target_amount': 500000.0, 'interest_rate': 3.0, 'opening_date': now.toIso8601String(), 'status': 'active', 'institution': 'Sacco', 'created_at': now.toIso8601String()},
-        ];
-      case ExportType.investments:
-        return [
-          {'id': 1, 'name': 'Treasury Bonds', 'type': 'bonds', 'start_date': now.toIso8601String(), 'maturity_date': now.add(Duration(days: 365)).toIso8601String(), 'initial_investment': 1000000.0, 'current_value': 1050000.0, 'expected_return': 10.0, 'risk_level': 'low', 'status': 'active', 'institution': 'Bank of Uganda', 'created_at': now.toIso8601String()},
-        ];
-      case ExportType.creditors:
-        return [
-          {'id': 1, 'name': 'Bank Loan', 'amount_owed': 5000000.0, 'amount_paid': 1000000.0, 'borrow_date': now.toIso8601String(), 'due_date': now.add(Duration(days: 365)).toIso8601String(), 'interest_rate': 15.0, 'status': 'active', 'created_at': now.toIso8601String()},
-        ];
-      case ExportType.debtors:
-        return [
-          {'id': 1, 'name': 'John Doe', 'amount_owed': 200000.0, 'amount_repaid': 50000.0, 'lent_date': now.toIso8601String(), 'repayment_date': now.add(Duration(days: 30)).toIso8601String(), 'status': 'active', 'created_at': now.toIso8601String()},
-        ];
-      case ExportType.businesses:
-        return [
-          {'id': 1, 'name': 'Kampala General Store', 'type': 'retail', 'description': 'Small retail shop', 'revenue': 5000000.0, 'expenses': 3000000.0, 'profit': 2000000.0, 'location': 'Kampala', 'contact_info': '0700 123 456', 'registration_number': 'BSM-2024-001', 'tax_id': 'TIN-123456789', 'status': 'active', 'notes': '', 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-        ];
-      case ExportType.transactions:
-        return [
-          {'id': 1, 'date': now.toIso8601String(), 'amount': 500000.0, 'description': 'Salary deposit', 'type': 'income', 'category': 'salary', 'entity_type': 'income', 'parent_entity_id': '1', 'reference': 'SAL-2024-001', 'notes': '', 'created_at': now.toIso8601String()},
-        ];
-    }
+  /// Honour the optional export date range. Each row carries at least one ISO
+  /// date field; pick the most specific one present and compare it.
+  static bool _withinExportRange(
+    Map<String, dynamic> row,
+    DateTime? startDate,
+    DateTime? endDate,
+  ) {
+    if (startDate == null && endDate == null) return true;
+
+    final dateValue = row['date'] ??
+        row['date_earned'] ??
+        row['date_spent'] ??
+        row['start_date'] ??
+        row['opening_date'] ??
+        row['repayment_date'] ??
+        row['due_date'] ??
+        row['created_at'];
+    if (dateValue == null) return true;
+
+    final date = DateTime.tryParse(dateValue.toString());
+    if (date == null) return true;
+    if (startDate != null && date.isBefore(startDate)) return false;
+    if (endDate != null && date.isAfter(endDate)) return false;
+    return true;
   }
 
   // Get data from database
@@ -380,14 +323,19 @@ class DataService {
         break;
     }
 
+    if (startDate != null || endDate != null) {
+      result = result
+          .where((row) => _withinExportRange(row, startDate, endDate))
+          .toList();
+    }
+
     return result;
   }
 
-  // Export to CSV
+  // Export to CSV — plain readable CSV, no encryption.
   static Future<String> _exportToCsv(
     List<Map<String, dynamic>> data,
     String filename,
-    EncryptKey key,
     Directory saveDir,
   ) async {
     if (data.isEmpty) {
@@ -406,10 +354,9 @@ class DataService {
     }
 
     final csvData = const ListToCsvConverter().convert(csvList);
-    final encryptedData = _encryptData(csvData, key);
 
     final file = File('${saveDir.path}/$filename.csv');
-    await file.writeAsString(encryptedData);
+    await file.writeAsString(csvData);
 
     return file.path;
   }
@@ -418,7 +365,6 @@ class DataService {
   static Future<String> _exportToExcel(
     List<Map<String, dynamic>> data,
     String filename,
-    EncryptKey key,
     Directory saveDir,
   ) async {
     final excel = Excel.createExcel();
@@ -495,167 +441,308 @@ class DataService {
     }
 
     // ── Incomes sheet ──
-    _writeSheet(excel, 'Incomes',
-      headers: ['ID', 'Date', 'Amount', 'Description', 'Type', 'Status', 'Medium', 'Recurring', 'Created At'],
-      rows: incomes.map((i) => [
-        i.id.toString(),
-        i.dateEarned.toIso8601String(),
-        i.amount.toString(),
-        i.description,
-        i.type,
-        i.status,
-        i.medium,
-        i.isRecurring ? 'Yes' : 'No',
-        i.createdAt.toIso8601String(),
-      ]).toList(),
+    _writeSheet(
+      excel,
+      'Incomes',
+      headers: [
+        'ID',
+        'Date',
+        'Amount',
+        'Description',
+        'Type',
+        'Status',
+        'Medium',
+        'Recurring',
+        'Created At'
+      ],
+      rows: incomes
+          .map((i) => [
+                i.id.toString(),
+                i.dateEarned.toIso8601String(),
+                i.amount.toString(),
+                i.description,
+                i.type,
+                i.status,
+                i.medium,
+                i.isRecurring ? 'Yes' : 'No',
+                i.createdAt.toIso8601String(),
+              ])
+          .toList(),
     );
 
     // ── Expenses sheet ──
-    _writeSheet(excel, 'Expenses',
-      headers: ['ID', 'Date', 'Amount', 'Description', 'Category', 'Subcategory', 'Method', 'Vendor', 'Location', 'Planned', 'Recurring', 'Created At'],
-      rows: expenses.map((e) => [
-        e.id.toString(),
-        e.dateSpent.toIso8601String(),
-        e.amount.toString(),
-        e.description,
-        e.category ?? '',
-        e.subcategory ?? '',
-        e.method ?? '',
-        e.vendor ?? '',
-        e.location ?? '',
-        e.isPlanned ? 'Yes' : 'No',
-        e.isRecurring ? 'Yes' : 'No',
-        e.createdAt.toIso8601String(),
-      ]).toList(),
+    _writeSheet(
+      excel,
+      'Expenses',
+      headers: [
+        'ID',
+        'Date',
+        'Amount',
+        'Description',
+        'Category',
+        'Subcategory',
+        'Method',
+        'Vendor',
+        'Location',
+        'Planned',
+        'Recurring',
+        'Created At'
+      ],
+      rows: expenses
+          .map((e) => [
+                e.id.toString(),
+                e.dateSpent.toIso8601String(),
+                e.amount.toString(),
+                e.description,
+                e.category ?? '',
+                e.subcategory ?? '',
+                e.method ?? '',
+                e.vendor ?? '',
+                e.location ?? '',
+                e.isPlanned ? 'Yes' : 'No',
+                e.isRecurring ? 'Yes' : 'No',
+                e.createdAt.toIso8601String(),
+              ])
+          .toList(),
     );
 
     // ── Investments sheet ──
-    _writeSheet(excel, 'Investments',
-      headers: ['ID', 'Name', 'Type', 'Start Date', 'Maturity Date', 'Initial Investment', 'Current Value', 'Expected Return %', 'Risk Level', 'Status', 'Institution', 'Created At'],
-      rows: investments.map((inv) => [
-        inv.id.toString(),
-        inv.name,
-        inv.type,
-        inv.startDate.toIso8601String(),
-        inv.maturityDate?.toIso8601String() ?? '',
-        inv.initialInvestment.toString(),
-        inv.currentValue.toString(),
-        inv.expectedReturn.toString(),
-        inv.riskLevel,
-        inv.status,
-        inv.institution ?? '',
-        inv.createdAt.toIso8601String(),
-      ]).toList(),
+    _writeSheet(
+      excel,
+      'Investments',
+      headers: [
+        'ID',
+        'Name',
+        'Type',
+        'Start Date',
+        'Maturity Date',
+        'Initial Investment',
+        'Current Value',
+        'Expected Return %',
+        'Risk Level',
+        'Status',
+        'Institution',
+        'Created At'
+      ],
+      rows: investments
+          .map((inv) => [
+                inv.id.toString(),
+                inv.name,
+                inv.type,
+                inv.startDate.toIso8601String(),
+                inv.maturityDate?.toIso8601String() ?? '',
+                inv.initialInvestment.toString(),
+                inv.currentValue.toString(),
+                inv.expectedReturn.toString(),
+                inv.riskLevel,
+                inv.status,
+                inv.institution ?? '',
+                inv.createdAt.toIso8601String(),
+              ])
+          .toList(),
     );
 
     // ── Savings sheet ──
-    _writeSheet(excel, 'Savings',
-      headers: ['ID', 'Account Name', 'Type', 'Current Balance', 'Target Amount', 'Interest Rate %', 'Opening Date', 'Status', 'Institution', 'Created At'],
-      rows: savings.map((s) => [
-        s.id.toString(),
-        s.accountName,
-        s.type,
-        s.currentBalance.toString(),
-        s.targetAmount.toString(),
-        s.interestRate?.toString() ?? '',
-        s.openingDate.toIso8601String(),
-        s.status,
-        s.institution ?? '',
-        s.createdAt.toIso8601String(),
-      ]).toList(),
+    _writeSheet(
+      excel,
+      'Savings',
+      headers: [
+        'ID',
+        'Account Name',
+        'Type',
+        'Current Balance',
+        'Target Amount',
+        'Interest Rate %',
+        'Opening Date',
+        'Status',
+        'Institution',
+        'Created At'
+      ],
+      rows: savings
+          .map((s) => [
+                s.id.toString(),
+                s.accountName,
+                s.type,
+                s.currentBalance.toString(),
+                s.targetAmount.toString(),
+                s.interestRate?.toString() ?? '',
+                s.openingDate.toIso8601String(),
+                s.status,
+                s.institution ?? '',
+                s.createdAt.toIso8601String(),
+              ])
+          .toList(),
     );
 
     // ── Creditors sheet ──
-    _writeSheet(excel, 'Creditors',
-      headers: ['ID', 'Name', 'Amount Owed', 'Amount Paid', 'Remaining', 'Due Date', 'Interest Rate %', 'Interest Type', 'Contact', 'Status', 'Created At'],
-      rows: creditors.map((c) => [
-        c.id.toString(),
-        c.name,
-        c.amountOwed.toString(),
-        c.amountPaid.toString(),
-        (c.amountOwed - c.amountPaid).toString(),
-        c.dueDate?.toIso8601String() ?? '',
-        c.interestRate?.toString() ?? '',
-        c.interestType ?? '',
-        c.contactInfo ?? '',
-        c.status,
-        c.createdAt.toIso8601String(),
-      ]).toList(),
+    _writeSheet(
+      excel,
+      'Creditors',
+      headers: [
+        'ID',
+        'Name',
+        'Amount Owed',
+        'Amount Paid',
+        'Remaining',
+        'Due Date',
+        'Interest Rate %',
+        'Interest Type',
+        'Contact',
+        'Status',
+        'Created At'
+      ],
+      rows: creditors
+          .map((c) => [
+                c.id.toString(),
+                c.name,
+                c.amountOwed.toString(),
+                c.amountPaid.toString(),
+                (c.amountOwed - c.amountPaid).toString(),
+                c.dueDate?.toIso8601String() ?? '',
+                c.interestRate?.toString() ?? '',
+                c.interestType ?? '',
+                c.contactInfo ?? '',
+                c.status,
+                c.createdAt.toIso8601String(),
+              ])
+          .toList(),
     );
 
     // ── Debtors sheet ──
-    _writeSheet(excel, 'Debtors',
-      headers: ['ID', 'Name', 'Amount Owed', 'Amount Repaid', 'Remaining', 'Repayment Date', 'Contact', 'Collateral', 'Status', 'Created At'],
-      rows: debtors.map((d) => [
-        d.id.toString(),
-        d.name,
-        d.amountOwed.toString(),
-        d.amountRepaid.toString(),
-        (d.amountOwed - d.amountRepaid).toString(),
-        d.repaymentDate?.toIso8601String() ?? '',
-        d.contactInfo ?? '',
-        d.collateral ?? '',
-        d.status,
-        d.createdAt.toIso8601String(),
-      ]).toList(),
+    _writeSheet(
+      excel,
+      'Debtors',
+      headers: [
+        'ID',
+        'Name',
+        'Amount Owed',
+        'Amount Repaid',
+        'Remaining',
+        'Repayment Date',
+        'Contact',
+        'Collateral',
+        'Status',
+        'Created At'
+      ],
+      rows: debtors
+          .map((d) => [
+                d.id.toString(),
+                d.name,
+                d.amountOwed.toString(),
+                d.amountRepaid.toString(),
+                (d.amountOwed - d.amountRepaid).toString(),
+                d.repaymentDate?.toIso8601String() ?? '',
+                d.contactInfo ?? '',
+                d.collateral ?? '',
+                d.status,
+                d.createdAt.toIso8601String(),
+              ])
+          .toList(),
     );
 
     // ── Businesses sheet ──
-    _writeSheet(excel, 'Businesses',
-      headers: ['ID', 'Name', 'Type', 'Description', 'Revenue', 'Expenses', 'Profit', 'Location', 'Contact Info', 'Registration Number', 'Tax ID', 'Status', 'Notes', 'Created At', 'Updated At'],
-      rows: businesses.map((b) => [
-        b.id.toString(),
-        b.name,
-        b.type,
-        b.description ?? '',
-        b.revenue.toString(),
-        b.expenses.toString(),
-        b.profit.toString(),
-        b.location ?? '',
-        b.contactInfo ?? '',
-        b.registrationNumber ?? '',
-        b.taxId ?? '',
-        b.status,
-        b.notes ?? '',
-        b.createdAt.toIso8601String(),
-        b.updatedAt.toIso8601String(),
-      ]).toList(),
+    _writeSheet(
+      excel,
+      'Businesses',
+      headers: [
+        'ID',
+        'Name',
+        'Type',
+        'Description',
+        'Revenue',
+        'Expenses',
+        'Profit',
+        'Location',
+        'Contact Info',
+        'Registration Number',
+        'Tax ID',
+        'Status',
+        'Notes',
+        'Created At',
+        'Updated At'
+      ],
+      rows: businesses
+          .map((b) => [
+                b.id.toString(),
+                b.name,
+                b.type,
+                b.description ?? '',
+                b.revenue.toString(),
+                b.expenses.toString(),
+                b.profit.toString(),
+                b.location ?? '',
+                b.contactInfo ?? '',
+                b.registrationNumber ?? '',
+                b.taxId ?? '',
+                b.status,
+                b.notes ?? '',
+                b.createdAt.toIso8601String(),
+                b.updatedAt.toIso8601String(),
+              ])
+          .toList(),
     );
 
     // ── Transactions sheet ──
-    _writeSheet(excel, 'Transactions',
-      headers: ['ID', 'Date', 'Amount', 'Description', 'Type', 'Category', 'Entity Type', 'Reference', 'Notes', 'Created At'],
-      rows: transactions.map((t) => [
-        t.id.toString(),
-        t.date.toIso8601String(),
-        t.amount.toString(),
-        t.description,
-        t.type,
-        t.category ?? '',
-        t.entityType ?? '',
-        t.reference ?? '',
-        t.notes ?? '',
-        t.createdAt.toIso8601String(),
-      ]).toList(),
+    _writeSheet(
+      excel,
+      'Transactions',
+      headers: [
+        'ID',
+        'Date',
+        'Amount',
+        'Description',
+        'Type',
+        'Category',
+        'Entity Type',
+        'Reference',
+        'Notes',
+        'Created At'
+      ],
+      rows: transactions
+          .map((t) => [
+                t.id.toString(),
+                t.date.toIso8601String(),
+                t.amount.toString(),
+                t.description,
+                t.type,
+                t.category ?? '',
+                t.entityType ?? '',
+                t.reference ?? '',
+                t.notes ?? '',
+                t.createdAt.toIso8601String(),
+              ])
+          .toList(),
     );
 
     // ── Summary sheet ──
     final totalIncome = incomes.fold<double>(0, (s, i) => s + i.amount);
     final totalExpenses = expenses.fold<double>(0, (s, e) => s + e.amount);
-    final totalSavings = savings.fold<double>(0, (s, sv) => s + sv.currentBalance);
-    final totalInvestments = investments.fold<double>(0, (s, i) => s + i.currentValue);
-    final totalBusinessRevenue = businesses.fold<double>(0, (s, b) => s + b.revenue);
-    final totalBusinessExpenses = businesses.fold<double>(0, (s, b) => s + b.expenses);
-    final totalBusinessProfit = businesses.fold<double>(0, (s, b) => s + b.profit);
-    final totalCreditors = creditors.fold<double>(0, (s, c) => s + (c.amountOwed - c.amountPaid));
-    final totalDebtors = debtors.fold<double>(0, (s, d) => s + (d.amountOwed - d.amountRepaid));
+    final totalSavings =
+        savings.fold<double>(0, (s, sv) => s + sv.currentBalance);
+    final totalInvestments =
+        investments.fold<double>(0, (s, i) => s + i.currentValue);
+    final totalBusinessRevenue =
+        businesses.fold<double>(0, (s, b) => s + b.revenue);
+    final totalBusinessExpenses =
+        businesses.fold<double>(0, (s, b) => s + b.expenses);
+    final totalBusinessProfit =
+        businesses.fold<double>(0, (s, b) => s + b.profit);
+    final totalCreditors =
+        creditors.fold<double>(0, (s, c) => s + (c.amountOwed - c.amountPaid));
+    final totalDebtors =
+        debtors.fold<double>(0, (s, d) => s + (d.amountOwed - d.amountRepaid));
 
-    _writeSheet(excel, 'Summary',
+    _writeSheet(
+      excel,
+      'Summary',
       headers: ['Metric', 'Value'],
       rows: [
         ['Personal Income Total', totalIncome.toStringAsFixed(2)],
         ['Personal Expenses Total', totalExpenses.toStringAsFixed(2)],
-        ['Net Personal Cash Flow', (totalIncome - totalExpenses).toStringAsFixed(2)],
+        [
+          'Net Personal Cash Flow',
+          (totalIncome - totalExpenses).toStringAsFixed(2)
+        ],
         ['', ''],
         ['Savings Total', totalSavings.toStringAsFixed(2)],
         ['Investments Total', totalInvestments.toStringAsFixed(2)],
@@ -712,18 +799,17 @@ class DataService {
       final values = rows[row];
       for (var col = 0; col < values.length; col++) {
         sheet
-            .cell(CellIndex.indexByColumnRow(
-                rowIndex: row + 1, columnIndex: col))
+            .cell(
+                CellIndex.indexByColumnRow(rowIndex: row + 1, columnIndex: col))
             .value = TextCellValue(values[col]);
       }
     }
   }
 
-  // Export to PDF
+  // Export to PDF — plain readable PDF, no encryption.
   static Future<String> _exportToPdf(
     List<Map<String, dynamic>> data,
     String filename,
-    EncryptKey key,
     Directory saveDir,
   ) async {
     final pdf = pw.Document();
@@ -768,8 +854,7 @@ class DataService {
     final file = File('${saveDir.path}/$filename.pdf');
 
     final bytes = await pdf.save();
-    final encryptedData = _encryptData(base64Encode(bytes), key);
-    await file.writeAsString(encryptedData);
+    await file.writeAsBytes(bytes);
 
     return file.path;
   }
@@ -777,13 +862,21 @@ class DataService {
   // Import data from file
   static Future<bool> importData(String filePath) async {
     try {
-      final key = await _getEncryptionKey();
       final file = File(filePath);
-      final encryptedData = await file.readAsString();
-      final decryptedData = _decryptData(encryptedData, key);
 
       if (filePath.endsWith('.csv')) {
-        final rows = const CsvToListConverter().convert(decryptedData);
+        final raw = await file.readAsString();
+        // New exports are plain CSV; still accept legacy encrypted files.
+        String csvText = raw;
+        if (!raw.contains(',')) {
+          try {
+            final key = await _getEncryptionKey();
+            csvText = _decryptData(raw, key);
+          } catch (_) {
+            // Not a legacy encrypted file — treat the content as plain CSV.
+          }
+        }
+        final rows = const CsvToListConverter().convert(csvText);
         if (rows.length < 2) return false;
 
         final headers = rows.first as List<dynamic>;
@@ -796,20 +889,23 @@ class DataService {
             final rowList = row as List<dynamic>;
             final rowMap = <String, dynamic>{};
             for (int i = 0; i < headers.length; i++) {
-              rowMap[headers[i].toString()] = i < rowList.length ? rowList[i] : '';
+              rowMap[headers[i].toString()] =
+                  i < rowList.length ? rowList[i] : '';
             }
 
-            if (rowMap.containsKey('type') && rowMap.containsKey('date_earned')) {
+            if (rowMap.containsKey('type') &&
+                rowMap.containsKey('date_earned')) {
               await _importIncomeRow(db, rowMap, now);
-            } else if (rowMap.containsKey('category') && rowMap.containsKey('date_spent')) {
+            } else if (rowMap.containsKey('category') &&
+                rowMap.containsKey('date_spent')) {
               await _importExpenseRow(db, rowMap, now);
             }
           }
         });
         return true;
       } else if (filePath.endsWith('.xlsx')) {
-        final decoded = base64Decode(decryptedData);
-        final excel = Excel.decodeBytes(decoded);
+        // Excel exports are already plain binary files.
+        final excel = Excel.decodeBytes(await file.readAsBytes());
         final db = DriftService.instance;
         final now = DateTime.now();
 
@@ -818,18 +914,23 @@ class DataService {
             final rows = sheet.value.rows;
             if (rows.isEmpty) continue;
 
-            final headers = rows.first.map((cell) => cell?.value?.toString() ?? '').toList();
+            final headers = rows.first
+                .map((cell) => cell?.value?.toString() ?? '')
+                .toList();
             final dataRows = rows.skip(1);
 
             for (final row in dataRows) {
               final rowMap = <String, dynamic>{};
               for (int i = 0; i < headers.length; i++) {
-                rowMap[headers[i]] = i < row.length ? row[i]?.value?.toString() ?? '' : '';
+                rowMap[headers[i]] =
+                    i < row.length ? row[i]?.value?.toString() ?? '' : '';
               }
 
-              if (rowMap.containsKey('type') && rowMap.containsKey('date_earned')) {
+              if (rowMap.containsKey('type') &&
+                  rowMap.containsKey('date_earned')) {
                 await _importIncomeRow(db, rowMap, now);
-              } else if (rowMap.containsKey('category') && rowMap.containsKey('date_spent')) {
+              } else if (rowMap.containsKey('category') &&
+                  rowMap.containsKey('date_spent')) {
                 await _importExpenseRow(db, rowMap, now);
               }
             }
@@ -844,7 +945,8 @@ class DataService {
     }
   }
 
-  static Future<void> _importIncomeRow(AppDatabase db, Map<String, dynamic> row, DateTime now) async {
+  static Future<void> _importIncomeRow(
+      AppDatabase db, Map<String, dynamic> row, DateTime now) async {
     try {
       final dateStr = row['date'] ?? row['date_earned'] ?? '';
       final amount = double.tryParse(row['amount']?.toString() ?? '0') ?? 0;
@@ -855,27 +957,28 @@ class DataService {
 
       if (amount > 0 && dateStr.isNotEmpty) {
         await db.into(db.incomes).insert(
-          IncomesCompanion.insert(
-            dateEarned: DateTime.tryParse(dateStr) ?? now,
-            amount: amount,
-            description: description,
-            type: type,
-            status: status,
-            medium: medium,
-            tags: [],
-            isRecurring: false,
-            receiptPaths: [],
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+              IncomesCompanion.insert(
+                dateEarned: DateTime.tryParse(dateStr) ?? now,
+                amount: amount,
+                description: description,
+                type: type,
+                status: status,
+                medium: medium,
+                tags: [],
+                isRecurring: false,
+                receiptPaths: [],
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
       }
     } catch (e) {
       debugPrint('Error importing income row: $e');
     }
   }
 
-  static Future<void> _importExpenseRow(AppDatabase db, Map<String, dynamic> row, DateTime now) async {
+  static Future<void> _importExpenseRow(
+      AppDatabase db, Map<String, dynamic> row, DateTime now) async {
     try {
       final dateStr = row['date'] ?? row['date_spent'] ?? '';
       final amount = double.tryParse(row['amount']?.toString() ?? '0') ?? 0;
@@ -885,20 +988,20 @@ class DataService {
 
       if (amount > 0 && dateStr.isNotEmpty) {
         await db.into(db.expenses).insert(
-          ExpensesCompanion.insert(
-            dateSpent: DateTime.tryParse(dateStr) ?? now,
-            amount: amount,
-            description: description,
-            category: category,
-            method: method,
-            tags: [],
-            isPlanned: false,
-            isRecurring: false,
-            receiptPaths: [],
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+              ExpensesCompanion.insert(
+                dateSpent: DateTime.tryParse(dateStr) ?? now,
+                amount: amount,
+                description: description,
+                category: category,
+                method: method,
+                tags: [],
+                isPlanned: false,
+                isRecurring: false,
+                receiptPaths: [],
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
       }
     } catch (e) {
       debugPrint('Error importing expense row: $e');
@@ -922,28 +1025,21 @@ class DataService {
     final transactions = await db.select(db.transactions).get();
     final financialYears = await db.select(db.financialYears).get();
 
-    // If no data, use sample data
-    final hasData = incomes.isNotEmpty || expenses.isNotEmpty || savings.isNotEmpty;
-    
-    if (!hasData) {
-      debugPrint('No data found, using sample data for backup');
-    }
-
-    // Get all application data
+    // Honest backup: serialize exactly what is in the database, even if empty.
     final allData = {
       'version': '1.0',
       'backup_date': DateTime.now().toIso8601String(),
       'app_version': AppConstants.appVersion,
-      'is_sample_data': !hasData,
+      'is_sample_data': false,
 
-      // Financial data (or sample data)
-      'incomes': incomes.isNotEmpty ? incomes : _createSampleIncomes(),
-      'expenses': expenses.isNotEmpty ? expenses : _createSampleExpenses(),
-      'investments': investments.isNotEmpty ? investments : _createSampleInvestments(),
-      'savings': savings.isNotEmpty ? savings : _createSampleSavings(),
-      'creditors': creditors.isNotEmpty ? creditors : _createSampleCreditors(),
-      'debtors': debtors.isNotEmpty ? debtors : _createSampleDebtors(),
-      'notes': notes.isNotEmpty ? notes : [],
+      // Financial data
+      'incomes': incomes,
+      'expenses': expenses,
+      'investments': investments,
+      'savings': savings,
+      'creditors': creditors,
+      'debtors': debtors,
+      'notes': notes,
       'budgets': budgets.isNotEmpty ? budgets : [],
       'insights': insights.isNotEmpty ? insights : [],
       'transactions': transactions.isNotEmpty ? transactions : [],
@@ -962,61 +1058,13 @@ class DataService {
 
     // Save to app's external files directory (accessible and shareable)
     final dir = await getApplicationDocumentsDirectory();
-    final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').split('.')[0];
+    final timestamp =
+        DateTime.now().toIso8601String().replaceAll(':', '-').split('.')[0];
     final fileName = 'ventures_backup_$timestamp.json';
     final file = File('${dir.path}/$fileName');
     await file.writeAsString(jsonString);
 
     return file.path;
-  }
-
-  // Sample data helpers for backup
-  static List<Map<String, dynamic>> _createSampleIncomes() {
-    final now = DateTime.now();
-    return [
-      {'id': 1, 'date_earned': now.toIso8601String(), 'amount': 500000.0, 'description': 'Monthly Salary', 'type': 'salary', 'status': 'received', 'medium': 'bank_transfer', 'income_stream_name': 'Main Job', 'tags': [], 'is_recurring': true, 'recurring_day': 30, 'recurring_frequency': 'monthly', 'receipt_paths': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-      {'id': 2, 'date_earned': now.toIso8601String(), 'amount': 75000.0, 'description': 'Freelance Project', 'type': 'freelance', 'status': 'received', 'medium': 'mobile_money', 'income_stream_name': 'Side Work', 'tags': [], 'is_recurring': false, 'receipt_paths': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-      {'id': 3, 'date_earned': now.toIso8601String(), 'amount': 150000.0, 'description': 'Shop Sales', 'type': 'business', 'status': 'received', 'medium': 'cash', 'income_stream_name': 'Retail Business', 'tags': [], 'is_recurring': true, 'recurring_day': 31, 'recurring_frequency': 'monthly', 'receipt_paths': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-    ];
-  }
-
-  static List<Map<String, dynamic>> _createSampleExpenses() {
-    final now = DateTime.now();
-    return [
-      {'id': 1, 'date_spent': now.toIso8601String(), 'amount': 200000.0, 'description': 'Monthly House Rent', 'category': 'housing', 'subcategory': 'rent', 'method': 'bank_transfer', 'location': 'Kampala', 'is_planned': true, 'tags': [], 'is_recurring': true, 'recurring_day': 1, 'recurring_frequency': 'monthly', 'receipt_paths': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-      {'id': 2, 'date_spent': now.toIso8601String(), 'amount': 120000.0, 'description': 'Weekly Groceries', 'category': 'food', 'subcategory': 'groceries', 'method': 'mobile_money', 'location': 'Supermarket', 'is_planned': false, 'tags': [], 'is_recurring': true, 'recurring_day': 7, 'recurring_frequency': 'weekly', 'receipt_paths': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-      {'id': 3, 'date_spent': now.toIso8601String(), 'amount': 80000.0, 'description': 'Fuel', 'category': 'transport', 'subcategory': 'fuel', 'method': 'cash', 'location': 'Shell Station', 'is_planned': false, 'tags': [], 'is_recurring': false, 'receipt_paths': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-      {'id': 4, 'date_spent': now.toIso8601String(), 'amount': 50000.0, 'description': 'Internet Bundle', 'category': 'utilities', 'subcategory': 'internet', 'method': 'mobile_money', 'is_planned': true, 'tags': [], 'is_recurring': true, 'recurring_day': 1, 'recurring_frequency': 'monthly', 'receipt_paths': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-    ];
-  }
-
-  static List<Map<String, dynamic>> _createSampleSavings() {
-    final now = DateTime.now();
-    return [
-      {'id': 1, 'account_name': 'Emergency Fund', 'type': 'savings', 'account_number': '1234567890', 'institution': 'Bank of Uganda', 'current_balance': 500000.0, 'target_amount': 1000000.0, 'interest_rate': 5.0, 'interest_frequency': 'monthly', 'opening_date': now.toIso8601String(), 'status': 'active', 'is_active': true, 'notes': 'For emergencies', 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-      {'id': 2, 'account_name': 'School Fees Savings', 'type': 'target', 'account_number': '0987654321', 'institution': 'Sacco', 'current_balance': 350000.0, 'target_amount': 800000.0, 'interest_rate': 8.0, 'interest_frequency': 'monthly', 'opening_date': now.toIso8601String(), 'status': 'active', 'is_active': true, 'notes': 'For children school fees', 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-    ];
-  }
-
-  static List<Map<String, dynamic>> _createSampleInvestments() {
-    final now = DateTime.now();
-    return [
-      {'id': 1, 'name': 'Treasury Bonds', 'type': 'bonds', 'start_date': now.toIso8601String(), 'maturity_date': now.add(Duration(days: 365)).toIso8601String(), 'initial_investment': 1000000.0, 'current_value': 1050000.0, 'expected_return': 10.0, 'risk_level': 'low', 'status': 'active', 'institution': 'Bank of Uganda', 'account_number': 'TB123456', 'interest_rate': 10.0, 'interest_frequency': 'annually', 'notes': '1 Year Treasury Bonds', 'documents': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-    ];
-  }
-
-  static List<Map<String, dynamic>> _createSampleCreditors() {
-    final now = DateTime.now();
-    return [
-      {'id': 1, 'name': 'Stanbic Bank Loan', 'contact_info': ' loans@stanbic.co.ug', 'description': 'Business Loan', 'amount_owed': 5000000.0, 'amount_paid': 1500000.0, 'borrow_date': now.subtract(Duration(days: 180)).toIso8601String(), 'due_date': now.add(Duration(days: 185)).toIso8601String(), 'interest_rate': 15.0, 'interest_type': 'reducing', 'payment_frequency': 'monthly', 'installment_amount': 250000.0, 'status': 'active', 'notes': 'Business expansion loan', 'documents': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-    ];
-  }
-
-  static List<Map<String, dynamic>> _createSampleDebtors() {
-    final now = DateTime.now();
-    return [
-      {'id': 1, 'name': 'James Mukisa', 'contact_info': '+256701234567', 'collateral': 'Motorcycle', 'description': 'Business loan given', 'amount_owed': 300000.0, 'amount_paid': 100000.0, 'lent_date': now.subtract(Duration(days: 60)).toIso8601String(), 'repayment_date': now.add(Duration(days: 30)).toIso8601String(), 'interest_rate': 5.0, 'interest_type': 'flat', 'payment_frequency': 'monthly', 'installment_amount': 50000.0, 'status': 'active', 'notes': 'To be repaid in installments', 'documents': [], 'created_at': now.toIso8601String(), 'updated_at': now.toIso8601String()},
-    ];
   }
 
   // Restore data from backup file
@@ -1408,7 +1456,8 @@ class DataService {
           : now,
       type: map['type'] as String? ?? 'general',
       title: map['title'] as String? ?? 'Insight',
-      description: map['description'] as String? ?? map['content'] as String? ?? '',
+      description:
+          map['description'] as String? ?? map['content'] as String? ?? '',
       isRead: map['is_read'] as bool? ?? false,
       isActioned: map['is_actioned'] as bool? ?? false,
       actions: map['actions'] as List<String>? ?? [],
@@ -1475,12 +1524,13 @@ class DataService {
     }
 
     final fileName = filePath.split('/').last;
-    
+
     // Use file path based sharing which works better on Android
     await Share.shareXFiles(
       [XFile(filePath, mimeType: 'application/json')],
       subject: 'Ventures Backup',
-      text: 'Ventures Finance Backup - ${DateTime.now().toString().split(' ')[0]}',
+      text:
+          'Ventures Finance Backup - ${DateTime.now().toString().split(' ')[0]}',
     );
   }
 
@@ -1496,7 +1546,7 @@ class DataService {
       final docsDir = await getApplicationDocumentsDirectory();
       final fileName = sourcePath.split('/').last;
       final destPath = '${docsDir.path}/$fileName';
-      
+
       await sourceFile.copy(destPath);
       return destPath;
     } catch (e) {
@@ -1528,7 +1578,8 @@ class DataService {
         'success': true,
         'file_path': filePath,
         'file_name': fileName,
-        'message': 'File created. Share dialog opened to send to $recipientEmail',
+        'message':
+            'File created. Share dialog opened to send to $recipientEmail',
       };
     } catch (e) {
       return {
@@ -1639,14 +1690,17 @@ class DataService {
           final rowList = row as List<dynamic>;
           final rowMap = <String, dynamic>{};
           for (int i = 0; i < headers.length; i++) {
-            rowMap[headers[i].toString()] = i < rowList.length ? rowList[i] : '';
+            rowMap[headers[i].toString()] =
+                i < rowList.length ? rowList[i] : '';
           }
 
           try {
-            if (rowMap.containsKey('type') || rowMap.containsKey('income_stream_name')) {
+            if (rowMap.containsKey('type') ||
+                rowMap.containsKey('income_stream_name')) {
               await _importIncomeRow(db, rowMap, now);
               importedCount++;
-            } else if (rowMap.containsKey('category') && rowMap.containsKey('method')) {
+            } else if (rowMap.containsKey('category') &&
+                rowMap.containsKey('method')) {
               await _importExpenseRow(db, rowMap, now);
               importedCount++;
             }
@@ -1659,7 +1713,8 @@ class DataService {
 
       return {
         'success': true,
-        'message': 'Imported $importedCount rows${errorCount > 0 ? ', $errorCount errors' : ''}',
+        'message':
+            'Imported $importedCount rows${errorCount > 0 ? ', $errorCount errors' : ''}',
         'rows': importedCount,
         'errors': errorCount,
       };
@@ -1718,20 +1773,24 @@ class DataService {
           final rows = sheet.value.rows;
           if (rows.isEmpty || rows.length < 2) continue;
 
-          final headers = rows.first.map((cell) => cell?.value?.toString() ?? '').toList();
+          final headers =
+              rows.first.map((cell) => cell?.value?.toString() ?? '').toList();
           final dataRows = rows.skip(1);
 
           for (final row in dataRows) {
             final rowMap = <String, dynamic>{};
             for (int i = 0; i < headers.length; i++) {
-              rowMap[headers[i]] = i < row.length ? row[i]?.value?.toString() ?? '' : '';
+              rowMap[headers[i]] =
+                  i < row.length ? row[i]?.value?.toString() ?? '' : '';
             }
 
             try {
-              if (rowMap.containsKey('type') || rowMap.containsKey('income_stream_name')) {
+              if (rowMap.containsKey('type') ||
+                  rowMap.containsKey('income_stream_name')) {
                 await _importIncomeRow(db, rowMap, now);
                 importedCount++;
-              } else if (rowMap.containsKey('category') && rowMap.containsKey('method')) {
+              } else if (rowMap.containsKey('category') &&
+                  rowMap.containsKey('method')) {
                 await _importExpenseRow(db, rowMap, now);
                 importedCount++;
               }
@@ -1745,7 +1804,8 @@ class DataService {
 
       return {
         'success': true,
-        'message': 'Imported $importedCount rows${errorCount > 0 ? ', $errorCount errors' : ''}',
+        'message':
+            'Imported $importedCount rows${errorCount > 0 ? ', $errorCount errors' : ''}',
         'rows': importedCount,
         'errors': errorCount,
       };

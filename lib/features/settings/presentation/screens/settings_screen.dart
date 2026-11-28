@@ -125,312 +125,330 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-          // Appearance Section
-          SettingsSection(
-            title: 'Appearance',
-            icon: Icons.palette_outlined,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.dark_mode),
-                title: const Text('Dark Mode'),
-                trailing: Switch(
-                  value: theme.brightness == Brightness.dark,
-                  onChanged: (value) async {
-                    if (value) {
-                      await SecureStorageService.setSelectedTheme('dark');
-                      ref.read(themeModeProvider.notifier).state =
-                          ThemeMode.dark;
-                    } else {
-                      await SecureStorageService.setSelectedTheme('light');
-                      ref.read(themeModeProvider.notifier).state =
-                          ThemeMode.light;
-                    }
-                  },
-                ),
-              ),
-            ],
-          )
-              .animate(delay: (0 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-
-          const SizedBox(height: 24),
-
-          // Currency Section
-          SettingsSection(
-            title: 'Currency',
-            icon: Icons.payments_outlined,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.money),
-                title: const Text('Selected Currency'),
-                subtitle: Text(_selectedCurrency),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showCurrencySelector(context),
-              ),
-            ],
-          )
-              .animate(delay: (1 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-
-          const SizedBox(height: 24),
-
-          // Data Management Section
-          SettingsSection(
-            title: 'Data Management',
-            icon: Icons.storage_outlined,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.file_download),
-                title: const Text('Export Data'),
-                subtitle: const Text('Download as CSV, Excel or PDF'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showExportDialog(context),
-              ),
-              // Export History
-              if (_lastExportDate != null) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.history, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Last Export',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _lastExportDate!,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      if (_lastExportPath != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            _getDisplayPath(_lastExportPath!),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontSize: 11,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
+            // Appearance Section
+            SettingsSection(
+              title: 'Appearance',
+              icon: Icons.palette_outlined,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.dark_mode),
+                  title: const Text('Dark Mode'),
+                  trailing: Switch(
+                    value: theme.brightness == Brightness.dark,
+                    onChanged: (value) async {
+                      if (value) {
+                        await SecureStorageService.setSelectedTheme('dark');
+                        ref.read(themeModeProvider.notifier).state =
+                            ThemeMode.dark;
+                      } else {
+                        await SecureStorageService.setSelectedTheme('light');
+                        ref.read(themeModeProvider.notifier).state =
+                            ThemeMode.light;
+                      }
+                    },
                   ),
                 ),
-                const Divider(height: 1),
               ],
-              ListTile(
-                leading: const Icon(Icons.backup),
-                title: const Text('Backup Data'),
-                subtitle: const Text('Create encrypted backup'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _backupData(context),
-              ),
-              ListTile(
-                leading: const Icon(Icons.history),
-                title: const Text('Backup History'),
-                subtitle: const Text('View and restore previous backups'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showBackupHistory(context),
-              ),
-              ListTile(
-                leading: const Icon(Icons.cloud_upload, color: Colors.blue),
-                title: const Text('Backup to Google Sheets'),
-                subtitle: const Text('Export to Google Drive (requires OAuth)'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _backupToGoogleSheetsDirect(context),
-              ),
-              ListTile(
-                leading: const Icon(Icons.cloud_sync, color: Colors.purple),
-                title: const Text('Odoo Cloud Sync'),
-                subtitle: const Text('Login & sync with Odoo 18'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  NavigatorExtension.pushSlideRight(
-                    context,
-                    const OdooLoginScreen(),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.email, color: Colors.red),
-                title: const Text('Email Backup'),
-                subtitle: const Text('Send backup file via Gmail/Email'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _emailBackup(context),
-              ),
-              ListTile(
-                leading: const Icon(Icons.restore),
-                title: const Text('Restore Data'),
-                subtitle: const Text('Restore from backup file'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _restoreData(context),
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_forever, color: Colors.red),
-                title: const Text('Clear All Data',
-                    style: TextStyle(color: Colors.red)),
-                subtitle: const Text('Delete all transactions and settings'),
-                onTap: () => _clearAllData(context),
-              ),
-            ],
-          )
-              .animate(delay: (2 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+            )
+                .animate(delay: (0 * 50).ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-          // Notifications Section
-          SettingsSection(
-            title: 'Notifications',
-            icon: Icons.notifications_outlined,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.settings),
-                title: const Text('Notification Settings'),
-                subtitle: const Text('Manage alerts and reminders'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  NavigatorExtension.pushSlideRight(
-                    context,
-                    const NotificationSettingsScreen(),
-                  );
-                },
-              ),
-            ],
-          )
-              .animate(delay: (3 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+            // Currency Section
+            SettingsSection(
+              title: 'Currency',
+              icon: Icons.payments_outlined,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.money),
+                  title: const Text('Selected Currency'),
+                  subtitle: Text(_selectedCurrency),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _showCurrencySelector(context),
+                ),
+              ],
+            )
+                .animate(delay: (1 * 50).ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-          // Security Section
-          SettingsSection(
-            title: 'Security',
-            icon: Icons.lock_outlined,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.fingerprint),
-                title: const Text('Biometric Authentication'),
-                subtitle: const Text('Enable fingerprint/face unlock'),
-                trailing: Switch(
-                  value: _biometricEnabled,
-                  onChanged: (value) async {
-                    if (value) {
-                      final canCheck = await _biometricService.canCheckBiometrics();
-                      if (canCheck) {
-                        final authenticated = await _biometricService.authenticate(
-                          localizedReason: 'Enable biometric authentication',
-                        );
-                        if (authenticated) {
-                          await SecureStorageService.setBiometricEnabled(true);
-                          setState(() => _biometricEnabled = true);
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Biometric authentication enabled')),
-                            );
+            // Data Management Section
+            SettingsSection(
+              title: 'Data Management',
+              icon: Icons.storage_outlined,
+              children: [
+                // Exports are plain, readable files (CSV/PDF unencrypted,
+                // Excel already unencrypted) — no encryption implied here.
+                ListTile(
+                  leading: const Icon(Icons.file_download),
+                  title: const Text('Export Data'),
+                  subtitle: const Text('Download as CSV, Excel or PDF'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _showExportDialog(context),
+                ),
+                // Export History
+                if (_lastExportDate != null) ...[
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.history,
+                                size: 16,
+                                color: theme.colorScheme.onSurfaceVariant),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Last Export',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _lastExportDate!,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        if (_lastExportPath != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              _getDisplayPath(_lastExportPath!),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 11,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                ],
+                ListTile(
+                  leading: const Icon(Icons.backup),
+                  title: const Text('Backup Data'),
+                  // Plain JSON backup file — distinct from the unencrypted exports above.
+                  subtitle: const Text('Create a JSON backup file'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _backupData(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.history),
+                  title: const Text('Backup History'),
+                  subtitle: const Text('View and restore previous backups'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _showBackupHistory(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.cloud_upload, color: Colors.blue),
+                  title: const Text('Backup to Google Sheets'),
+                  subtitle:
+                      const Text('Export to Google Drive (requires OAuth)'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _backupToGoogleSheetsDirect(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.cloud_sync, color: Colors.purple),
+                  title: const Text('Odoo Cloud Sync'),
+                  subtitle: const Text('Login & sync with Odoo 18'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    NavigatorExtension.pushSlideRight(
+                      context,
+                      const OdooLoginScreen(),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.email, color: Colors.red),
+                  title: const Text('Email Backup'),
+                  subtitle: const Text('Send backup file via Gmail/Email'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _emailBackup(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.restore),
+                  title: const Text('Restore Data'),
+                  subtitle: const Text('Restore from backup file'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _restoreData(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.delete_forever, color: Colors.red),
+                  title: const Text('Clear All Data',
+                      style: TextStyle(color: Colors.red)),
+                  subtitle: const Text('Delete all transactions and settings'),
+                  onTap: () => _clearAllData(context),
+                ),
+              ],
+            )
+                .animate(delay: (2 * 50).ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+
+            const SizedBox(height: 24),
+
+            // Notifications Section
+            SettingsSection(
+              title: 'Notifications',
+              icon: Icons.notifications_outlined,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.settings),
+                  title: const Text('Notification Settings'),
+                  subtitle: const Text('Manage alerts and reminders'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    NavigatorExtension.pushSlideRight(
+                      context,
+                      const NotificationSettingsScreen(),
+                    );
+                  },
+                ),
+              ],
+            )
+                .animate(delay: (3 * 50).ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+
+            const SizedBox(height: 24),
+
+            // Security Section
+            SettingsSection(
+              title: 'Security',
+              icon: Icons.lock_outlined,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.fingerprint),
+                  title: const Text('Biometric Authentication'),
+                  subtitle: const Text('Enable fingerprint/face unlock'),
+                  trailing: Switch(
+                    value: _biometricEnabled,
+                    onChanged: (value) async {
+                      if (value) {
+                        final canCheck =
+                            await _biometricService.canCheckBiometrics();
+                        if (canCheck) {
+                          final authenticated =
+                              await _biometricService.authenticate(
+                            localizedReason: 'Enable biometric authentication',
+                          );
+                          if (authenticated) {
+                            await SecureStorageService.setBiometricEnabled(
+                                true);
+                            setState(() => _biometricEnabled = true);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text(
+                                        'Biometric authentication enabled')),
+                              );
+                            }
+                          } else {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text('Authentication failed')),
+                              );
+                            }
                           }
                         } else {
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Authentication failed')),
+                              const SnackBar(
+                                  content: Text(
+                                      'Biometric not available on this device')),
                             );
                           }
                         }
                       } else {
+                        await SecureStorageService.setBiometricEnabled(false);
+                        setState(() => _biometricEnabled = false);
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Biometric not available on this device')),
+                            const SnackBar(
+                                content:
+                                    Text('Biometric authentication disabled')),
                           );
                         }
                       }
-                    } else {
-                      await SecureStorageService.setBiometricEnabled(false);
-                      setState(() => _biometricEnabled = false);
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Biometric authentication disabled')),
-                        );
-                      }
-                    }
+                    },
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.lock),
+                  title: const Text('Change PIN'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    NavigatorExtension.pushSlideRight(
+                      context,
+                      const PinSetupScreen(
+                        isChangingPin: true,
+                      ),
+                    );
                   },
                 ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.lock),
-                title: const Text('Change PIN'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  NavigatorExtension.pushSlideRight(
-                    context,
-                    const PinSetupScreen(
-                      isChangingPin: true,
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.enhanced_encryption),
-                title: const Text('Encryption'),
-                subtitle: const Text('All data is encrypted at rest'),
-              ),
-            ],
-          )
-              .animate(delay: (4 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+                ListTile(
+                  leading: const Icon(Icons.enhanced_encryption),
+                  title: const Text('Encryption'),
+                  subtitle: const Text('All data is encrypted at rest'),
+                ),
+              ],
+            )
+                .animate(delay: (4 * 50).ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-          // About Section
-          SettingsSection(
-            title: 'About',
-            icon: Icons.info_outlined,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.app_settings_alt),
-                title: const Text('App Version'),
-                subtitle: Text(_appVersion.isEmpty ? 'Loading…' : _appVersion),
-              ),
-              ListTile(
-                leading: const Icon(Icons.privacy_tip_outlined),
-                title: const Text('Privacy Policy'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showPrivacyPolicy(context),
-              ),
-            ],
-          )
-              .animate(delay: (5 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+            // About Section
+            SettingsSection(
+              title: 'About',
+              icon: Icons.info_outlined,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.app_settings_alt),
+                  title: const Text('App Version'),
+                  subtitle:
+                      Text(_appVersion.isEmpty ? 'Loading…' : _appVersion),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.privacy_tip_outlined),
+                  title: const Text('Privacy Policy'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _showPrivacyPolicy(context),
+                ),
+              ],
+            )
+                .animate(delay: (5 * 50).ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
-          const SizedBox(height: 32),
-          Center(
-            child: Text(
-              'Ventures - Personal Finance Tracker',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            const SizedBox(height: 32),
+            Center(
+              child: Text(
+                'Ventures - Personal Finance Tracker',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-          )
-              .animate(delay: (6 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation),
-          const SizedBox(height: 16),
-        ],
-      ),
+            )
+                .animate(delay: (6 * 50).ms)
+                .fadeIn(duration: AppTheme.normalAnimation),
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }
@@ -581,7 +599,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       label: const Text('Excel'),
                       selected: selectedFormat == ExportFormat.excel,
                       onSelected: (selected) {
-                        setDialogState(() => selectedFormat = ExportFormat.excel);
+                        setDialogState(
+                            () => selectedFormat = ExportFormat.excel);
                       },
                     ),
                     ChoiceChip(
@@ -624,7 +643,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       label: const Text('Expenses'),
                       selected: selectedType == ExportType.expenses,
                       onSelected: (selected) {
-                        setDialogState(() => selectedType = ExportType.expenses);
+                        setDialogState(
+                            () => selectedType = ExportType.expenses);
                       },
                     ),
                   ],
@@ -651,9 +671,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   );
                   return;
                 }
-                
+
                 Navigator.pop(dialogContext);
-                
+
                 // Show loading
                 if (context.mounted) {
                   showDialog(
@@ -683,9 +703,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(result['success'] 
-                          ? 'Export ready! Use share dialog to send to $email'
-                          : 'Export failed: ${result['error']}'),
+                        content: Text(result['success']
+                            ? 'Export ready! Use share dialog to send to $email'
+                            : 'Export failed: ${result['error']}'),
                       ),
                     );
                   }
@@ -755,7 +775,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onPressed: () async {
                 Navigator.pop(ctx);
                 await Share.shareXFiles(
-                  [XFile(filePath, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')],
+                  [
+                    XFile(filePath,
+                        mimeType:
+                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                  ],
                   subject: 'Ventures Financial Export',
                 );
               },
@@ -807,7 +831,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: const Text('Export as CSV'),
                   dense: true,
                   selected: selectedFormat == ExportFormat.csv,
-                  selectedTileColor: Theme.of(builderContext).colorScheme.primaryContainer,
+                  selectedTileColor:
+                      Theme.of(builderContext).colorScheme.primaryContainer,
                 ),
               ),
               InkWell(
@@ -826,7 +851,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: const Text('Export as Excel'),
                   dense: true,
                   selected: selectedFormat == ExportFormat.excel,
-                  selectedTileColor: Theme.of(builderContext).colorScheme.primaryContainer,
+                  selectedTileColor:
+                      Theme.of(builderContext).colorScheme.primaryContainer,
                 ),
               ),
               InkWell(
@@ -845,7 +871,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: const Text('Export as PDF'),
                   dense: true,
                   selected: selectedFormat == ExportFormat.pdf,
-                  selectedTileColor: Theme.of(builderContext).colorScheme.primaryContainer,
+                  selectedTileColor:
+                      Theme.of(builderContext).colorScheme.primaryContainer,
                 ),
               ),
               const Divider(),
@@ -883,7 +910,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     'Selected: ${_getDisplayPath(customPath!)}',
                     style: TextStyle(
                       fontSize: 11,
-                      color: Theme.of(builderContext).colorScheme.onSurfaceVariant,
+                      color:
+                          Theme.of(builderContext).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -907,35 +935,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                               ListTile(
                                 title: const Text('Incomes Only'),
-                                onTap: () => Navigator.pop(ctx, ExportType.incomes),
+                                onTap: () =>
+                                    Navigator.pop(ctx, ExportType.incomes),
                               ),
                               ListTile(
                                 title: const Text('Expenses Only'),
-                                onTap: () => Navigator.pop(ctx, ExportType.expenses),
+                                onTap: () =>
+                                    Navigator.pop(ctx, ExportType.expenses),
                               ),
                               ListTile(
                                 title: const Text('Savings Only'),
-                                onTap: () => Navigator.pop(ctx, ExportType.savings),
+                                onTap: () =>
+                                    Navigator.pop(ctx, ExportType.savings),
                               ),
                               ListTile(
                                 title: const Text('Debtors Only'),
-                                onTap: () => Navigator.pop(ctx, ExportType.debtors),
+                                onTap: () =>
+                                    Navigator.pop(ctx, ExportType.debtors),
                               ),
                               ListTile(
                                 title: const Text('Creditors Only'),
-                                onTap: () => Navigator.pop(ctx, ExportType.creditors),
+                                onTap: () =>
+                                    Navigator.pop(ctx, ExportType.creditors),
                               ),
                               ListTile(
                                 title: const Text('Investments Only'),
-                                onTap: () => Navigator.pop(ctx, ExportType.investments),
+                                onTap: () =>
+                                    Navigator.pop(ctx, ExportType.investments),
                               ),
                               ListTile(
                                 title: const Text('Businesses Only'),
-                                onTap: () => Navigator.pop(ctx, ExportType.businesses),
+                                onTap: () =>
+                                    Navigator.pop(ctx, ExportType.businesses),
                               ),
                               ListTile(
                                 title: const Text('Transactions Only'),
-                                onTap: () => Navigator.pop(ctx, ExportType.transactions),
+                                onTap: () =>
+                                    Navigator.pop(ctx, ExportType.transactions),
                               ),
                             ],
                           ),
@@ -949,7 +985,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       }
 
                       if (context.mounted) {
-                        await _performExport(context, selectedFormat!, type, useCustomLocation, customPath);
+                        await _performExport(context, selectedFormat!, type,
+                            useCustomLocation, customPath);
                       }
                     },
               child: const Text('Export'),
@@ -1031,7 +1068,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
       if (type == null) return;
 
-      await _performExport(context, format, type, useCustomLocation, customPath);
+      await _performExport(
+          context, format, type, useCustomLocation, customPath);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1062,7 +1100,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: 16),
             Icon(Icons.download, size: 48, color: Colors.blue),
             const SizedBox(height: 16),
-            Text('Exporting ${_getTypeName(type)} as ${_getFormatName(format)}...'),
+            Text(
+                'Exporting ${_getTypeName(type)} as ${_getFormatName(format)}...'),
             const SizedBox(height: 8),
             const Text(
               'Please wait...',
@@ -1302,7 +1341,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         );
       }
     }
-}
+  }
 
   // Direct Google Sheets sync with OAuth
   Future<void> _backupToGoogleSheetsDirect(BuildContext context) async {
@@ -1319,12 +1358,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Icon(Icons.table_chart, size: 32, color: Colors.blue),
                 SizedBox(width: 12),
                 Expanded(
-                  child: Text('This will create a Google Sheet with all your financial data and sync it to your Google account.'),
+                  child: Text(
+                      'This will create a Google Sheet with all your financial data and sync it to your Google account.'),
                 ),
               ],
             ),
             SizedBox(height: 16),
-            Text('Data included:', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('Data included:',
+                style: TextStyle(fontWeight: FontWeight.bold)),
             Text('• Incomes • Expenses • Investments'),
             Text('• Savings • Creditors & Debtors'),
             Text('• Budgets • Planning Notes'),
@@ -1398,11 +1439,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 const Icon(Icons.table_chart, size: 48, color: Colors.blue),
                 const SizedBox(height: 16),
-                Text('Synced to: $sanitizedEmail', style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text('Synced to: $sanitizedEmail',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 const Text('Your data is now in Google Sheets!'),
                 const SizedBox(height: 16),
-                const Text('Open:', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text('Open:',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
                 SelectableText(
                   url,
                   style: const TextStyle(fontSize: 12, color: Colors.blue),
@@ -1530,7 +1573,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Date: ${DateFormat('yyyy-MM-dd HH:mm').format(backup.createdAt)}'),
+            Text(
+                'Date: ${DateFormat('yyyy-MM-dd HH:mm').format(backup.createdAt)}'),
             Text('Type: ${backup.backupType.toUpperCase()}'),
             Text('Size: ${(backup.fileSize / 1024).toStringAsFixed(1)} KB'),
             if (backup.isAutoBackup)
@@ -1598,8 +1642,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ElevatedButton(
                 onPressed: () {
                   Navigator.of(context).pushAndRemoveUntil(
-                    SlideRightPageRoute(
-                        child: const OnboardingScreen()),
+                    SlideRightPageRoute(child: const OnboardingScreen()),
                     (route) => false,
                   );
                 },
@@ -1800,7 +1843,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 16),
                   Text('Backup from: ${result['backup_date']}'),
                   const SizedBox(height: 12),
-                  const Text('Restored:', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text('Restored:',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
                   if (result['incomes_restored'] != null)
                     Text('  • ${result['incomes_restored']} incomes'),
                   if (result['expenses_restored'] != null)
@@ -1943,7 +1987,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 style: TextStyle(color: Colors.grey, fontSize: 12),
               ),
               SizedBox(height: 20),
-
               Text(
                 '1. Data Storage',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -1953,7 +1996,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'Ventures is a locally-installed application that stores all your personal and financial data locally on your device. Your data never leaves your device unless you explicitly choose to export or backup it.',
               ),
               SizedBox(height: 16),
-
               Text(
                 '2. Data We Collect',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -1963,18 +2005,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'The app collects and stores the following information locally on your device:',
               ),
               SizedBox(height: 8),
-              Text('• Personal Finance Data:', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('• Personal Finance Data:',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
               Text('  - Income transactions and sources'),
               Text('  - Expense records and categories'),
               Text('  - Investment and savings account details'),
               Text('  - Creditor and debtor information'),
               Text('  - Budget targets and planning notes'),
               SizedBox(height: 8),
-              Text('• Security Data:', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('• Security Data:',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
               Text('  - PIN code for app lock (encrypted with AES-256)'),
               Text('  - App preferences (theme, currency)'),
               SizedBox(height: 16),
-
               Text(
                 '3. PIN Security',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -1984,7 +2027,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'Your PIN code is encrypted using AES-256 encryption and stored securely on your device using Flutter Secure Storage. The PIN is never transmitted over any network or stored on any external servers.',
               ),
               SizedBox(height: 16),
-
               Text(
                 '4. Data Backup & Export',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -1994,7 +2036,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'You can choose to export your data as CSV, Excel, or PDF files or create backup files. These files are stored locally on your device. It is your responsibility to handle these files securely if you choose to share or store them elsewhere (cloud storage, email, etc.).',
               ),
               SizedBox(height: 16),
-
               Text(
                 '5. No Online Accounts',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -2004,7 +2045,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'Ventures does not require you to create an online account. No user data is collected, transmitted, or stored on any external servers. All functionality works completely offline.',
               ),
               SizedBox(height: 16),
-
               Text(
                 '6. Permissions',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -2013,7 +2053,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Text('The app may request the following permissions:'),
               Text('  • Storage: To save export/backup files to your device'),
               SizedBox(height: 16),
-
               Text(
                 '7. Children\'s Privacy',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -2023,7 +2062,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'This app is not intended for use by children under the age of 13. We do not knowingly collect any data from children.',
               ),
               SizedBox(height: 16),
-
               Text(
                 '8. Data Retention & Deletion',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -2033,7 +2071,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'You can delete all your data at any time through the "Clear All Data" option in Settings. This will permanently remove all transactions, accounts, PIN, and preferences from your device.',
               ),
               SizedBox(height: 16),
-
               Text(
                 '9. Third-Party Services',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -2043,7 +2080,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'This app does not integrate with any third-party services that collect your data. Any links to external websites (such as GitHub) are provided for convenience and are not covered by this privacy policy.',
               ),
               SizedBox(height: 16),
-
               Text(
                 '10. Changes to This Policy',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -2053,7 +2089,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'We may update this privacy policy from time to time. Any changes will be reflected in this section of the app.',
               ),
               SizedBox(height: 16),
-
               Text(
                 '11. Contact Us',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -2063,7 +2098,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'If you have questions about this privacy policy or how your data is handled, please visit our GitHub repository: https://github.com/sfowooza',
               ),
               SizedBox(height: 20),
-
               Text(
                 'By using Ventures, you agree to this privacy policy and the handling of your data as described above.',
                 style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
@@ -2099,9 +2133,7 @@ class _BackupHistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dateStr = DateFormat('yyyy-MM-dd HH:mm').format(backup.createdAt);
-    final typeIcon = backup.backupType == 'sqlite'
-        ? Icons.storage
-        : Icons.code;
+    final typeIcon = backup.backupType == 'sqlite' ? Icons.storage : Icons.code;
 
     return ListTile(
       leading: Icon(typeIcon, color: theme.colorScheme.primary),

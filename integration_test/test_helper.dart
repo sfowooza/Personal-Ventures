@@ -18,9 +18,10 @@ class TestHelper {
   }
 
   /// Finds a widget by checking if it matches all provided predicates
-  static Finder findWidgetWithPredicates(List<bool Function(Widget)> predicates) {
-    return find.byWidgetPredicate((widget) =>
-        predicates.every((predicate) => predicate(widget)));
+  static Finder findWidgetWithPredicates(
+      List<bool Function(Widget)> predicates) {
+    return find.byWidgetPredicate(
+        (widget) => predicates.every((predicate) => predicate(widget)));
   }
 
   /// Waits for a specific condition to be true with timeout
@@ -66,8 +67,8 @@ class TestHelper {
     }
 
     final textFinder = find.descendant(
-      snackbarFinder,
-      find.text(text),
+      of: snackbarFinder,
+      matching: find.text(text),
     );
     return textFinder.evaluate().isNotEmpty;
   }

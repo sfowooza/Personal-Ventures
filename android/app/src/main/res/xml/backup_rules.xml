@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Legacy (API <= 30) Auto Backup rules. allowBackup="false" already
+     disables backup; these exclusions are a second line of defence should
+     that flag ever be re-enabled. The Drift database lives in the app's
+     documents/root directory as `inome.db` (plus WAL/SHM sidecars). -->
+<full-backup-content>
+    <exclude domain="root" path="inome.db" />
+    <exclude domain="root" path="inome.db-wal" />
+    <exclude domain="root" path="inome.db-shm" />
+    <exclude domain="database" path="inome.db" />
+    <exclude domain="database" path="inome.db-wal" />
+    <exclude domain="database" path="inome.db-shm" />
+</full-backup-content>

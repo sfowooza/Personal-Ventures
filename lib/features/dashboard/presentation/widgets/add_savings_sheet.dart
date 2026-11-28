@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/enums.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/notifications/notification_helper.dart';
 import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 
@@ -146,6 +147,14 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
         if (odoo.isAuthenticated) {
           await odoo.pushSingleSavings(newId);
         }
+
+        // Personal finance: check the savings goal milestone.
+        final savedSavings = await (db.select(db.savingsAccounts)
+              ..where((tbl) => tbl.id.equals(newId)))
+            .getSingleOrNull();
+        if (savedSavings != null) {
+          await NotificationHelper.handleSavingsChange(savedSavings);
+        }
       } else {
         await db.update(db.savingsAccounts).replace(
               SavingsAccountData(
@@ -179,6 +188,14 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
           await odoo.pushSingleSavings(widget.savings!.id);
+        }
+
+        // Personal finance: re-check the savings milestone after edits.
+        final savedSavings = await (db.select(db.savingsAccounts)
+              ..where((tbl) => tbl.id.equals(widget.savings!.id)))
+            .getSingleOrNull();
+        if (savedSavings != null) {
+          await NotificationHelper.handleSavingsChange(savedSavings);
         }
       }
 

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import '../database/drift_service.dart';
+import '../security/secure_storage_service.dart';
 
 /// Safe-to-Spend calculation — available money after accounting for
 /// upcoming bills, savings goals, and a minimum balance buffer.
@@ -41,11 +42,25 @@ class SafeToSpendResult {
 }
 
 class SafeToSpendService {
+  /// Stored minimum-balance buffer preference (no schema/migration needed).
+  static const String minBalanceKey = 'safe_to_spend_min_balance';
+
+  /// Returns the saved buffer, defaulting to 0 when it has never been set.
+  static Future<double> getMinBalance() async {
+    final value = await SecureStorageService().get(minBalanceKey);
+    return double.tryParse(value ?? '') ?? 0;
+  }
+
+  /// Persist the user's minimum-balance buffer.
+  static Future<void> setMinBalance(double amount) async {
+    await SecureStorageService().set(minBalanceKey, amount.toString());
+  }
+
   /// Calculate safe-to-spend for the current month.
   ///
   /// Formula: totalCash - upcomingBills - savingsGoals - minBalance
   ///
-  /// [minBalance] defaults to 0; the user can set a buffer in settings.
+  /// [minBalance] defaults to 0; the user can edit the buffer from the card.
   /// [entityId] scopes the calculation to a business (null = personal).
   static Future<SafeToSpendResult> calculate({
     int? entityId,
@@ -69,7 +84,8 @@ class SafeToSpendService {
     final daysRemaining = endOfMonth.difference(now).inDays + 1;
 
     final safeToSpend = totalCash - upcomingBills - savingsGoals - minBalance;
-    final dailySafeToSpend = daysRemaining > 0 ? safeToSpend / daysRemaining : 0.0;
+    final dailySafeToSpend =
+        daysRemaining > 0 ? safeToSpend / daysRemaining : 0.0;
 
     return SafeToSpendResult(
       totalCash: totalCash,
@@ -103,7 +119,8 @@ class SafeToSpendService {
     int? entityId,
   ) async {
     final q = db.select(db.expenses)
-      ..where((tbl) => tbl.isRecurring.equals(true) &
+      ..where((tbl) =>
+          tbl.isRecurring.equals(true) &
           (entityId == null
               ? tbl.entityId.isNull()
               : tbl.entityId.equals(entityId)));
@@ -167,7 +184,8 @@ class SafeToSpendService {
     int? entityId,
   ) async {
     final q = db.select(db.savingsAccounts)
-      ..where((tbl) => tbl.isActive.equals(true) &
+      ..where((tbl) =>
+          tbl.isActive.equals(true) &
           (entityId == null
               ? tbl.entityId.isNull()
               : tbl.entityId.equals(entityId)));
@@ -184,8 +202,7 @@ class SafeToSpendService {
 
         if (account.maturityDate != null &&
             account.maturityDate!.isAfter(now)) {
-          final monthsLeft =
-              (account.maturityDate!.year - now.year) * 12 +
+          final monthsLeft = (account.maturityDate!.year - now.year) * 12 +
               (account.maturityDate!.month - now.month);
           if (monthsLeft > 0) {
             total += remaining / monthsLeft;

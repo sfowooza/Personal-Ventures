@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../services/security/secure_storage_service.dart';
 import '../../../../services/security/biometric_service.dart';
 import '../../../../services/security/encryption_service.dart';
-import '../../../../services/security/pin_backup_service.dart';
 import '../../../../utils/secure_logger.dart';
 import '../../domain/entities/auth_user.dart';
 import '../models/auth_user_model.dart';
@@ -55,8 +54,8 @@ class AuthRepository {
       await _storage.savePinSalt(salt);
       await _storage.savePinHash(pinHash);
       await _storage.setPinSetupCompleted(true);
-      // Persist a backup so the PIN survives app reinstall.
-      await PinBackupService.savePinBackup(pinHash: pinHash, pinSalt: salt);
+      // PIN material now lives only in secure storage. No plaintext backup
+      // is written; a reinstall requires the user to re-enrol their PIN.
       return true;
     } catch (e) {
       SecureLogger.error('Error setting up PIN', error: e);
@@ -64,21 +63,14 @@ class AuthRepository {
     }
   }
 
-  /// Restore the PIN from the backup file written to shared storage.
-  /// Returns true if a backup was found and restored, false otherwise.
+  /// No-op, retained for source compatibility.
+  ///
+  /// PIN restoration from the legacy plaintext shared-storage backup has
+  /// been removed. Always returns `false` so callers fall through to the
+  /// normal setup/re-enrol flow.
+  @Deprecated('PIN restore from external storage is disabled.')
   Future<bool> restorePinFromBackup() async {
-    try {
-      final backup = await PinBackupService.loadPinBackup();
-      if (backup == null) return false;
-      await _storage.savePinHash(backup.pinHash);
-      await _storage.savePinSalt(backup.pinSalt);
-      await _storage.setPinSetupCompleted(true);
-      SecureLogger.info('PIN restored from backup');
-      return true;
-    } catch (e) {
-      SecureLogger.error('Error restoring PIN from backup', error: e);
-      return false;
-    }
+    return false;
   }
 
   /// Quick check whether a PIN hash exists in secure storage.
@@ -198,7 +190,6 @@ class AuthRepository {
   Future<bool> deleteAccount() async {
     try {
       await _storage.clearAll();
-      await PinBackupService.clearPinBackup();
       return true;
     } catch (e) {
       SecureLogger.error('Error deleting account', error: e);

@@ -48,10 +48,12 @@ class FinancialInsightsService {
     _analyzeIncomeDiversification(insights, incomes);
 
     // 8. Financial Health Score
-    _calculateFinancialHealthScore(insights, incomes, expenses, savings, investments, creditors, debtors);
+    _calculateFinancialHealthScore(
+        insights, incomes, expenses, savings, investments, creditors, debtors);
 
     // 9. Monthly Trend Analysis
-    await _analyzeMonthlyTrends(insights, incomes, expenses, currentMonth, lastMonth);
+    await _analyzeMonthlyTrends(
+        insights, incomes, expenses, currentMonth, lastMonth);
 
     // 10. Recommendations
     _generateRecommendations(insights);
@@ -67,27 +69,36 @@ class FinancialInsightsService {
     DateTime currentMonth,
   ) async {
     // Get current month's income and expenses
-    final currentMonthIncomes = incomes.where((i) =>
-        i.dateEarned.year == currentMonth.year &&
-        i.dateEarned.month == currentMonth.month).toList();
+    final currentMonthIncomes = incomes
+        .where((i) =>
+            i.dateEarned.year == currentMonth.year &&
+            i.dateEarned.month == currentMonth.month)
+        .toList();
 
-    final currentMonthExpenses = expenses.where((e) =>
-        e.dateSpent.year == currentMonth.year &&
-        e.dateSpent.month == currentMonth.month).toList();
+    final currentMonthExpenses = expenses
+        .where((e) =>
+            e.dateSpent.year == currentMonth.year &&
+            e.dateSpent.month == currentMonth.month)
+        .toList();
 
-    final totalIncome = currentMonthIncomes.fold<double>(0, (sum, i) => sum + i.amount);
-    final totalExpense = currentMonthExpenses.fold<double>(0, (sum, e) => sum + e.amount);
+    final totalIncome =
+        currentMonthIncomes.fold<double>(0, (sum, i) => sum + i.amount);
+    final totalExpense =
+        currentMonthExpenses.fold<double>(0, (sum, e) => sum + e.amount);
     final netCashFlow = totalIncome - totalExpense;
 
-    final savingsRate = totalIncome > 0 ? (netCashFlow / totalIncome * 100).toDouble() : 0.0;
+    final savingsRate =
+        totalIncome > 0 ? (netCashFlow / totalIncome * 100).toDouble() : 0.0;
 
     if (netCashFlow < 0) {
       insights.add(FinancialInsight(
         type: InsightType.cashFlow,
         priority: InsightPriority.critical,
         title: 'Negative Cash Flow Alert',
-        description: 'You\'re spending ${CurrencyFormatter.format(netCashFlow.abs())} more than you earn this month.',
-        recommendation: 'Review your expenses and cut back on non-essential spending immediately.',
+        description:
+            'You\'re spending ${CurrencyFormatter.format(netCashFlow.abs())} more than you earn this month.',
+        recommendation:
+            'Review your expenses and cut back on non-essential spending immediately.',
         impactAmount: netCashFlow,
         actionableSteps: [
           'Identify and reduce top 3 expense categories',
@@ -101,8 +112,10 @@ class FinancialInsightsService {
         type: InsightType.cashFlow,
         priority: InsightPriority.warning,
         title: 'Low Savings Rate',
-        description: 'Your savings rate is ${savingsRate.toStringAsFixed(1)}%, below the recommended 20%.',
-        recommendation: 'Aim to save at least 20% of your income for financial stability.',
+        description:
+            'Your savings rate is ${savingsRate.toStringAsFixed(1)}%, below the recommended 20%.',
+        recommendation:
+            'Aim to save at least 20% of your income for financial stability.',
         impactAmount: totalIncome * 0.2 - netCashFlow,
         actionableSteps: [
           'Set up automatic transfer to savings on payday',
@@ -116,8 +129,10 @@ class FinancialInsightsService {
         type: InsightType.cashFlow,
         priority: InsightPriority.positive,
         title: 'Excellent Savings Rate!',
-        description: 'You\'re saving ${savingsRate.toStringAsFixed(1)}}% of your income - well above the recommended 20%.',
-        recommendation: 'Consider investing extra savings for long-term growth.',
+        description:
+            'You\'re saving ${savingsRate.toStringAsFixed(1)}}% of your income - well above the recommended 20%.',
+        recommendation:
+            'Consider investing extra savings for long-term growth.',
         impactAmount: netCashFlow,
         actionableSteps: [
           'Explore investment opportunities for surplus funds',
@@ -148,10 +163,11 @@ class FinancialInsightsService {
 
     // Find highest spending category
     if (categorySpending.isNotEmpty) {
-      final topCategory = categorySpending.entries
-          .reduce((a, b) => a.value > b.value ? a : b);
+      final topCategory =
+          categorySpending.entries.reduce((a, b) => a.value > b.value ? a : b);
 
-      final totalSpent = categorySpending.values.fold<double>(0, (a, b) => a + b);
+      final totalSpent =
+          categorySpending.values.fold<double>(0, (a, b) => a + b);
       final percentage = (topCategory.value / totalSpent * 100);
 
       if (percentage > 40) {
@@ -159,8 +175,10 @@ class FinancialInsightsService {
           type: InsightType.spending,
           priority: InsightPriority.warning,
           title: 'High Spending in ${_formatCategory(topCategory.key)}',
-          description: '${_formatCategory(topCategory.key)} accounts for ${percentage.toStringAsFixed(0)}% of your expenses.',
-          recommendation: 'Diversify your spending to avoid over-reliance on one category.',
+          description:
+              '${_formatCategory(topCategory.key)} accounts for ${percentage.toStringAsFixed(0)}% of your expenses.',
+          recommendation:
+              'Diversify your spending to avoid over-reliance on one category.',
           impactAmount: topCategory.value,
           actionableSteps: [
             'Set a budget cap for ${_formatCategory(topCategory.key)}',
@@ -175,13 +193,16 @@ class FinancialInsightsService {
     // Check for recurring expenses
     final recurringExpenses = expenses.where((e) => e.isRecurring).toList();
     if (recurringExpenses.length > 5) {
-      final recurringTotal = recurringExpenses.fold<double>(0, (sum, e) => sum + e.amount);
+      final recurringTotal =
+          recurringExpenses.fold<double>(0, (sum, e) => sum + e.amount);
       insights.add(FinancialInsight(
         type: InsightType.spending,
         priority: InsightPriority.info,
         title: 'Multiple Recurring Expenses',
-        description: 'You have ${recurringExpenses.length} recurring expenses totaling ${CurrencyFormatter.format(recurringTotal)} per month.',
-        recommendation: 'Review recurring expenses and cancel unused subscriptions.',
+        description:
+            'You have ${recurringExpenses.length} recurring expenses totaling ${CurrencyFormatter.format(recurringTotal)} per month.',
+        recommendation:
+            'Review recurring expenses and cancel unused subscriptions.',
         impactAmount: recurringTotal,
         actionableSteps: [
           'Audit all subscriptions and memberships',
@@ -204,7 +225,8 @@ class FinancialInsightsService {
         priority: InsightPriority.critical,
         title: 'No Savings Accounts',
         description: 'You don\'t have any savings accounts set up yet.',
-        recommendation: 'Start an emergency fund with at least 3-6 months of expenses.',
+        recommendation:
+            'Start an emergency fund with at least 3-6 months of expenses.',
         impactAmount: null,
         actionableSteps: [
           'Open a high-yield savings account',
@@ -216,8 +238,10 @@ class FinancialInsightsService {
       return;
     }
 
-    final totalBalance = savings.fold<double>(0, (sum, s) => sum + s.currentBalance);
-    final totalTarget = savings.fold<double>(0, (sum, s) => sum + s.targetAmount);
+    final totalBalance =
+        savings.fold<double>(0, (sum, s) => sum + s.currentBalance);
+    final totalTarget =
+        savings.fold<double>(0, (sum, s) => sum + s.targetAmount);
 
     // Check if savings goals are being met
     final activeSavings = savings.where((s) => s.isActive == true).toList();
@@ -231,8 +255,10 @@ class FinancialInsightsService {
           type: InsightType.savings,
           priority: InsightPriority.warning,
           title: 'Behind on Savings Goal: ${saving.accountName}',
-          description: 'You\'ve only saved ${progress.toStringAsFixed(0)}% of your ${CurrencyFormatter.format(saving.targetAmount)} goal.',
-          recommendation: 'Increase your monthly contribution to reach your target.',
+          description:
+              'You\'ve only saved ${progress.toStringAsFixed(0)}% of your ${CurrencyFormatter.format(saving.targetAmount)} goal.',
+          recommendation:
+              'Increase your monthly contribution to reach your target.',
           impactAmount: saving.targetAmount - saving.currentBalance,
           actionableSteps: [
             'Calculate required monthly contribution',
@@ -247,8 +273,10 @@ class FinancialInsightsService {
           type: InsightType.savings,
           priority: InsightPriority.positive,
           title: 'Savings Goal Achieved: ${saving.accountName}',
-          description: 'Congratulations! You\'ve reached your ${CurrencyFormatter.format(saving.targetAmount)} goal.',
-          recommendation: 'Consider setting a new goal or investing the surplus.',
+          description:
+              'Congratulations! You\'ve reached your ${CurrencyFormatter.format(saving.targetAmount)} goal.',
+          recommendation:
+              'Consider setting a new goal or investing the surplus.',
           impactAmount: saving.currentBalance,
           actionableSteps: [
             'Set a new savings goal',
@@ -262,13 +290,16 @@ class FinancialInsightsService {
     }
 
     // Check for idle funds
-    if (totalBalance > 1000000) { // More than 1M UGX in regular savings
+    if (totalBalance > 1000000) {
+      // More than 1M UGX in regular savings
       insights.add(FinancialInsight(
         type: InsightType.investment,
         priority: InsightPriority.suggestion,
         title: 'Consider Investing Idle Funds',
-        description: 'You have ${CurrencyFormatter.format(totalBalance)} in savings. Consider investing for better returns.',
-        recommendation: 'Move excess funds to high-yield accounts or investments.',
+        description:
+            'You have ${CurrencyFormatter.format(totalBalance)} in savings. Consider investing for better returns.',
+        recommendation:
+            'Move excess funds to high-yield accounts or investments.',
         impactAmount: totalBalance * 0.08, // Potential 8% annual return
         actionableSteps: [
           'Research low-risk investment options',
@@ -291,8 +322,10 @@ class FinancialInsightsService {
         type: InsightType.investment,
         priority: InsightPriority.suggestion,
         title: 'Start Your Investment Journey',
-        description: 'You don\'t have any investments yet. Consider starting small.',
-        recommendation: 'Even small investments can grow significantly over time.',
+        description:
+            'You don\'t have any investments yet. Consider starting small.',
+        recommendation:
+            'Even small investments can grow significantly over time.',
         impactAmount: null,
         actionableSteps: [
           'Research low-risk investment options',
@@ -310,9 +343,8 @@ class FinancialInsightsService {
       final currentValue = investment.currentValue;
       final initialInvestment = investment.initialInvestment;
       final returns = currentValue - initialInvestment;
-      final returnPercent = initialInvestment > 0
-          ? (returns / initialInvestment * 100)
-          : 0.0;
+      final returnPercent =
+          initialInvestment > 0 ? (returns / initialInvestment * 100) : 0.0;
 
       // Check if investment is at a loss
       if (returns < 0) {
@@ -320,8 +352,10 @@ class FinancialInsightsService {
           type: InsightType.investment,
           priority: InsightPriority.warning,
           title: 'Underperforming Investment: ${investment.name}',
-          description: 'This investment is down ${returnPercent.abs().toStringAsFixed(1)}% (UGX ${CurrencyFormatter.format(returns.abs())}).',
-          recommendation: 'Review if this investment aligns with your long-term goals.',
+          description:
+              'This investment is down ${returnPercent.abs().toStringAsFixed(1)}% (UGX ${CurrencyFormatter.format(returns.abs())}).',
+          recommendation:
+              'Review if this investment aligns with your long-term goals.',
           impactAmount: returns,
           actionableSteps: [
             'Review investment thesis and rationale',
@@ -337,8 +371,10 @@ class FinancialInsightsService {
           type: InsightType.investment,
           priority: InsightPriority.positive,
           title: 'Strong Performance: ${investment.name}',
-          description: 'This investment has gained ${returnPercent.toStringAsFixed(1)}%!',
-          recommendation: 'Consider taking some profits or rebalancing your portfolio.',
+          description:
+              'This investment has gained ${returnPercent.toStringAsFixed(1)}%!',
+          recommendation:
+              'Consider taking some profits or rebalancing your portfolio.',
           impactAmount: returns,
           actionableSteps: [
             'Review if profits should be locked in',
@@ -353,7 +389,8 @@ class FinancialInsightsService {
     }
 
     // Check portfolio diversification
-    final totalInvested = investments.fold<double>(0, (sum, i) => sum + i.initialInvestment);
+    final totalInvested =
+        investments.fold<double>(0, (sum, i) => sum + i.initialInvestment);
     final types = <String, double>{};
     for (final inv in investments) {
       types[inv.type] = (types[inv.type] ?? 0) + inv.initialInvestment;
@@ -364,8 +401,10 @@ class FinancialInsightsService {
         type: InsightType.investment,
         priority: InsightPriority.suggestion,
         title: 'Diversify Your Portfolio',
-        description: 'You have investments in only ${types.length} types. Diversification reduces risk.',
-        recommendation: 'Consider adding different asset classes to your portfolio.',
+        description:
+            'You have investments in only ${types.length} types. Diversification reduces risk.',
+        recommendation:
+            'Consider adding different asset classes to your portfolio.',
         impactAmount: null,
         actionableSteps: [
           'Add fixed income securities for stability',
@@ -386,23 +425,29 @@ class FinancialInsightsService {
   ) {
     // Money owed to others (creditors)
     if (creditors.isNotEmpty) {
-      final totalOwed = creditors.fold<double>(0, (sum, c) => sum + (c.amountOwed - c.amountPaid));
-      final totalPaid = creditors.fold<double>(0, (sum, c) => sum + c.amountPaid);
+      final totalOwed = creditors.fold<double>(
+          0, (sum, c) => sum + (c.amountOwed - c.amountPaid));
+      final totalPaid =
+          creditors.fold<double>(0, (sum, c) => sum + c.amountPaid);
       final totalDebt = totalOwed + totalPaid;
 
       // Check for overdue debts
-      final overdue = creditors.where((c) =>
-          c.dueDate != null &&
-          c.dueDate!.isBefore(DateTime.now()) &&
-          (c.amountOwed - c.amountPaid) > 0).toList();
+      final overdue = creditors
+          .where((c) =>
+              c.dueDate != null &&
+              c.dueDate!.isBefore(DateTime.now()) &&
+              (c.amountOwed - c.amountPaid) > 0)
+          .toList();
 
       if (overdue.isNotEmpty) {
         insights.add(FinancialInsight(
           type: InsightType.debt,
           priority: InsightPriority.critical,
           title: 'Overdue Debt Alert',
-          description: 'You have ${overdue.length} overdue debts totaling ${CurrencyFormatter.format(totalOwed)}.',
-          recommendation: 'Prioritize settling overdue debts to avoid penalties and credit issues.',
+          description:
+              'You have ${overdue.length} overdue debts totaling ${CurrencyFormatter.format(totalOwed)}.',
+          recommendation:
+              'Prioritize settling overdue debts to avoid penalties and credit issues.',
           impactAmount: totalOwed,
           actionableSteps: [
             'Contact creditors to arrange payment plans',
@@ -422,8 +467,10 @@ class FinancialInsightsService {
             type: InsightType.debt,
             priority: InsightPriority.warning,
             title: 'Debt Repayment Progress',
-            description: 'You\'ve paid off ${progress.toStringAsFixed(0)}% of your total debt.',
-            recommendation: 'Increase debt repayments to become debt-free faster.',
+            description:
+                'You\'ve paid off ${progress.toStringAsFixed(0)}% of your total debt.',
+            recommendation:
+                'Increase debt repayments to become debt-free faster.',
             impactAmount: totalOwed,
             actionableSteps: [
               'Use debt avalanche method (highest interest first)',
@@ -439,13 +486,16 @@ class FinancialInsightsService {
 
     // Money owed to user (debtors)
     if (debtors.isNotEmpty) {
-      final totalOwedToYou = debtors.fold<double>(0, (sum, d) => sum + (d.amountOwed - d.amountRepaid));
+      final totalOwedToYou = debtors.fold<double>(
+          0, (sum, d) => sum + (d.amountOwed - d.amountRepaid));
 
       // Check for overdue receivables
-      final overdueReceivables = debtors.where((d) =>
-          d.repaymentDate != null &&
-          d.repaymentDate!.isBefore(DateTime.now()) &&
-          (d.amountOwed - d.amountRepaid) > 0).toList();
+      final overdueReceivables = debtors
+          .where((d) =>
+              d.repaymentDate != null &&
+              d.repaymentDate!.isBefore(DateTime.now()) &&
+              (d.amountOwed - d.amountRepaid) > 0)
+          .toList();
 
       if (overdueReceivables.isNotEmpty) {
         final overdueAmount = overdueReceivables.fold<double>(
@@ -455,8 +505,10 @@ class FinancialInsightsService {
           type: InsightType.debt,
           priority: InsightPriority.warning,
           title: 'Overdue Payments to Collect',
-          description: '${overdueReceivables.length} people owe you ${CurrencyFormatter.format(overdueAmount)} that is overdue.',
-          recommendation: 'Follow up on overdue payments to improve your cash flow.',
+          description:
+              '${overdueReceivables.length} people owe you ${CurrencyFormatter.format(overdueAmount)} that is overdue.',
+          recommendation:
+              'Follow up on overdue payments to improve your cash flow.',
           impactAmount: overdueAmount,
           actionableSteps: [
             'Send polite reminders to all debtors',
@@ -482,15 +534,20 @@ class FinancialInsightsService {
       final spent = budget.spent;
       final budgetAmount = budget.amount;
       final utilization = budgetAmount > 0 ? (spent / budgetAmount * 100) : 0;
+      // Per-budget threshold from the create/edit slider (80% default).
+      final warningAt =
+          budget.alertThreshold > 0 ? budget.alertThreshold : 80.0;
 
-      if (utilization >= 90) {
+      if (utilization >= 100) {
         insights.add(FinancialInsight(
           type: InsightType.budget,
           priority: InsightPriority.critical,
-          title: 'Budget Nearly Exhausted: ${budget.name}',
-          description: 'You\'ve used ${utilization.toStringAsFixed(0)}% of your ${budget.name} budget.',
-          recommendation: 'Stop spending in this category immediately or reallocate from other categories.',
-          impactAmount: budgetAmount - spent,
+          title: 'Budget Exceeded: ${budget.name}',
+          description:
+              'You\'ve used ${utilization.toStringAsFixed(0)}% of your ${budget.name} budget — over the ${budgetAmount.toStringAsFixed(0)} limit.',
+          recommendation:
+              'Stop spending in this category immediately or reallocate from other categories.',
+          impactAmount: spent - budgetAmount,
           actionableSteps: [
             'Avoid any more non-essential purchases in this category',
             'Review if reallocation from other budgets is possible',
@@ -500,13 +557,15 @@ class FinancialInsightsService {
           category: budget.category.toLowerCase(),
           entityId: budget.id.toString(),
         ));
-      } else if (utilization >= 80) {
+      } else if (utilization >= warningAt) {
         insights.add(FinancialInsight(
           type: InsightType.budget,
           priority: InsightPriority.warning,
           title: 'Budget Alert: ${budget.name}',
-          description: 'You\'ve used ${utilization.toStringAsFixed(0)}% of your ${budget.name} budget.',
-          recommendation: 'Be cautious with remaining spending in this category.',
+          description:
+              'You\'ve used ${utilization.toStringAsFixed(0)}% of your ${budget.name} budget.',
+          recommendation:
+              'Be cautious with remaining spending in this category.',
           impactAmount: budgetAmount - spent,
           actionableSteps: [
             'Track every expense in this category',
@@ -516,13 +575,17 @@ class FinancialInsightsService {
           category: budget.category.toLowerCase(),
           entityId: budget.id.toString(),
         ));
-      } else if (utilization < 50 && budget.endDate.isBefore(DateTime.now().add(const Duration(days: 7)))) {
+      } else if (utilization < 50 &&
+          budget.endDate
+              .isBefore(DateTime.now().add(const Duration(days: 7)))) {
         insights.add(FinancialInsight(
           type: InsightType.budget,
           priority: InsightPriority.positive,
           title: 'Under Budget: ${budget.name}',
-          description: 'Great job! You\'ve only used ${utilization.toStringAsFixed(0)}% of your ${budget.name} budget.',
-          recommendation: 'Consider saving the surplus or transferring it to another category.',
+          description:
+              'Great job! You\'ve only used ${utilization.toStringAsFixed(0)}% of your ${budget.name} budget.',
+          recommendation:
+              'Consider saving the surplus or transferring it to another category.',
           impactAmount: budgetAmount - spent,
           actionableSteps: [
             'Allocate surplus to savings or investments',
@@ -547,7 +610,8 @@ class FinancialInsightsService {
         priority: InsightPriority.critical,
         title: 'No Income Recorded',
         description: 'You haven\'t recorded any income sources yet.',
-        recommendation: 'Track all your income to understand your financial picture.',
+        recommendation:
+            'Track all your income to understand your financial picture.',
         impactAmount: null,
         actionableSteps: [
           'Add your salary or business income',
@@ -571,7 +635,8 @@ class FinancialInsightsService {
         type: InsightType.income,
         priority: InsightPriority.suggestion,
         title: 'Diversify Your Income',
-        description: 'All your income comes from one source. Consider diversifying for stability.',
+        description:
+            'All your income comes from one source. Consider diversifying for stability.',
         recommendation: 'Multiple income streams provide financial security.',
         impactAmount: null,
         actionableSteps: [
@@ -613,40 +678,57 @@ class FinancialInsightsService {
     // Calculate total income and expenses
     final totalIncome = incomes.fold<double>(0, (sum, i) => sum + i.amount);
     final totalExpense = expenses.fold<double>(0, (sum, e) => sum + e.amount);
-    final savingsRate = totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome * 100).toDouble() : 0.0;
+    final savingsRate = totalIncome > 0
+        ? ((totalIncome - totalExpense) / totalIncome * 100).toDouble()
+        : 0.0;
 
     // Savings score (0-30 points)
-    if (savingsRate < 0) score -= 30;
-    else if (savingsRate < 10) score -= 20;
-    else if (savingsRate < 20) score -= 10;
+    if (savingsRate < 0)
+      score -= 30;
+    else if (savingsRate < 10)
+      score -= 20;
+    else if (savingsRate < 20)
+      score -= 10;
     else if (savingsRate >= 30) score += 5; // Bonus
 
     // Emergency fund (0-20 points)
-    final totalSavings = savings.fold<double>(0, (sum, s) => sum + s.currentBalance);
+    final totalSavings =
+        savings.fold<double>(0, (sum, s) => sum + s.currentBalance);
     final monthlyExpenses = expenses.length > 0
-        ? (totalExpense / (expenses.map((e) => e.dateSpent.month).toSet().length)).toDouble()
+        ? (totalExpense /
+                (expenses.map((e) => e.dateSpent.month).toSet().length))
+            .toDouble()
         : totalExpense;
-    final emergencyMonths = monthlyExpenses > 0 ? (totalSavings / monthlyExpenses).toDouble() : 0.0;
+    final emergencyMonths =
+        monthlyExpenses > 0 ? (totalSavings / monthlyExpenses).toDouble() : 0.0;
 
-    if (emergencyMonths < 1) score -= 20;
-    else if (emergencyMonths < 3) score -= 10;
+    if (emergencyMonths < 1)
+      score -= 20;
+    else if (emergencyMonths < 3)
+      score -= 10;
     else if (emergencyMonths >= 6) score += 5;
 
     // Debt burden (0-20 points)
-    final totalDebt = creditors.fold<double>(0, (sum, c) => sum + (c.amountOwed - c.amountPaid));
-    final debtToIncome = totalIncome > 0 ? (totalDebt / totalIncome * 100).toDouble() : 0.0;
+    final totalDebt = creditors.fold<double>(
+        0, (sum, c) => sum + (c.amountOwed - c.amountPaid));
+    final debtToIncome =
+        totalIncome > 0 ? (totalDebt / totalIncome * 100).toDouble() : 0.0;
 
-    if (debtToIncome > 50) score -= 20;
-    else if (debtToIncome > 30) score -= 10;
+    if (debtToIncome > 50)
+      score -= 20;
+    else if (debtToIncome > 30)
+      score -= 10;
     else if (debtToIncome < 10 && totalDebt > 0) score += 5;
 
     // Investments (0-15 points)
-    if (investments.isEmpty) score -= 15;
+    if (investments.isEmpty)
+      score -= 15;
     else if (investments.length >= 3) score += 5;
 
     // Diversification (0-15 points)
     final incomeTypes = incomes.map((i) => i.type).toSet().length;
-    if (incomeTypes >= 3) score += 5;
+    if (incomeTypes >= 3)
+      score += 5;
     else if (incomeTypes == 1) score -= 10;
 
     // Cap score
@@ -655,8 +737,10 @@ class FinancialInsightsService {
     // Calculate breakdown values for display
     final incomeStabilityVal = (incomeTypes / 3).clamp(0.0, 1.0).toDouble();
     final savingsRateVal = (savingsRate / 100).clamp(0.0, 1.0);
-    final debtManagementVal = totalDebt == 0 ? 1.0 : (1 - debtToIncome / 100).clamp(0.0, 1.0);
-    final budgetDisciplineVal = 0.5; // Will be calculated from actual budget data
+    final debtManagementVal =
+        totalDebt == 0 ? 1.0 : (1 - debtToIncome / 100).clamp(0.0, 1.0);
+    final budgetDisciplineVal =
+        0.5; // Will be calculated from actual budget data
 
     String healthLevel;
     Color healthColor;
@@ -677,12 +761,15 @@ class FinancialInsightsService {
 
     insights.add(FinancialInsight(
       type: InsightType.health,
-      priority: score >= 60 ? InsightPriority.positive : InsightPriority.warning,
+      priority:
+          score >= 60 ? InsightPriority.positive : InsightPriority.warning,
       title: 'Financial Health Score: $score/100 - $healthLevel',
-      description: _getHealthDescription(score, savingsRate, emergencyMonths, debtToIncome),
+      description: _getHealthDescription(
+          score, savingsRate, emergencyMonths, debtToIncome),
       recommendation: _getHealthRecommendation(score),
       impactAmount: null,
-      actionableSteps: _getHealthActionItems(score, savingsRate, emergencyMonths, debtToIncome),
+      actionableSteps: _getHealthActionItems(
+          score, savingsRate, emergencyMonths, debtToIncome),
       category: 'health',
       healthScore: score,
       incomeStability: incomeStabilityVal,
@@ -692,7 +779,8 @@ class FinancialInsightsService {
     ));
   }
 
-  static String _getHealthDescription(int score, double savingsRate, double emergencyMonths, double debtToIncome) {
+  static String _getHealthDescription(int score, double savingsRate,
+      double emergencyMonths, double debtToIncome) {
     final points = <String>[];
 
     if (savingsRate >= 20) {
@@ -700,11 +788,13 @@ class FinancialInsightsService {
     } else if (savingsRate < 0) {
       points.add('Negative cash flow');
     } else {
-      points.add('Savings rate could improve (${savingsRate.toStringAsFixed(0)}%)');
+      points.add(
+          'Savings rate could improve (${savingsRate.toStringAsFixed(0)}%)');
     }
 
     if (emergencyMonths >= 6) {
-      points.add('Solid emergency fund (${emergencyMonths.toStringAsFixed(1)} months)');
+      points.add(
+          'Solid emergency fund (${emergencyMonths.toStringAsFixed(1)} months)');
     } else if (emergencyMonths < 1) {
       points.add('No emergency fund');
     }
@@ -712,7 +802,8 @@ class FinancialInsightsService {
     if (debtToIncome < 10) {
       points.add('Low debt burden');
     } else if (debtToIncome > 30) {
-      points.add('High debt-to-income ratio (${debtToIncome.toStringAsFixed(0)}%)');
+      points.add(
+          'High debt-to-income ratio (${debtToIncome.toStringAsFixed(0)}%)');
     }
 
     return points.join(' • ');
@@ -730,7 +821,8 @@ class FinancialInsightsService {
     }
   }
 
-  static List<String> _getHealthActionItems(int score, double savingsRate, double emergencyMonths, double debtToIncome) {
+  static List<String> _getHealthActionItems(int score, double savingsRate,
+      double emergencyMonths, double debtToIncome) {
     final items = <String>[];
 
     if (savingsRate < 20) {
@@ -759,31 +851,44 @@ class FinancialInsightsService {
   ) async {
     // Calculate current month totals
     final currentIncome = incomes
-        .where((i) => i.dateEarned.year == currentMonth.year && i.dateEarned.month == currentMonth.month)
+        .where((i) =>
+            i.dateEarned.year == currentMonth.year &&
+            i.dateEarned.month == currentMonth.month)
         .fold<double>(0, (sum, i) => sum + i.amount);
     final currentExpense = expenses
-        .where((e) => e.dateSpent.year == currentMonth.year && e.dateSpent.month == currentMonth.month)
+        .where((e) =>
+            e.dateSpent.year == currentMonth.year &&
+            e.dateSpent.month == currentMonth.month)
         .fold<double>(0, (sum, e) => sum + e.amount);
 
     // Calculate last month totals
     final lastIncome = incomes
-        .where((i) => i.dateEarned.year == lastMonth.year && i.dateEarned.month == lastMonth.month)
+        .where((i) =>
+            i.dateEarned.year == lastMonth.year &&
+            i.dateEarned.month == lastMonth.month)
         .fold<double>(0, (sum, i) => sum + i.amount);
     final lastExpense = expenses
-        .where((e) => e.dateSpent.year == lastMonth.year && e.dateSpent.month == lastMonth.month)
+        .where((e) =>
+            e.dateSpent.year == lastMonth.year &&
+            e.dateSpent.month == lastMonth.month)
         .fold<double>(0, (sum, e) => sum + e.amount);
 
     // Calculate trends
-    final incomeChange = lastIncome > 0 ? ((currentIncome - lastIncome) / lastIncome * 100) : 0;
-    final expenseChange = lastExpense > 0 ? ((currentExpense - lastExpense) / lastExpense * 100) : 0;
+    final incomeChange =
+        lastIncome > 0 ? ((currentIncome - lastIncome) / lastIncome * 100) : 0;
+    final expenseChange = lastExpense > 0
+        ? ((currentExpense - lastExpense) / lastExpense * 100)
+        : 0;
 
     if (incomeChange > 10) {
       insights.add(FinancialInsight(
         type: InsightType.trend,
         priority: InsightPriority.positive,
         title: 'Income Increased ${incomeChange.toStringAsFixed(0)}%',
-        description: 'Your income this month (${CurrencyFormatter.format(currentIncome)}) is higher than last month.',
-        recommendation: 'Keep up the good work! Consider saving or investing the extra income.',
+        description:
+            'Your income this month (${CurrencyFormatter.format(currentIncome)}) is higher than last month.',
+        recommendation:
+            'Keep up the good work! Consider saving or investing the extra income.',
         impactAmount: currentIncome - lastIncome,
         actionableSteps: [
           'Allocate extra income to financial goals',
@@ -797,7 +902,8 @@ class FinancialInsightsService {
         type: InsightType.trend,
         priority: InsightPriority.warning,
         title: 'Income Decreased ${incomeChange.abs().toStringAsFixed(0)}%',
-        description: 'Your income this month (${CurrencyFormatter.format(currentIncome)}) is lower than last month.',
+        description:
+            'Your income this month (${CurrencyFormatter.format(currentIncome)}) is lower than last month.',
         recommendation: 'Review the cause and plan for more stable income.',
         impactAmount: currentIncome - lastIncome,
         actionableSteps: [
@@ -814,8 +920,10 @@ class FinancialInsightsService {
         type: InsightType.trend,
         priority: InsightPriority.warning,
         title: 'Spending Increased ${expenseChange.toStringAsFixed(0)}%',
-        description: 'Your expenses this month (${CurrencyFormatter.format(currentExpense)}) are significantly higher.',
-        recommendation: 'Review what caused the increase and control discretionary spending.',
+        description:
+            'Your expenses this month (${CurrencyFormatter.format(currentExpense)}) are significantly higher.',
+        recommendation:
+            'Review what caused the increase and control discretionary spending.',
         impactAmount: currentExpense - lastExpense,
         actionableSteps: [
           'Review new expenses this month',
@@ -829,8 +937,10 @@ class FinancialInsightsService {
         type: InsightType.trend,
         priority: InsightPriority.positive,
         title: 'Spending Decreased ${expenseChange.abs().toStringAsFixed(0)}%',
-        description: 'Your expenses this month (${CurrencyFormatter.format(currentExpense)}) are lower than last month.',
-        recommendation: 'Great job! Direct the savings toward your financial goals.',
+        description:
+            'Your expenses this month (${CurrencyFormatter.format(currentExpense)}) are lower than last month.',
+        recommendation:
+            'Great job! Direct the savings toward your financial goals.',
         impactAmount: lastExpense - currentExpense,
         actionableSteps: [
           'Allocate savings to debt or investments',
@@ -844,16 +954,20 @@ class FinancialInsightsService {
   /// Generate general recommendations based on overall picture
   static void _generateRecommendations(List<FinancialInsight> insights) {
     // Count critical and warning insights
-    final criticalCount = insights.where((i) => i.priority == InsightPriority.critical).length;
-    final warningCount = insights.where((i) => i.priority == InsightPriority.warning).length;
+    final criticalCount =
+        insights.where((i) => i.priority == InsightPriority.critical).length;
+    final warningCount =
+        insights.where((i) => i.priority == InsightPriority.warning).length;
 
     if (criticalCount > 3) {
       insights.add(FinancialInsight(
         type: InsightType.recommendation,
         priority: InsightPriority.critical,
         title: 'Multiple Critical Issues Require Attention',
-        description: 'You have $criticalCount critical issues that need immediate attention.',
-        recommendation: 'Focus on one issue at a time, starting with the most urgent.',
+        description:
+            'You have $criticalCount critical issues that need immediate attention.',
+        recommendation:
+            'Focus on one issue at a time, starting with the most urgent.',
         impactAmount: null,
         actionableSteps: [
           'Address cash flow issues first',
@@ -868,8 +982,10 @@ class FinancialInsightsService {
 
   /// Format category for display
   static String _formatCategory(String category) {
-    return category.split('_').map((part) =>
-      part[0].toUpperCase() + part.substring(1)).join(' ');
+    return category
+        .split('_')
+        .map((part) => part[0].toUpperCase() + part.substring(1))
+        .join(' ');
   }
 }
 
@@ -966,11 +1082,11 @@ enum InsightType {
 
 /// Insight Priority Levels
 enum InsightPriority {
-  critical,    // Urgent action needed
-  warning,     // Should address soon
-  suggestion,  // Nice to have
-  positive,    // Good news
-  info,        // Informational
+  critical, // Urgent action needed
+  warning, // Should address soon
+  suggestion, // Nice to have
+  positive, // Good news
+  info, // Informational
 }
 
 class Color {

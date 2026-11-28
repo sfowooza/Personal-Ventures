@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/notifications/notification_helper.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/constants/category_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -128,10 +129,12 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
 
     try {
       final db = DriftService.instance;
+      final int budgetId;
 
       if (widget.budget == null) {
-        await db.into(db.budgets).insert(budget);
+        budgetId = await db.into(db.budgets).insert(budget);
       } else {
+        budgetId = widget.budget!.id;
         await db.update(db.budgets).replace(
               BudgetData(
                 id: widget.budget!.id,
@@ -153,6 +156,14 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
                 updatedAt: now,
               ),
             );
+      }
+
+      // Personal finance: (re)schedule threshold alerts for the saved budget.
+      final savedBudget = await (db.select(db.budgets)
+            ..where((tbl) => tbl.id.equals(budgetId)))
+          .getSingleOrNull();
+      if (savedBudget != null) {
+        await NotificationHelper.handleBudgetChange(savedBudget);
       }
 
       // Refresh all related providers

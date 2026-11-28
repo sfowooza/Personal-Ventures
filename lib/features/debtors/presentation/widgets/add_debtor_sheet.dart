@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/notifications/notification_helper.dart';
 import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -117,6 +118,14 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
         if (odoo.isAuthenticated) {
           await odoo.pushSingleDebtor(newId);
         }
+
+        // Personal finance: schedule the repayment-date reminder.
+        final savedDebtor = await (db.select(db.debtors)
+              ..where((tbl) => tbl.id.equals(newId)))
+            .getSingleOrNull();
+        if (savedDebtor != null) {
+          await NotificationHelper.handleDebtorChange(savedDebtor);
+        }
       } else {
         await db.update(db.debtors).replace(
               DebtorData(
@@ -148,6 +157,14 @@ class _AddDebtorSheetState extends ConsumerState<AddDebtorSheet> {
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
           await odoo.pushSingleDebtor(widget.debtor!.id);
+        }
+
+        // Personal finance: reschedule the repayment reminder after edits.
+        final savedDebtor = await (db.select(db.debtors)
+              ..where((tbl) => tbl.id.equals(widget.debtor!.id)))
+            .getSingleOrNull();
+        if (savedDebtor != null) {
+          await NotificationHelper.handleDebtorChange(savedDebtor);
         }
       }
 

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/notifications/notification_helper.dart';
 import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -153,6 +154,14 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
         if (odoo.isAuthenticated) {
           await odoo.pushSingleCreditor(newId);
         }
+
+        // Personal finance: schedule the creditor's due-date reminder.
+        final savedCreditor = await (db.select(db.creditors)
+              ..where((tbl) => tbl.id.equals(newId)))
+            .getSingleOrNull();
+        if (savedCreditor != null) {
+          await NotificationHelper.handleCreditorChange(savedCreditor);
+        }
       } else {
         await db.update(db.creditors).replace(
               CreditorData(
@@ -183,6 +192,14 @@ class _AddCreditorSheetState extends ConsumerState<AddCreditorSheet> {
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
           await odoo.pushSingleCreditor(widget.creditor!.id);
+        }
+
+        // Personal finance: reschedule the due-date reminder after edits.
+        final savedCreditor = await (db.select(db.creditors)
+              ..where((tbl) => tbl.id.equals(widget.creditor!.id)))
+            .getSingleOrNull();
+        if (savedCreditor != null) {
+          await NotificationHelper.handleCreditorChange(savedCreditor);
         }
       }
 

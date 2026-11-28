@@ -5,6 +5,7 @@ import 'package:integration_test/integration_test.dart';
 
 import 'package:personal_ventures/main.dart';
 import 'package:personal_ventures/features/settings/presentation/screens/settings_screen.dart';
+import 'package:personal_ventures/features/settings/presentation/widgets/settings_section.dart';
 import 'package:personal_ventures/services/google_sheets_service.dart';
 
 void main() {
@@ -55,7 +56,8 @@ void main() {
       );
 
       expect(exportButton, findsOneWidget,
-          reason: 'Google Sheets backup button should have blue cloud_upload icon');
+          reason:
+              'Google Sheets backup button should have blue cloud_upload icon');
     });
 
     testWidgets(
@@ -335,12 +337,13 @@ void main() {
           reason: 'Table icon should be shown');
 
       expect(
-          find.textContaining('create a Google Sheet with all your financial data'),
+          find.textContaining(
+              'create a Google Sheet with all your financial data'),
           findsOneWidget,
           reason: 'Should describe what sync does');
 
-      expect(find.textContaining('sync it to your Google account'),
-          findsOneWidget,
+      expect(
+          find.textContaining('sync it to your Google account'), findsOneWidget,
           reason: 'Should mention Google account sync');
 
       // Verify all data types are mentioned
@@ -430,7 +433,8 @@ void main() {
           reason: 'Loading should start on third attempt');
     });
 
-    testWidgets('Export button is properly positioned in Data Management section',
+    testWidgets(
+        'Export button is properly positioned in Data Management section',
         (WidgetTester tester) async {
       // ARRANGE
       await tester.pumpWidget(testWidget);
@@ -439,8 +443,7 @@ void main() {
       // ACT & ASSERT
       final dataManagementSection = find.byWidgetPredicate(
         (widget) =>
-            widget is SettingsSection &&
-            widget.title == 'Data Management',
+            widget is SettingsSection && widget.title == 'Data Management',
       );
 
       expect(dataManagementSection, findsOneWidget,
@@ -498,8 +501,9 @@ void main() {
             widget is ElevatedButton &&
             widget.child != null &&
             widget.child is Row &&
-            (widget.child as Row).children.any((child) =>
-                child is Icon && child.icon == Icons.sync),
+            (widget.child as Row)
+                .children
+                .any((child) => child is Icon && child.icon == Icons.sync),
       );
 
       expect(syncButtonWithIcon, findsOneWidget,
@@ -549,7 +553,8 @@ void main() {
 
       // ASSERT - Should only show one loading dialog
       expect(find.byType(CircularProgressIndicator), findsOneWidget,
-          reason: 'Should handle rapid taps gracefully - only one loading dialog');
+          reason:
+              'Should handle rapid taps gracefully - only one loading dialog');
     });
 
     testWidgets('Export flow maintains UI responsiveness during loading',
@@ -603,7 +608,8 @@ void main() {
       );
 
       expect(exportButton, findsOneWidget,
-          reason: 'Export button should have visual indicators (icon, title, subtitle)');
+          reason:
+              'Export button should have visual indicators (icon, title, subtitle)');
 
       // Verify icon is visible and identifiable
       final cloudUploadIcon = find.byIcon(Icons.cloud_upload);
@@ -634,8 +640,8 @@ void main() {
 
       // Verify content column structure
       final columnContent = find.descendant(
-        alertDialog,
-        find.byType(Column),
+        of: alertDialog,
+        matching: find.byType(Column),
       );
 
       expect(columnContent, findsAtLeastNWidgets(1),

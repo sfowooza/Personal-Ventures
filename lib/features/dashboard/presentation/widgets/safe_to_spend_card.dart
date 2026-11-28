@@ -40,7 +40,11 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
 
     try {
       final entityId = ref.read(entityContextProvider);
-      final result = await SafeToSpendService.calculate(entityId: entityId);
+      final buffer = await SafeToSpendService.getMinBalance();
+      final result = await SafeToSpendService.calculate(
+        entityId: entityId,
+        minBalance: buffer,
+      );
       if (mounted) {
         setState(() {
           _result = result;
@@ -52,6 +56,23 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  /// Let the user keep a minimum balance buffer out of "safe to spend".
+  Future<void> _editMinBalance() async {
+    final initial = await SafeToSpendService.getMinBalance();
+    // Never use context across an async gap — the card may have been disposed.
+    if (!mounted) return;
+
+    final value = await showDialog<double>(
+      context: context,
+      builder: (_) => _MinimumBalanceDialog(initial: initial),
+    );
+    if (value == null || !mounted) return;
+
+    await SafeToSpendService.setMinBalance(value);
+    if (!mounted) return;
+    await _loadData();
   }
 
   @override
@@ -93,8 +114,8 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
                   ),
                   characterDelay: const Duration(milliseconds: 20),
                   style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.white.withOpacity(0.9),
-                      ),
+                    color: Colors.white.withOpacity(0.9),
+                  ),
                 ),
               ],
             ),
@@ -158,19 +179,22 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
               const SizedBox(width: 8),
               TextAnimator(
                 'Safe to Spend',
-                incomingEffect:
-                    WidgetTransitionEffects.incomingSlideInFromLeft(
+                incomingEffect: WidgetTransitionEffects.incomingSlideInFromLeft(
                   duration: const Duration(milliseconds: 500),
                 ),
                 characterDelay: const Duration(milliseconds: 20),
                 style: theme.textTheme.titleMedium?.copyWith(
-                      color: Colors.white.withOpacity(0.9),
-                    ),
+                  color: Colors.white.withOpacity(0.9),
+                ),
               ),
               const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.tune, color: Colors.white, size: 20),
+                tooltip: 'Set minimum balance buffer',
+                onPressed: _editMinBalance,
+              ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(8),
@@ -178,8 +202,8 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
                 child: Text(
                   '${r.daysRemainingInMonth} days left',
                   style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white,
-                      ),
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ],
@@ -191,14 +215,17 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
           Text(
             CurrencyFormatter.format(r.safeToSpend),
             style: theme.textTheme.headlineMedium?.copyWith(
-                  color: amountColor,
-                  fontWeight: FontWeight.bold,
-                ),
-          ).animate().fadeIn(duration: 600.ms, curve: Curves.easeOutCubic).scale(
-                  delay: 200.ms,
-                  duration: 500.ms,
-                  curve: Curves.easeOutCubic,
-                ),
+              color: amountColor,
+              fontWeight: FontWeight.bold,
+            ),
+          )
+              .animate()
+              .fadeIn(duration: 600.ms, curve: Curves.easeOutCubic)
+              .scale(
+                delay: 200.ms,
+                duration: 500.ms,
+                curve: Curves.easeOutCubic,
+              ),
 
           const SizedBox(height: 4),
 
@@ -206,8 +233,8 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
           Text(
             '${CurrencyFormatter.format(r.dailySafeToSpend)} / day',
             style: theme.textTheme.bodyMedium?.copyWith(
-                  color: Colors.white.withOpacity(0.8),
-                ),
+              color: Colors.white.withOpacity(0.8),
+            ),
           ),
 
           const SizedBox(height: 16),
@@ -238,10 +265,16 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
             ),
         ],
       ),
-    ).animate()
-     .fadeIn(duration: 600.ms, curve: Curves.easeOutCubic)
-     .slideY(begin: 0.2, end: 0, duration: 600.ms, curve: Curves.easeOutCubic)
-     .scale(begin: const Offset(0.97, 0.97), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic);
+    )
+        .animate()
+        .fadeIn(duration: 600.ms, curve: Curves.easeOutCubic)
+        .slideY(
+            begin: 0.2, end: 0, duration: 600.ms, curve: Curves.easeOutCubic)
+        .scale(
+            begin: const Offset(0.97, 0.97),
+            end: const Offset(1.0, 1.0),
+            duration: 600.ms,
+            curve: Curves.easeOutCubic);
   }
 
   Widget _buildBreakdownRow(String label, String value, ThemeData theme) {
@@ -252,19 +285,75 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withOpacity(0.7),
-                ),
+              color: Colors.white.withOpacity(0.7),
+            ),
           ),
           const Spacer(),
           Text(
             value,
             style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withOpacity(0.9),
-                  fontWeight: FontWeight.w500,
-                ),
+              color: Colors.white.withOpacity(0.9),
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Owns its controller for the lifetime of the dialog, so it is never disposed
+/// while the route is still animating out (which caused a red screen).
+class _MinimumBalanceDialog extends StatefulWidget {
+  final double initial;
+
+  const _MinimumBalanceDialog({required this.initial});
+
+  @override
+  State<_MinimumBalanceDialog> createState() => _MinimumBalanceDialogState();
+}
+
+class _MinimumBalanceDialogState extends State<_MinimumBalanceDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: widget.initial.toStringAsFixed(0),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Minimum balance buffer'),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.number,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'Amount to keep aside (UGX)',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () =>
+              Navigator.pop(context, double.tryParse(_controller.text) ?? 0),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

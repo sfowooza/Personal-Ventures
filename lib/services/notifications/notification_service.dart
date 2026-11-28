@@ -153,7 +153,8 @@ class NotificationService {
 
   // Storage keys
   static const String _settingsKey = 'notification_settings';
-  static const String _permissionsRequestedKey = 'notification_permissions_requested';
+  static const String _permissionsRequestedKey =
+      'notification_permissions_requested';
 
   // Notification channel IDs
   static const String _budgetAlertsChannel = 'budget_alerts';
@@ -180,7 +181,8 @@ class NotificationService {
     tz.setLocalLocation(tz.getLocation('UTC'));
 
     // Android initialization settings
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
 
     // iOS initialization settings
     const iosSettings = DarwinInitializationSettings(
@@ -284,8 +286,8 @@ class NotificationService {
   /// Request notification permissions
   static Future<bool> requestPermissions() async {
     // Check if we've already requested permissions
-    final alreadyRequested = await SecureStorageService()
-        .containsKey(_permissionsRequestedKey);
+    final alreadyRequested =
+        await SecureStorageService().containsKey(_permissionsRequestedKey);
 
     if (alreadyRequested) {
       return await checkPermissions();
@@ -319,15 +321,17 @@ class NotificationService {
   static Future<bool> checkPermissions() async {
     // Android
     final androidStatus = await _notifications
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.areNotificationsEnabled() ?? false;
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>()
+            ?.areNotificationsEnabled() ??
+        false;
 
     // iOS
     final iosSettings = await _notifications
-        .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin>()
-        ?.checkPermissions() ?? null;
+            .resolvePlatformSpecificImplementation<
+                IOSFlutterLocalNotificationsPlugin>()
+            ?.checkPermissions() ??
+        null;
 
     final iosGranted = iosSettings?.isEnabled ?? false;
 
@@ -364,7 +368,8 @@ class NotificationService {
   }
 
   /// Schedule creditor due date reminder
-  static Future<void> scheduleCreditorDueDateReminder(CreditorData creditor) async {
+  static Future<void> scheduleCreditorDueDateReminder(
+      CreditorData creditor) async {
     final settings = await getSettings();
     if (!settings.creditorReminders) return;
 
@@ -395,7 +400,8 @@ class NotificationService {
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.dateAndTime,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       payload: 'creditor_${creditor.id}',
     );
   }
@@ -432,47 +438,46 @@ class NotificationService {
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.dateAndTime,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       payload: 'debtor_${debtor.id}',
     );
   }
 
-  /// Schedule budget threshold alert
+  /// Show budget alerts for the configured threshold tier and an explicit
+  /// 100% "exceeded" tier. Notification IDs include the tier, so crossing the
+  /// same tier again replaces the previous alert instead of stacking copies.
   static Future<void> scheduleBudgetThresholdAlert(BudgetData budget) async {
     final settings = await getSettings();
     if (!settings.budgetAlerts) return;
 
-    if (budget.amount == 0) return;
+    if (budget.amount <= 0) return;
 
     final percentage = (budget.spent / budget.amount) * 100;
+    final warningThreshold =
+        settings.budgetAlertThreshold.clamp(1, 100).toInt();
 
-    // Check different threshold levels
-    final thresholds = [50, 75, 90, 100];
-    for (final threshold in thresholds) {
-      if (percentage >= threshold && percentage < threshold + 10) {
-        final notificationId = _budgetAlertIdBase + budget.id + threshold;
+    for (final threshold in <int>{warningThreshold, 100}) {
+      if (percentage < threshold) continue;
 
-        String message;
-        if (percentage >= 100) {
-          message = 'You have exceeded your ${budget.name} budget! Spent: ${percentage.toStringAsFixed(0)}%';
-        } else {
-          message = 'You have used ${percentage.toStringAsFixed(0)}% of your ${budget.name} budget';
-        }
+      final notificationId = _budgetAlertIdBase + budget.id + threshold;
+      final isExceeded = threshold >= 100;
+      final title = isExceeded ? 'Budget Exceeded' : 'Budget Alert';
+      final message = isExceeded
+          ? 'You have exceeded your ${budget.name} budget! Spent: ${percentage.toStringAsFixed(0)}%'
+          : 'You have used ${percentage.toStringAsFixed(0)}% of your ${budget.name} budget';
 
-        await _notifications.show(
-          notificationId,
-          'Budget Alert',
-          message,
-          _getNotificationDetails(
-            _budgetAlertsChannel,
-            percentage >= 100 ? NotificationPriority.urgent : NotificationPriority.high,
-            settings,
-          ),
-          payload: 'budget_${budget.id}',
-        );
-
-        break; // Only show one alert per budget check
-      }
+      await _notifications.show(
+        notificationId,
+        title,
+        message,
+        _getNotificationDetails(
+          _budgetAlertsChannel,
+          isExceeded ? NotificationPriority.urgent : NotificationPriority.high,
+          settings,
+        ),
+        payload: 'budget_${budget.id}',
+      );
     }
   }
 
@@ -498,10 +503,12 @@ class NotificationService {
 
         if (percentage >= 100) {
           title = '🎉 Savings Goal Achieved!';
-          message = 'Congratulations! You\'ve reached your ${savings.accountName} savings goal of ${savings.targetAmount.toStringAsFixed(0)}!';
+          message =
+              'Congratulations! You\'ve reached your ${savings.accountName} savings goal of ${savings.targetAmount.toStringAsFixed(0)}!';
         } else {
           title = '💰 Savings Milestone';
-          message = 'You\'ve reached ${milestone}% of your ${savings.accountName} savings goal!';
+          message =
+              'You\'ve reached ${milestone}% of your ${savings.accountName} savings goal!';
         }
 
         await _notifications.show(
@@ -510,7 +517,9 @@ class NotificationService {
           message,
           _getNotificationDetails(
             _savingsGoalsChannel,
-            percentage >= 100 ? NotificationPriority.high : NotificationPriority.normal,
+            percentage >= 100
+                ? NotificationPriority.high
+                : NotificationPriority.normal,
             settings,
           ),
           payload: 'savings_${savings.id}',
@@ -542,7 +551,8 @@ class NotificationService {
     final trend = isPositive ? 'increased' : 'decreased';
 
     final title = '$emoji Investment Update';
-    final message = '${investment.name} has $trend by ${percentageChange.abs().toStringAsFixed(1)}%. '
+    final message =
+        '${investment.name} has $trend by ${percentageChange.abs().toStringAsFixed(1)}%. '
         'Current value: ${investment.currentValue.toStringAsFixed(2)}';
 
     await _notifications.show(
@@ -599,7 +609,8 @@ class NotificationService {
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       payload: 'daily_summary_${date.toIso8601String()}',
     );
   }
@@ -629,7 +640,8 @@ class NotificationService {
 
     if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) return;
 
-    final notificationId = _summaryIdBase + weekStart.day + (weekStart.month * 100) + 10000;
+    final notificationId =
+        _summaryIdBase + weekStart.day + (weekStart.month * 100) + 10000;
 
     final netAmount = totalIncome - totalExpense;
     final emoji = netAmount >= 0 ? '📊' : '📉';
@@ -646,7 +658,8 @@ class NotificationService {
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       payload: 'weekly_summary_${weekStart.toIso8601String()}',
     );
   }
@@ -676,7 +689,8 @@ class NotificationService {
 
     if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) return;
 
-    final notificationId = _summaryIdBase + monthStart.day + (monthStart.month * 100) + 20000;
+    final notificationId =
+        _summaryIdBase + monthStart.day + (monthStart.month * 100) + 20000;
 
     final netAmount = totalIncome - totalExpense;
     final emoji = netAmount >= 0 ? '📈' : '📉';
@@ -693,7 +707,8 @@ class NotificationService {
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.dayOfMonthAndTime,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       payload: 'monthly_summary_${monthStart.toIso8601String()}',
     );
   }
