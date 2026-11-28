@@ -14,6 +14,8 @@ import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/state/entity_context_provider.dart';
 import '../../../../services/budget_tracker_service.dart';
 
+import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
+
 class AddExpenseSheet extends ConsumerStatefulWidget {
   final ExpenseData? expenseToEdit;
 
@@ -44,13 +46,35 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
   bool get _isEditMode => widget.expenseToEdit != null;
 
   final Map<ExpenseCategory, List<String>> _subcategories = {
-    ExpenseCategory.family: ['Rent', 'Utilities', 'Maintenance', 'Furniture', 'Other'],
+    ExpenseCategory.family: [
+      'Rent',
+      'Utilities',
+      'Maintenance',
+      'Furniture',
+      'Other'
+    ],
     ExpenseCategory.personal: ['Clothing', 'Grooming', 'Health', 'Other'],
-    ExpenseCategory.business: ['Office Supplies', 'Travel', 'Marketing', 'Other'],
+    ExpenseCategory.business: [
+      'Office Supplies',
+      'Travel',
+      'Marketing',
+      'Other'
+    ],
     ExpenseCategory.education: ['Tuition', 'Books', 'Courses', 'Other'],
     ExpenseCategory.healthcare: ['Doctor', 'Medicine', 'Insurance', 'Other'],
-    ExpenseCategory.transport: ['Fuel', 'Public Transport', 'Maintenance', 'Other'],
-    ExpenseCategory.utilities: ['Electricity', 'Water', 'Internet', 'Phone', 'Other'],
+    ExpenseCategory.transport: [
+      'Fuel',
+      'Public Transport',
+      'Maintenance',
+      'Other'
+    ],
+    ExpenseCategory.utilities: [
+      'Electricity',
+      'Water',
+      'Internet',
+      'Phone',
+      'Other'
+    ],
     ExpenseCategory.food: ['Groceries', 'Dining Out', 'Snacks', 'Other'],
     ExpenseCategory.entertainment: ['Movies', 'Games', 'Events', 'Other'],
     ExpenseCategory.shopping: ['Electronics', 'Clothing', 'Home', 'Other'],
@@ -123,29 +147,37 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
 
       if (_isEditMode) {
         await db.update(db.expenses).replace(
-          ExpenseData(
-            id: widget.expenseToEdit!.id,
-            entityId: widget.expenseToEdit!.entityId,
-            dateSpent: _selectedDate,
-            amount: amount,
-            description: _descriptionController.text,
-            category: _selectedCategory.name,
-            subcategory: _selectedSubcategory,
-            method: _selectedMethod.name,
-            vendor: _vendorController.text.isEmpty ? null : _vendorController.text,
-            location: _locationController.text.isEmpty ? null : _locationController.text,
-            notes: _notesController.text.isEmpty ? null : _notesController.text,
-            tags: [],
-            isPlanned: _isPlanned,
-            budgetId: widget.expenseToEdit!.budgetId,
-            isRecurring: _isRecurring,
-            recurringDay: _isRecurring && _recurringDay != null ? _recurringDay : null,
-            recurringFrequency: _isRecurring ? 'monthly' : null,
-            receiptPaths: _receiptPaths,
-            createdAt: widget.expenseToEdit!.createdAt,
-            updatedAt: now,
-          ),
-        );
+              ExpenseData(
+                id: widget.expenseToEdit!.id,
+                entityId: widget.expenseToEdit!.entityId,
+                dateSpent: _selectedDate,
+                amount: amount,
+                description: _descriptionController.text,
+                category: _selectedCategory.name,
+                subcategory: _selectedSubcategory,
+                method: _selectedMethod.name,
+                vendor: _vendorController.text.isEmpty
+                    ? null
+                    : _vendorController.text,
+                location: _locationController.text.isEmpty
+                    ? null
+                    : _locationController.text,
+                notes: _notesController.text.isEmpty
+                    ? null
+                    : _notesController.text,
+                tags: [],
+                isPlanned: _isPlanned,
+                budgetId: widget.expenseToEdit!.budgetId,
+                isRecurring: _isRecurring,
+                recurringDay: _isRecurring && _recurringDay != null
+                    ? _recurringDay
+                    : null,
+                recurringFrequency: _isRecurring ? 'monthly' : null,
+                receiptPaths: _receiptPaths,
+                createdAt: widget.expenseToEdit!.createdAt,
+                updatedAt: now,
+              ),
+            );
 
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
@@ -179,7 +211,9 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
           recurringDay: _isRecurring && _recurringDay != null
               ? drift.Value(_recurringDay)
               : const drift.Value.absent(),
-          recurringFrequency: _isRecurring ? const drift.Value('monthly') : const drift.Value.absent(),
+          recurringFrequency: _isRecurring
+              ? const drift.Value('monthly')
+              : const drift.Value.absent(),
           receiptPaths: _receiptPaths,
           createdAt: now,
           updatedAt: now,
@@ -187,7 +221,8 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
 
         final newId = await db.into(db.expenses).insert(expense);
 
-        await BudgetTrackerService.trackExpense(db, _selectedCategory.name, amount);
+        await BudgetTrackerService.trackExpense(
+            db, _selectedCategory.name, amount);
 
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
@@ -201,7 +236,9 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_isEditMode ? 'Expense updated successfully' : 'Expense added successfully'),
+            content: Text(_isEditMode
+                ? 'Expense updated successfully'
+                : 'Expense added successfully'),
             backgroundColor: Colors.green,
           ),
         );
@@ -225,7 +262,8 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Expense'),
-        content: Text('Are you sure you want to delete "${widget.expenseToEdit!.description}"?'),
+        content: Text(
+            'Are you sure you want to delete "${widget.expenseToEdit!.description}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -245,7 +283,9 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
 
     if (confirmed == true) {
       final db = DriftService.instance;
-      await (db.delete(db.expenses)..where((tbl) => tbl.id.equals(widget.expenseToEdit!.id))).go();
+      await (db.delete(db.expenses)
+            ..where((tbl) => tbl.id.equals(widget.expenseToEdit!.id)))
+          .go();
 
       await ref.read(stateRefreshServiceProvider).refreshAll(ref);
 
@@ -277,444 +317,447 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            theme.colorScheme.surface,
-            theme.colorScheme.surfaceContainerLowest,
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              theme.colorScheme.surface,
+              theme.colorScheme.surfaceContainerLowest,
+            ],
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.15),
+              blurRadius: 20,
+              spreadRadius: 0,
+              offset: const Offset(0, -5),
+            ),
           ],
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 20,
-            spreadRadius: 0,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.outlineVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          )
-              .animate()
-              .fadeIn(duration: 200.ms)
-              .slideY(begin: -0.3, end: 0),
+        child: Column(
+          children: [
+            // Handle bar
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ).animate().fadeIn(duration: 200.ms).slideY(begin: -0.3, end: 0),
 
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Row(
-              children: [
-                Icon(
-                  _isEditMode ? Icons.edit : Icons.remove_circle,
-                  color: Colors.red,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  _isEditMode ? 'Edit Expense' : 'Add Expense',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          )
-              .animate(delay: 50.ms)
-              .fadeIn(duration: 250.ms)
-              .slideY(begin: -0.2, end: 0),
-
-          const Divider()
-              .animate(delay: 100.ms)
-              .fadeIn(duration: 200.ms),
-
-          // Form
-          Expanded(
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
+            // Header
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
                 children: [
-                  // Amount
-                  TextFormField(
-                    controller: _amountController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      _ThousandsSeparatorInputFormatter(),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: 'Amount',
-                      hintText: '0',
-                      border: const OutlineInputBorder(),
-                      prefixText: 'UGX ',
-                      prefixIcon: const Icon(Icons.money),
-                      helperText: 'Amount in Ugandan Shillings (UGX)',
-                      helperStyle: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
+                  Icon(
+                    _isEditMode ? Icons.edit : Icons.remove_circle,
+                    color: Colors.red,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    _isEditMode ? 'Edit Expense' : 'Add Expense',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            )
+                .animate(delay: 50.ms)
+                .fadeIn(duration: 250.ms)
+                .slideY(begin: -0.2, end: 0),
+
+            const Divider().animate(delay: 100.ms).fadeIn(duration: 200.ms),
+
+            // Form
+            Expanded(
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    // Amount
+                    TextFormField(
+                      controller: _amountController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        ThousandsSeparatorInputFormatter(),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Amount',
+                        hintText: '0',
+                        border: const OutlineInputBorder(),
+                        prefixText: 'UGX ',
+                        prefixIcon: const Icon(Icons.money),
+                        helperText: 'Amount in Ugandan Shillings (UGX)',
+                        helperStyle: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter an amount';
-                      }
-                      return null;
-                    },
-                  )
-                      .animate(delay: 150.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter an amount';
+                        }
+                        return null;
+                      },
+                    )
+                        .animate(delay: 150.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
 
-                  // Description
-                  TextFormField(
-                    controller: _descriptionController,
-                    decoration: const InputDecoration(
-                      labelText: 'Description',
-                      hintText: 'e.g., Grocery Shopping',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.description),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter a description';
-                      }
-                      return null;
-                    },
-                  )
-                      .animate(delay: 200.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
-
-                  // Date Picker
-                  InkWell(
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: _selectedDate,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2030),
-                      );
-                      if (picked != null) {
-                        setState(() => _selectedDate = picked);
-                      }
-                    },
-                    child: InputDecorator(
+                    // Description
+                    TextFormField(
+                      controller: _descriptionController,
                       decoration: const InputDecoration(
-                        labelText: 'Date Spent',
+                        labelText: 'Description',
+                        hintText: 'e.g., Grocery Shopping',
                         border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.calendar_today),
+                        prefixIcon: Icon(Icons.description),
                       ),
-                      child: Text(_formatDate(_selectedDate)),
-                    ),
-                  )
-                      .animate(delay: 250.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter a description';
+                        }
+                        return null;
+                      },
+                    )
+                        .animate(delay: 200.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
 
-                  // Category Dropdown
-                  DropdownButtonFormField<ExpenseCategory>(
-                    value: _selectedCategory,
-                    decoration: const InputDecoration(
-                      labelText: 'Category',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.category),
-                    ),
-                    items: ExpenseCategory.values.map((category) {
-                      return DropdownMenuItem(
-                        value: category,
-                        child: Text(_formatEnum(category.name)),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() {
-                          _selectedCategory = value;
-                          _selectedSubcategory = null;
-                        });
-                      }
-                    },
-                  )
-                      .animate(delay: 300.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
+                    // Date Picker
+                    InkWell(
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _selectedDate,
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(2030),
+                        );
+                        if (picked != null) {
+                          setState(() => _selectedDate = picked);
+                        }
+                      },
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Date Spent',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.calendar_today),
+                        ),
+                        child: Text(_formatDate(_selectedDate)),
+                      ),
+                    )
+                        .animate(delay: 250.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
 
-                  // Subcategory Dropdown (if available)
-                  if (_subcategories[_selectedCategory] != null &&
-                      _subcategories[_selectedCategory]!.isNotEmpty)
-                    DropdownButtonFormField<String>(
-                      value: _selectedSubcategory,
+                    // Category Dropdown
+                    DropdownButtonFormField<ExpenseCategory>(
+                      value: _selectedCategory,
                       decoration: const InputDecoration(
-                        labelText: 'Subcategory',
+                        labelText: 'Category',
                         border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.subdirectory_arrow_right),
+                        prefixIcon: Icon(Icons.category),
                       ),
-                      items: _subcategories[_selectedCategory]!.map((subcategory) {
+                      items: ExpenseCategory.values.map((category) {
                         return DropdownMenuItem(
-                          value: subcategory,
-                          child: Text(subcategory),
+                          value: category,
+                          child: Text(_formatEnum(category.name)),
                         );
                       }).toList(),
                       onChanged: (value) {
-                        setState(() => _selectedSubcategory = value);
+                        if (value != null) {
+                          setState(() {
+                            _selectedCategory = value;
+                            _selectedSubcategory = null;
+                          });
+                        }
                       },
                     )
-                        .animate(delay: 350.ms)
+                        .animate(delay: 300.ms)
                         .fadeIn(duration: 300.ms)
                         .slideY(begin: 0.1, end: 0),
-                  if (_subcategories[_selectedCategory] != null &&
-                      _subcategories[_selectedCategory]!.isNotEmpty)
                     const SizedBox(height: 16),
 
-                  // Payment Method Dropdown
-                  DropdownButtonFormField<PaymentMethod>(
-                    value: _selectedMethod,
-                    decoration: const InputDecoration(
-                      labelText: 'Payment Method',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.payment),
-                    ),
-                    items: PaymentMethod.values.map((method) {
-                      return DropdownMenuItem(
-                        value: method,
-                        child: Text(_formatEnum(method.name)),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _selectedMethod = value);
-                      }
-                    },
-                  )
-                      .animate(delay: 400.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
-
-                  // Vendor
-                  TextFormField(
-                    controller: _vendorController,
-                    decoration: const InputDecoration(
-                      labelText: 'Vendor (Optional)',
-                      hintText: 'e.g., Shoprite',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.store),
-                    ),
-                  )
-                      .animate(delay: 450.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
-
-                  // Location
-                  TextFormField(
-                    controller: _locationController,
-                    decoration: const InputDecoration(
-                      labelText: 'Location (Optional)',
-                      hintText: 'e.g., Acacia Mall',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.location_on),
-                    ),
-                  )
-                      .animate(delay: 500.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
-
-                  // Planned Toggle
-                  SwitchListTile(
-                    title: const Text('Planned Expense'),
-                    subtitle: const Text('Enable if this was a budgeted expense'),
-                    value: _isPlanned,
-                    onChanged: (value) {
-                      setState(() => _isPlanned = value);
-                    },
-                  )
-                      .animate(delay: 550.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 8),
-
-                  // Recurring Toggle
-                  SwitchListTile(
-                    title: const Text('Recurring Expense'),
-                    subtitle: const Text('Enable if this is a recurring payment'),
-                    value: _isRecurring,
-                    onChanged: (value) {
-                      setState(() => _isRecurring = value);
-                    },
-                  )
-                      .animate(delay: 600.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  if (_isRecurring) ...[
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<int>(
-                      value: _recurringDay,
-                      decoration: const InputDecoration(
-                        labelText: 'Recurring Day',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.event_repeat),
-                      ),
-                      items: List.generate(28, (index) => index + 1).map((day) {
-                        return DropdownMenuItem(
-                          value: day,
-                          child: Text('Day $day'),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() => _recurringDay = value);
-                      },
-                    )
-                        .animate(delay: 650.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
-                  ],
-                  const SizedBox(height: 16),
-
-                  // Notes
-                  TextFormField(
-                    controller: _notesController,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Notes (Optional)',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.note),
-                    ),
-                  )
-                      .animate(delay: 700.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
-
-                  // Receipt Attachments
-                  Row(
-                    children: [
-                      const Icon(Icons.receipt, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Receipts (${_receiptPaths.length})',
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: _pickReceiptImage,
-                        icon: const Icon(Icons.add_a_photo, size: 18),
-                        label: const Text('Add'),
-                      ),
-                    ],
-                  )
-                      .animate(delay: 750.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  if (_receiptPaths.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 100,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _receiptPaths.length,
-                        itemBuilder: (context, index) {
-                          return Stack(
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.file(
-                                    File(_receiptPaths[index]),
-                                    width: 100,
-                                    height: 100,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                top: 4,
-                                right: 12,
-                                child: GestureDetector(
-                                  onTap: () => _removeReceipt(index),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.red,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.close,
-                                      size: 16,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+                    // Subcategory Dropdown (if available)
+                    if (_subcategories[_selectedCategory] != null &&
+                        _subcategories[_selectedCategory]!.isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        value: _selectedSubcategory,
+                        decoration: const InputDecoration(
+                          labelText: 'Subcategory',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.subdirectory_arrow_right),
+                        ),
+                        items: _subcategories[_selectedCategory]!
+                            .map((subcategory) {
+                          return DropdownMenuItem(
+                            value: subcategory,
+                            child: Text(subcategory),
                           );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() => _selectedSubcategory = value);
                         },
+                      )
+                          .animate(delay: 350.ms)
+                          .fadeIn(duration: 300.ms)
+                          .slideY(begin: 0.1, end: 0),
+                    if (_subcategories[_selectedCategory] != null &&
+                        _subcategories[_selectedCategory]!.isNotEmpty)
+                      const SizedBox(height: 16),
+
+                    // Payment Method Dropdown
+                    DropdownButtonFormField<PaymentMethod>(
+                      value: _selectedMethod,
+                      decoration: const InputDecoration(
+                        labelText: 'Payment Method',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.payment),
                       ),
-                    ),
+                      items: PaymentMethod.values.map((method) {
+                        return DropdownMenuItem(
+                          value: method,
+                          child: Text(_formatEnum(method.name)),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _selectedMethod = value);
+                        }
+                      },
+                    )
+                        .animate(delay: 400.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Vendor
+                    TextFormField(
+                      controller: _vendorController,
+                      decoration: const InputDecoration(
+                        labelText: 'Vendor (Optional)',
+                        hintText: 'e.g., Shoprite',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.store),
+                      ),
+                    )
+                        .animate(delay: 450.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Location
+                    TextFormField(
+                      controller: _locationController,
+                      decoration: const InputDecoration(
+                        labelText: 'Location (Optional)',
+                        hintText: 'e.g., Acacia Mall',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.location_on),
+                      ),
+                    )
+                        .animate(delay: 500.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Planned Toggle
+                    SwitchListTile(
+                      title: const Text('Planned Expense'),
+                      subtitle:
+                          const Text('Enable if this was a budgeted expense'),
+                      value: _isPlanned,
+                      onChanged: (value) {
+                        setState(() => _isPlanned = value);
+                      },
+                    )
+                        .animate(delay: 550.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 8),
+
+                    // Recurring Toggle
+                    SwitchListTile(
+                      title: const Text('Recurring Expense'),
+                      subtitle:
+                          const Text('Enable if this is a recurring payment'),
+                      value: _isRecurring,
+                      onChanged: (value) {
+                        setState(() => _isRecurring = value);
+                      },
+                    )
+                        .animate(delay: 600.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    if (_isRecurring) ...[
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int>(
+                        value: _recurringDay,
+                        decoration: const InputDecoration(
+                          labelText: 'Recurring Day',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.event_repeat),
+                        ),
+                        items:
+                            List.generate(28, (index) => index + 1).map((day) {
+                          return DropdownMenuItem(
+                            value: day,
+                            child: Text('Day $day'),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() => _recurringDay = value);
+                        },
+                      )
+                          .animate(delay: 650.ms)
+                          .fadeIn(duration: 300.ms)
+                          .slideY(begin: 0.1, end: 0),
+                    ],
+                    const SizedBox(height: 16),
+
+                    // Notes
+                    TextFormField(
+                      controller: _notesController,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Notes (Optional)',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.note),
+                      ),
+                    )
+                        .animate(delay: 700.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Receipt Attachments
+                    Row(
+                      children: [
+                        const Icon(Icons.receipt, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Receipts (${_receiptPaths.length})',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: _pickReceiptImage,
+                          icon: const Icon(Icons.add_a_photo, size: 18),
+                          label: const Text('Add'),
+                        ),
+                      ],
+                    )
+                        .animate(delay: 750.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    if (_receiptPaths.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 100,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _receiptPaths.length,
+                          itemBuilder: (context, index) {
+                            return Stack(
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.file(
+                                      File(_receiptPaths[index]),
+                                      width: 100,
+                                      height: 100,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 4,
+                                  right: 12,
+                                  child: GestureDetector(
+                                    onTap: () => _removeReceipt(index),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.red,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.close,
+                                        size: 16,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
                   ],
-                  const SizedBox(height: 24),
+                ),
+              ),
+            ),
+
+            // Save Button
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GradientButton(
+                    text: _isEditMode ? 'Update Expense' : 'Save Expense',
+                    onPressed: _saveExpense,
+                    icon: _isEditMode ? Icons.update : Icons.check,
+                    gradientColors: [
+                      theme.colorScheme.error,
+                      theme.colorScheme.error.withOpacity(0.8),
+                    ],
+                  )
+                      .animate(delay: 800.ms)
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.2, end: 0),
+                  if (_isEditMode) ...[
+                    const SizedBox(height: 12),
+                    GradientButton(
+                      text: 'Delete Expense',
+                      onPressed: _deleteExpense,
+                      icon: Icons.delete,
+                      gradientColors: [Colors.red, Colors.red.withOpacity(0.8)],
+                    )
+                        .animate(delay: 850.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.2, end: 0),
+                  ],
                 ],
               ),
             ),
-          ),
-
-          // Save Button
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                GradientButton(
-                  text: _isEditMode ? 'Update Expense' : 'Save Expense',
-                  onPressed: _saveExpense,
-                  icon: _isEditMode ? Icons.update : Icons.check,
-                  gradientColors: [
-                    theme.colorScheme.error,
-                    theme.colorScheme.error.withOpacity(0.8),
-                  ],
-                )
-                    .animate(delay: 800.ms)
-                    .fadeIn(duration: 300.ms)
-                    .slideY(begin: 0.2, end: 0),
-                if (_isEditMode) ...[
-                  const SizedBox(height: 12),
-                  GradientButton(
-                    text: 'Delete Expense',
-                    onPressed: _deleteExpense,
-                    icon: Icons.delete,
-                    gradientColors: [Colors.red, Colors.red.withOpacity(0.8)],
-                  )
-                      .animate(delay: 850.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.2, end: 0),
-                ],
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -734,34 +777,10 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
       }
     }
     final result = buffer.toString();
-    return result.split(' ')
-        .map((word) => word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
+    return result
+        .split(' ')
+        .map((word) =>
+            word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
         .join(' ');
-  }
-}
-
-class _ThousandsSeparatorInputFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.isEmpty) return newValue;
-
-    final digits = newValue.text.replaceAll(',', '');
-    final formatted = int.tryParse(digits)?.toString() ?? digits;
-
-    final buffer = StringBuffer();
-    for (int i = 0; i < formatted.length; i++) {
-      if (i > 0 && (formatted.length - i) % 3 == 0) {
-        buffer.write(',');
-      }
-      buffer.write(formatted[i]);
-    }
-
-    return TextEditingValue(
-      text: buffer.toString(),
-      selection: TextSelection.collapsed(offset: buffer.length),
-    );
   }
 }

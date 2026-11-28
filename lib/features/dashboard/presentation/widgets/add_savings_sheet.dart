@@ -11,6 +11,8 @@ import '../../../../services/database/drift_service.dart';
 import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 
+import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
+
 class AddSavingsSheet extends ConsumerStatefulWidget {
   final SavingsAccountData? savings;
 
@@ -96,10 +98,13 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();
-    final amount = double.tryParse(_currentBalanceController.text.replaceAll(',', '')) ?? 0.0;
+    final amount =
+        double.tryParse(_currentBalanceController.text.replaceAll(',', '')) ??
+            0.0;
     final targetAmount = _targetAmountController.text.isEmpty
         ? 0.0
-        : double.tryParse(_targetAmountController.text.replaceAll(',', '')) ?? 0.0;
+        : double.tryParse(_targetAmountController.text.replaceAll(',', '')) ??
+            0.0;
 
     final savings = SavingsAccountsCompanion.insert(
       accountName: _accountNameController.text,
@@ -119,7 +124,9 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
           ? drift.Value(_selectedInterestFrequency!)
           : const drift.Value.absent(),
       openingDate: _openingDate,
-      maturityDate: _maturityDate != null ? drift.Value(_maturityDate!) : const drift.Value.absent(),
+      maturityDate: _maturityDate != null
+          ? drift.Value(_maturityDate!)
+          : const drift.Value.absent(),
       status: drift.Value(_selectedStatus.name),
       isActive: _selectedStatus == SavingsStatus.active,
       notes: _notesController.text.isEmpty
@@ -141,25 +148,33 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
         }
       } else {
         await db.update(db.savingsAccounts).replace(
-          SavingsAccountData(
-            id: widget.savings!.id,
-            accountName: _accountNameController.text,
-            type: _selectedType.name,
-            accountNumber: _accountNumberController.text.isEmpty ? null : _accountNumberController.text,
-            institution: _institutionController.text.isEmpty ? null : _institutionController.text,
-            currentBalance: amount,
-            targetAmount: targetAmount,
-            interestRate: _interestRateController.text.isEmpty ? null : double.tryParse(_interestRateController.text),
-            interestFrequency: _selectedInterestFrequency,
-            openingDate: _openingDate,
-            maturityDate: _maturityDate,
-            status: _selectedStatus.name,
-            isActive: _selectedStatus == SavingsStatus.active,
-            notes: _notesController.text.isEmpty ? null : _notesController.text,
-            createdAt: widget.savings!.createdAt,
-            updatedAt: now,
-          ),
-        );
+              SavingsAccountData(
+                id: widget.savings!.id,
+                accountName: _accountNameController.text,
+                type: _selectedType.name,
+                accountNumber: _accountNumberController.text.isEmpty
+                    ? null
+                    : _accountNumberController.text,
+                institution: _institutionController.text.isEmpty
+                    ? null
+                    : _institutionController.text,
+                currentBalance: amount,
+                targetAmount: targetAmount,
+                interestRate: _interestRateController.text.isEmpty
+                    ? null
+                    : double.tryParse(_interestRateController.text),
+                interestFrequency: _selectedInterestFrequency,
+                openingDate: _openingDate,
+                maturityDate: _maturityDate,
+                status: _selectedStatus.name,
+                isActive: _selectedStatus == SavingsStatus.active,
+                notes: _notesController.text.isEmpty
+                    ? null
+                    : _notesController.text,
+                createdAt: widget.savings!.createdAt,
+                updatedAt: now,
+              ),
+            );
 
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
@@ -174,7 +189,9 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(widget.savings == null ? 'Savings account added successfully' : 'Savings account updated successfully'),
+            content: Text(widget.savings == null
+                ? 'Savings account added successfully'
+                : 'Savings account updated successfully'),
             backgroundColor: Colors.green,
           ),
         );
@@ -198,7 +215,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Savings Account'),
-        content: const Text('Are you sure you want to delete this savings account?'),
+        content:
+            const Text('Are you sure you want to delete this savings account?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -217,7 +235,9 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
 
     try {
       final db = DriftService.instance;
-      await (db.delete(db.savingsAccounts)..where((tbl) => tbl.id.equals(widget.savings!.id))).go();
+      await (db.delete(db.savingsAccounts)
+            ..where((tbl) => tbl.id.equals(widget.savings!.id)))
+          .go();
 
       // Refresh all related providers
       await ref.read(stateRefreshServiceProvider).refreshSavings(ref);
@@ -248,576 +268,578 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
     final theme = Theme.of(context);
     final isEditing = widget.savings != null;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            theme.colorScheme.surface,
-            theme.colorScheme.surfaceContainerLowest,
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              theme.colorScheme.surface,
+              theme.colorScheme.surfaceContainerLowest,
+            ],
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.15),
+              blurRadius: 20,
+              spreadRadius: 0,
+              offset: const Offset(0, -5),
+            ),
           ],
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 20,
-            spreadRadius: 0,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.outlineVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          )
-              .animate()
-              .fadeIn(duration: 200.ms)
-              .slideY(begin: -0.3, end: 0),
+        child: Column(
+          children: [
+            // Handle bar
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ).animate().fadeIn(duration: 200.ms).slideY(begin: -0.3, end: 0),
 
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.savings,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  isEditing ? 'Edit Savings Account' : 'Add Savings Account',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Spacer(),
-                if (isEditing)
-                  IconButton(
-                    icon: const Icon(Icons.delete),
-                    color: Colors.red,
-                    onPressed: _deleteSavings,
-                    tooltip: 'Delete',
-                  ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          )
-              .animate(delay: 50.ms)
-              .fadeIn(duration: 250.ms)
-              .slideY(begin: -0.2, end: 0),
-
-          const Divider()
-              .animate(delay: 100.ms)
-              .fadeIn(duration: 200.ms),
-
-          // Form
-          Expanded(
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
+            // Header
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
                 children: [
-                  // Account Name
-                  StyledFormField(
-                    controller: _accountNameController,
-                    labelText: 'Account Name',
-                    hintText: 'e.g., Emergency Fund',
-                    prefixIcon: Icons.account_balance_wallet,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter account name';
-                      }
-                      return null;
-                    },
-                  )
-                      .animate(delay: 150.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
-
-                  // Current Balance
-                  StyledFormField(
-                    controller: _currentBalanceController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      _ThousandsSeparatorInputFormatter(),
-                    ],
-                    labelText: 'Current Balance',
-                    hintText: '0',
-                    prefixIcon: Icons.money,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter current balance';
-                      }
-                      return null;
-                    },
-                  )
-                      .animate(delay: 200.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 24),
-
-                  // Target Amount
-                  StyledFormField(
-                    controller: _targetAmountController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      _ThousandsSeparatorInputFormatter(),
-                    ],
-                    labelText: 'Target Amount (Optional)',
-                    hintText: '0',
-                    prefixIcon: Icons.flag,
-                  )
-                      .animate(delay: 250.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 24),
-
-                  // Opening Date Picker
-                  InkWell(
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: _openingDate,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2030),
-                      );
-                      if (picked != null) {
-                        setState(() => _openingDate = picked);
-                      }
-                    },
-                    child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Opening Date',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.calendar_today),
-                      ),
-                      child: Text(_formatDate(_openingDate)),
+                  Icon(
+                    Icons.savings,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    isEditing ? 'Edit Savings Account' : 'Add Savings Account',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
-                  )
-                      .animate(delay: 300.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
-
-                  // Maturity Date Picker
-                  InkWell(
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: _maturityDate ?? DateTime.now().add(const Duration(days: 365)),
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2030),
-                      );
-                      if (picked != null) {
-                        setState(() => _maturityDate = picked);
-                      }
-                    },
-                    child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Maturity Date (Optional)',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.event),
-                      ),
-                      child: Text(_maturityDate != null ? _formatDate(_maturityDate!) : 'Select date'),
+                  ),
+                  const Spacer(),
+                  if (isEditing)
+                    IconButton(
+                      icon: const Icon(Icons.delete),
+                      color: Colors.red,
+                      onPressed: _deleteSavings,
+                      tooltip: 'Delete',
                     ),
-                  )
-                      .animate(delay: 350.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            )
+                .animate(delay: 50.ms)
+                .fadeIn(duration: 250.ms)
+                .slideY(begin: -0.2, end: 0),
 
-                  // Savings Type Dropdown
-                  DropdownButtonFormField<SavingsType>(
-                    value: _selectedType,
-                    decoration: const InputDecoration(
-                      labelText: 'Account Type',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.category),
-                    ),
-                    items: SavingsType.values.map((type) {
-                      return DropdownMenuItem(
-                        value: type,
-                        child: Text(_formatEnum(type.name)),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() {
-                          _selectedType = value;
-                          // Auto-fill NSSF defaults
-                          if (value == SavingsType.nssf) {
-                            _institutionController.text =
-                                _institutionController.text.isEmpty
-                                    ? 'NSSF Uganda'
-                                    : _institutionController.text;
-                            _interestRateController.text =
-                                _interestRateController.text.isEmpty
-                                    ? '11.5'
-                                    : _interestRateController.text;
-                            _selectedInterestFrequency ??= 'annually';
-                            _accountNameController.text =
-                                _accountNameController.text.isEmpty
-                                    ? 'NSSF Contributions'
-                                    : _accountNameController.text;
-                          }
-                        });
-                      }
-                    },
-                  )
-                      .animate(delay: 400.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
+            const Divider().animate(delay: 100.ms).fadeIn(duration: 200.ms),
 
-                  // ── NSSF-specific fields ──
-                  if (_selectedType == SavingsType.nssf) ...[
-                    // NSSF info banner with portal link
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer
-                            .withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: theme.colorScheme.primary.withOpacity(0.3),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.info_outline,
-                              color: theme.colorScheme.primary, size: 20),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'NSSF Uganda: Employee 5% + Employer 10% = 15% of gross salary. Interest rate ~11.5% (FY2023/24).',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                        .animate(delay: 420.ms)
-                        .fadeIn(duration: 300.ms),
-                    const SizedBox(height: 12),
-
-                    // NSSF Member Number
+            // Form
+            Expanded(
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    // Account Name
                     StyledFormField(
-                      controller: _accountNumberController,
-                      labelText: 'NSSF Member Number',
-                      hintText: 'e.g., 123456789',
-                      prefixIcon: Icons.badge,
+                      controller: _accountNameController,
+                      labelText: 'Account Name',
+                      hintText: 'e.g., Emergency Fund',
+                      prefixIcon: Icons.account_balance_wallet,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter account name';
+                        }
+                        return null;
+                      },
                     )
-                        .animate(delay: 440.ms)
+                        .animate(delay: 150.ms)
                         .fadeIn(duration: 300.ms)
                         .slideY(begin: 0.1, end: 0),
                     const SizedBox(height: 16),
 
-                    // Employer Name
+                    // Current Balance
                     StyledFormField(
-                      controller: _employerNameController,
-                      labelText: 'Employer Name (Optional)',
-                      hintText: 'e.g., MTN Uganda',
-                      prefixIcon: Icons.business,
-                    )
-                        .animate(delay: 460.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
-                    const SizedBox(height: 16),
-
-                    // Gross Monthly Salary (for contribution calc)
-                    StyledFormField(
-                      controller: _grossSalaryController,
+                      controller: _currentBalanceController,
                       keyboardType: TextInputType.number,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
-                        _ThousandsSeparatorInputFormatter(),
+                        ThousandsSeparatorInputFormatter(),
                       ],
-                      labelText: 'Gross Monthly Salary (Optional)',
+                      labelText: 'Current Balance',
                       hintText: '0',
-                      prefixIcon: Icons.payments,
-                      helperText:
-                          'Used to estimate monthly NSSF contributions',
-                      helperStyle: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
+                      prefixIcon: Icons.money,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter current balance';
+                        }
+                        return null;
+                      },
+                    )
+                        .animate(delay: 200.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 24),
+
+                    // Target Amount
+                    StyledFormField(
+                      controller: _targetAmountController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        ThousandsSeparatorInputFormatter(),
+                      ],
+                      labelText: 'Target Amount (Optional)',
+                      hintText: '0',
+                      prefixIcon: Icons.flag,
+                    )
+                        .animate(delay: 250.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 24),
+
+                    // Opening Date Picker
+                    InkWell(
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _openingDate,
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(2030),
+                        );
+                        if (picked != null) {
+                          setState(() => _openingDate = picked);
+                        }
+                      },
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Opening Date',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.calendar_today),
+                        ),
+                        child: Text(_formatDate(_openingDate)),
                       ),
                     )
-                        .animate(delay: 480.ms)
+                        .animate(delay: 300.ms)
                         .fadeIn(duration: 300.ms)
                         .slideY(begin: 0.1, end: 0),
                     const SizedBox(height: 16),
 
-                    // Contribution rates display
-                    if (_grossSalaryController.text.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
+                    // Maturity Date Picker
+                    InkWell(
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _maturityDate ??
+                              DateTime.now().add(const Duration(days: 365)),
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(2030),
+                        );
+                        if (picked != null) {
+                          setState(() => _maturityDate = picked);
+                        }
+                      },
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Maturity Date (Optional)',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.event),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Estimated Monthly Contribution',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            _buildContributionRow(
-                              'Employee (5%)',
-                              _calcContribution(_grossSalaryController.text,
-                                  _employeeRate),
-                            ),
-                            _buildContributionRow(
-                              'Employer (10%)',
-                              _calcContribution(_grossSalaryController.text,
-                                  _employerRate),
-                            ),
-                            const Divider(),
-                            _buildContributionRow(
-                              'Total (15%)',
-                              _calcContribution(_grossSalaryController.text,
-                                  _employeeRate + _employerRate),
-                              isTotal: true,
-                            ),
-                          ],
-                        ),
-                      )
-                          .animate(delay: 500.ms)
-                          .fadeIn(duration: 300.ms),
-                    if (_grossSalaryController.text.isNotEmpty)
-                      const SizedBox(height: 16),
-
-                    // NSSF Benefit Type
-                    DropdownButtonFormField<NssfBenefitType>(
-                      value: _selectedNssfBenefit,
-                      decoration: const InputDecoration(
-                        labelText: 'Benefit Type (Optional)',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.verified_user),
+                        child: Text(_maturityDate != null
+                            ? _formatDate(_maturityDate!)
+                            : 'Select date'),
                       ),
-                      items: NssfBenefitType.values.map((benefit) {
+                    )
+                        .animate(delay: 350.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Savings Type Dropdown
+                    DropdownButtonFormField<SavingsType>(
+                      value: _selectedType,
+                      decoration: const InputDecoration(
+                        labelText: 'Account Type',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.category),
+                      ),
+                      items: SavingsType.values.map((type) {
                         return DropdownMenuItem(
-                          value: benefit,
-                          child: Text(benefit.displayName),
+                          value: type,
+                          child: Text(_formatEnum(type.name)),
                         );
                       }).toList(),
                       onChanged: (value) {
-                        setState(() => _selectedNssfBenefit = value);
-                      },
-                    )
-                        .animate(delay: 520.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
-                    const SizedBox(height: 12),
-
-                    // Link to NSSF portal
-                    InkWell(
-                      onTap: () async {
-                        const url = 'https://nssfgo.app/';
-                        final uri = Uri.parse(url);
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(uri,
-                              mode: LaunchMode.externalApplication);
+                        if (value != null) {
+                          setState(() {
+                            _selectedType = value;
+                            // Auto-fill NSSF defaults
+                            if (value == SavingsType.nssf) {
+                              _institutionController.text =
+                                  _institutionController.text.isEmpty
+                                      ? 'NSSF Uganda'
+                                      : _institutionController.text;
+                              _interestRateController.text =
+                                  _interestRateController.text.isEmpty
+                                      ? '11.5'
+                                      : _interestRateController.text;
+                              _selectedInterestFrequency ??= 'annually';
+                              _accountNameController.text =
+                                  _accountNameController.text.isEmpty
+                                      ? 'NSSF Contributions'
+                                      : _accountNameController.text;
+                            }
+                          });
                         }
                       },
-                      child: Container(
+                    )
+                        .animate(delay: 400.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // ── NSSF-specific fields ──
+                    if (_selectedType == SavingsType.nssf) ...[
+                      // NSSF info banner with portal link
+                      Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withOpacity(0.1),
+                          color: theme.colorScheme.primaryContainer
+                              .withOpacity(0.3),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: theme.colorScheme.primary.withOpacity(0.3),
+                          ),
                         ),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.open_in_new,
-                                color: theme.colorScheme.primary, size: 18),
+                            Icon(Icons.info_outline,
+                                color: theme.colorScheme.primary, size: 20),
                             const SizedBox(width: 8),
-                            Text(
-                              'Check NSSF balance at nssfgo.app',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w600,
+                            Expanded(
+                              child: Text(
+                                'NSSF Uganda: Employee 5% + Employer 10% = 15% of gross salary. Interest rate ~11.5% (FY2023/24).',
+                                style: theme.textTheme.bodySmall,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    )
-                        .animate(delay: 540.ms)
-                        .fadeIn(duration: 300.ms),
-                    const SizedBox(height: 16),
-                  ],
+                      ).animate(delay: 420.ms).fadeIn(duration: 300.ms),
+                      const SizedBox(height: 12),
 
-                  // ── Pension-specific fields ──
-                  if (_isPensionType(_selectedType)) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.secondaryContainer
-                            .withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color:
-                              theme.colorScheme.secondary.withOpacity(0.3),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.elderly,
-                              color: theme.colorScheme.secondary, size: 20),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Retirement savings tracked under URBRA-regulated schemes. Contributions grow tax-deferred until withdrawal.',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
+                      // NSSF Member Number
+                      StyledFormField(
+                        controller: _accountNumberController,
+                        labelText: 'NSSF Member Number',
+                        hintText: 'e.g., 123456789',
+                        prefixIcon: Icons.badge,
+                      )
+                          .animate(delay: 440.ms)
+                          .fadeIn(duration: 300.ms)
+                          .slideY(begin: 0.1, end: 0),
+                      const SizedBox(height: 16),
+
+                      // Employer Name
+                      StyledFormField(
+                        controller: _employerNameController,
+                        labelText: 'Employer Name (Optional)',
+                        hintText: 'e.g., MTN Uganda',
+                        prefixIcon: Icons.business,
+                      )
+                          .animate(delay: 460.ms)
+                          .fadeIn(duration: 300.ms)
+                          .slideY(begin: 0.1, end: 0),
+                      const SizedBox(height: 16),
+
+                      // Gross Monthly Salary (for contribution calc)
+                      StyledFormField(
+                        controller: _grossSalaryController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          ThousandsSeparatorInputFormatter(),
                         ],
-                      ),
-                    )
-                        .animate(delay: 420.ms)
-                        .fadeIn(duration: 300.ms),
-                    const SizedBox(height: 16),
-                  ],
+                        labelText: 'Gross Monthly Salary (Optional)',
+                        hintText: '0',
+                        prefixIcon: Icons.payments,
+                        helperText:
+                            'Used to estimate monthly NSSF contributions',
+                        helperStyle: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      )
+                          .animate(delay: 480.ms)
+                          .fadeIn(duration: 300.ms)
+                          .slideY(begin: 0.1, end: 0),
+                      const SizedBox(height: 16),
 
-                  // Status Dropdown
-                  DropdownButtonFormField<SavingsStatus>(
-                    value: _selectedStatus,
-                    decoration: const InputDecoration(
-                      labelText: 'Status',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.check_circle),
-                    ),
-                    items: SavingsStatus.values.map((status) {
-                      return DropdownMenuItem(
-                        value: status,
-                        child: Text(_formatEnum(status.name)),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _selectedStatus = value);
-                      }
-                    },
-                  )
-                      .animate(delay: 450.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
+                      // Contribution rates display
+                      if (_grossSalaryController.text.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Estimated Monthly Contribution',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              _buildContributionRow(
+                                'Employee (5%)',
+                                _calcContribution(
+                                    _grossSalaryController.text, _employeeRate),
+                              ),
+                              _buildContributionRow(
+                                'Employer (10%)',
+                                _calcContribution(
+                                    _grossSalaryController.text, _employerRate),
+                              ),
+                              const Divider(),
+                              _buildContributionRow(
+                                'Total (15%)',
+                                _calcContribution(_grossSalaryController.text,
+                                    _employeeRate + _employerRate),
+                                isTotal: true,
+                              ),
+                            ],
+                          ),
+                        ).animate(delay: 500.ms).fadeIn(duration: 300.ms),
+                      if (_grossSalaryController.text.isNotEmpty)
+                        const SizedBox(height: 16),
 
-                  // Institution
-                  StyledFormField(
-                    controller: _institutionController,
-                    labelText: 'Institution (Optional)',
-                    hintText: 'e.g., Equity Bank',
-                    prefixIcon: Icons.business,
-                  )
-                      .animate(delay: 500.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
+                      // NSSF Benefit Type
+                      DropdownButtonFormField<NssfBenefitType>(
+                        value: _selectedNssfBenefit,
+                        decoration: const InputDecoration(
+                          labelText: 'Benefit Type (Optional)',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.verified_user),
+                        ),
+                        items: NssfBenefitType.values.map((benefit) {
+                          return DropdownMenuItem(
+                            value: benefit,
+                            child: Text(benefit.displayName),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() => _selectedNssfBenefit = value);
+                        },
+                      )
+                          .animate(delay: 520.ms)
+                          .fadeIn(duration: 300.ms)
+                          .slideY(begin: 0.1, end: 0),
+                      const SizedBox(height: 12),
 
-                  // Account Number
-                  StyledFormField(
-                    controller: _accountNumberController,
-                    labelText: 'Account Number (Optional)',
-                    prefixIcon: Icons.numbers,
-                  )
-                      .animate(delay: 550.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
+                      // Link to NSSF portal
+                      InkWell(
+                        onTap: () async {
+                          const url = 'https://nssfgo.app/';
+                          final uri = Uri.parse(url);
+                          if (await canLaunchUrl(uri)) {
+                            await launchUrl(uri,
+                                mode: LaunchMode.externalApplication);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.open_in_new,
+                                  color: theme.colorScheme.primary, size: 18),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Check NSSF balance at nssfgo.app',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ).animate(delay: 540.ms).fadeIn(duration: 300.ms),
+                      const SizedBox(height: 16),
+                    ],
 
-                  // Interest Rate
-                  StyledFormField(
-                    controller: _interestRateController,
-                    keyboardType: TextInputType.numberWithOptions(decimal: true),
-                    labelText: 'Interest Rate % (Optional)',
-                    suffixText: '%',
-                    prefixIcon: Icons.percent,
-                    helperText: 'Annual interest rate as a percentage (e.g., 5.5 for 5.5%)',
-                    helperStyle: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
-                  )
-                      .animate(delay: 600.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 16),
+                    // ── Pension-specific fields ──
+                    if (_isPensionType(_selectedType)) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.secondaryContainer
+                              .withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: theme.colorScheme.secondary.withOpacity(0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.elderly,
+                                color: theme.colorScheme.secondary, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Retirement savings tracked under URBRA-regulated schemes. Contributions grow tax-deferred until withdrawal.',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ).animate(delay: 420.ms).fadeIn(duration: 300.ms),
+                      const SizedBox(height: 16),
+                    ],
 
-                  // Interest Frequency
-                  if (_interestRateController.text.isNotEmpty)
-                    DropdownButtonFormField<String>(
-                      value: _selectedInterestFrequency,
+                    // Status Dropdown
+                    DropdownButtonFormField<SavingsStatus>(
+                      value: _selectedStatus,
                       decoration: const InputDecoration(
-                        labelText: 'Interest Frequency',
+                        labelText: 'Status',
                         border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.schedule),
+                        prefixIcon: Icon(Icons.check_circle),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'daily', child: Text('Daily')),
-                        DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
-                        DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
-                        DropdownMenuItem(value: 'quarterly', child: Text('Quarterly')),
-                        DropdownMenuItem(value: 'annually', child: Text('Annually')),
-                      ],
+                      items: SavingsStatus.values.map((status) {
+                        return DropdownMenuItem(
+                          value: status,
+                          child: Text(_formatEnum(status.name)),
+                        );
+                      }).toList(),
                       onChanged: (value) {
-                        setState(() => _selectedInterestFrequency = value);
+                        if (value != null) {
+                          setState(() => _selectedStatus = value);
+                        }
                       },
                     )
-                        .animate(delay: 650.ms)
+                        .animate(delay: 450.ms)
                         .fadeIn(duration: 300.ms)
                         .slideY(begin: 0.1, end: 0),
-                  if (_interestRateController.text.isNotEmpty) const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-                  // Notes
-                  StyledFormField(
-                    controller: _notesController,
-                    maxLines: 3,
-                    labelText: 'Notes (Optional)',
-                    prefixIcon: Icons.note,
-                  )
-                      .animate(delay: 700.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 24),
-                ],
+                    // Institution
+                    StyledFormField(
+                      controller: _institutionController,
+                      labelText: 'Institution (Optional)',
+                      hintText: 'e.g., Equity Bank',
+                      prefixIcon: Icons.business,
+                    )
+                        .animate(delay: 500.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Account Number
+                    StyledFormField(
+                      controller: _accountNumberController,
+                      labelText: 'Account Number (Optional)',
+                      prefixIcon: Icons.numbers,
+                    )
+                        .animate(delay: 550.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Interest Rate
+                    StyledFormField(
+                      controller: _interestRateController,
+                      keyboardType:
+                          TextInputType.numberWithOptions(decimal: true),
+                      labelText: 'Interest Rate % (Optional)',
+                      suffixText: '%',
+                      prefixIcon: Icons.percent,
+                      helperText:
+                          'Annual interest rate as a percentage (e.g., 5.5 for 5.5%)',
+                      helperStyle: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    )
+                        .animate(delay: 600.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Interest Frequency
+                    if (_interestRateController.text.isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        value: _selectedInterestFrequency,
+                        decoration: const InputDecoration(
+                          labelText: 'Interest Frequency',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.schedule),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                              value: 'daily', child: Text('Daily')),
+                          DropdownMenuItem(
+                              value: 'weekly', child: Text('Weekly')),
+                          DropdownMenuItem(
+                              value: 'monthly', child: Text('Monthly')),
+                          DropdownMenuItem(
+                              value: 'quarterly', child: Text('Quarterly')),
+                          DropdownMenuItem(
+                              value: 'annually', child: Text('Annually')),
+                        ],
+                        onChanged: (value) {
+                          setState(() => _selectedInterestFrequency = value);
+                        },
+                      )
+                          .animate(delay: 650.ms)
+                          .fadeIn(duration: 300.ms)
+                          .slideY(begin: 0.1, end: 0),
+                    if (_interestRateController.text.isNotEmpty)
+                      const SizedBox(height: 16),
+
+                    // Notes
+                    StyledFormField(
+                      controller: _notesController,
+                      maxLines: 3,
+                      labelText: 'Notes (Optional)',
+                      prefixIcon: Icons.note,
+                    )
+                        .animate(delay: 700.ms)
+                        .fadeIn(duration: 300.ms)
+                        .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 24),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // Save Button
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: CustomButton(
-              text: isEditing ? 'Update Account' : 'Save Account',
-              onPressed: _saveSavings,
-              icon: Icons.check,
-            )
-                .animate(delay: 750.ms)
-                .fadeIn(duration: 300.ms)
-                .slideY(begin: 0.2, end: 0),
-          ),
-        ],
+            // Save Button
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: CustomButton(
+                text: isEditing ? 'Update Account' : 'Save Account',
+                onPressed: _saveSavings,
+                icon: Icons.check,
+              )
+                  .animate(delay: 750.ms)
+                  .fadeIn(duration: 300.ms)
+                  .slideY(begin: 0.2, end: 0),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -837,8 +859,10 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
       }
     }
     final result = buffer.toString();
-    return result.split(' ')
-        .map((word) => word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
+    return result
+        .split(' ')
+        .map((word) =>
+            word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
         .join(' ');
   }
 
@@ -858,7 +882,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
     return salary * (ratePercent / 100.0);
   }
 
-  Widget _buildContributionRow(String label, double amount, {bool isTotal = false}) {
+  Widget _buildContributionRow(String label, double amount,
+      {bool isTotal = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -881,32 +906,6 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ThousandsSeparatorInputFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.isEmpty) return newValue;
-
-    final digits = newValue.text.replaceAll(',', '');
-    final formatted = int.tryParse(digits)?.toString() ?? digits;
-
-    final buffer = StringBuffer();
-    for (int i = 0; i < formatted.length; i++) {
-      if (i > 0 && (formatted.length - i) % 3 == 0) {
-        buffer.write(',');
-      }
-      buffer.write(formatted[i]);
-    }
-
-    return TextEditingValue(
-      text: buffer.toString(),
-      selection: TextSelection.collapsed(offset: buffer.length),
     );
   }
 }

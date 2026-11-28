@@ -10,6 +10,8 @@ import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/constants/category_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 
+import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
+
 class AddBudgetSheet extends ConsumerStatefulWidget {
   final BudgetData? budget;
   final BudgetPeriod period;
@@ -93,8 +95,10 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();
-    final amount = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
-    final alertThreshold = double.tryParse(_alertThresholdController.text) ?? 0.0;
+    final amount =
+        double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
+    final alertThreshold =
+        double.tryParse(_alertThresholdController.text) ?? 0.0;
 
     if (_startDate == null || _endDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -104,7 +108,9 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
     }
 
     final budget = BudgetsCompanion.insert(
-      name: _nameController.text.isNotEmpty ? _nameController.text : _formatCategoryName(_selectedCategory),
+      name: _nameController.text.isNotEmpty
+          ? _nameController.text
+          : _formatCategoryName(_selectedCategory),
       category: _selectedCategory,
       amount: amount,
       spent: 0.0,
@@ -127,22 +133,26 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
         await db.into(db.budgets).insert(budget);
       } else {
         await db.update(db.budgets).replace(
-          BudgetData(
-            id: widget.budget!.id,
-            name: _nameController.text.isNotEmpty ? _nameController.text : _formatCategoryName(_selectedCategory),
-            category: _selectedCategory,
-            amount: amount,
-            spent: widget.budget!.spent,
-            alertThreshold: alertThreshold,
-            startDate: _startDate!,
-            endDate: _endDate!,
-            period: widget.period.name,
-            isActive: _isActive,
-            notes: _notesController.text.isEmpty ? null : _notesController.text,
-            createdAt: widget.budget!.createdAt,
-            updatedAt: now,
-          ),
-        );
+              BudgetData(
+                id: widget.budget!.id,
+                name: _nameController.text.isNotEmpty
+                    ? _nameController.text
+                    : _formatCategoryName(_selectedCategory),
+                category: _selectedCategory,
+                amount: amount,
+                spent: widget.budget!.spent,
+                alertThreshold: alertThreshold,
+                startDate: _startDate!,
+                endDate: _endDate!,
+                period: widget.period.name,
+                isActive: _isActive,
+                notes: _notesController.text.isEmpty
+                    ? null
+                    : _notesController.text,
+                createdAt: widget.budget!.createdAt,
+                updatedAt: now,
+              ),
+            );
       }
 
       // Refresh all related providers
@@ -152,7 +162,9 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(widget.budget == null ? 'Budget created successfully' : 'Budget updated successfully'),
+            content: Text(widget.budget == null
+                ? 'Budget created successfully'
+                : 'Budget updated successfully'),
             backgroundColor: Colors.green,
           ),
         );
@@ -181,346 +193,356 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
     final theme = Theme.of(context);
     final isEditing = widget.budget != null;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            theme.colorScheme.surface,
-            theme.colorScheme.surfaceContainerLowest,
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              theme.colorScheme.surface,
+              theme.colorScheme.surfaceContainerLowest,
+            ],
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.15),
+              blurRadius: 20,
+              spreadRadius: 0,
+              offset: const Offset(0, -5),
+            ),
           ],
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 20,
-            spreadRadius: 0,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.outlineVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          )
-              .animate()
-              .fadeIn(duration: AppTheme.fastAnimation)
-              .scaleY(
-                begin: 0.0,
-                end: 1.0,
-                duration: AppTheme.normalAnimation,
-                curve: AppTheme.easeOutCurve,
+        child: Column(
+          children: [
+            // Handle bar
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
               ),
-
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.pie_chart,
-                  color: theme.colorScheme.primary,
+            ).animate().fadeIn(duration: AppTheme.fastAnimation).scaleY(
+                  begin: 0.0,
+                  end: 1.0,
+                  duration: AppTheme.normalAnimation,
+                  curve: AppTheme.easeOutCurve,
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  isEditing ? 'Edit Budget' : 'Create New Budget',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          )
-              .animate(delay: 50.ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
-          const Divider(),
-
-          // Form
-          Expanded(
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
+            // Header
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
                 children: [
-                  // Category Selection
+                  Icon(
+                    Icons.pie_chart,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 12),
                   Text(
-                    'Category',
-                    style: theme.textTheme.titleSmall?.copyWith(
+                    isEditing ? 'Edit Budget' : 'Create New Budget',
+                    style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
-                  )
-                      .animate(delay: 100.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _categories.map((category) {
-                      final isSelected = _selectedCategory == category;
-                      final color = CategoryColors.colorFor(category);
-                      return FilterChip(
-                        label: Text(_formatCategoryName(category)),
-                        selected: isSelected,
-                        onSelected: (selected) {
-                          setState(() => _selectedCategory = category);
-                        },
-                        selectedColor: color.withOpacity(0.2),
-                        checkmarkColor: color,
-                        avatar: isSelected
-                            ? Icon(CategoryColors.iconFor(category), size: 18, color: color)
-                            : null,
-                      );
-                    }).toList(),
-                  )
-                      .animate(delay: 150.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  // Budget Name (Optional)
-                  TextFormField(
-                    controller: _nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Budget Name (Optional)',
-                      hintText: 'e.g., Monthly Food Budget',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.label),
-                    ),
-                  )
-                      .animate(delay: 200.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  // Amount
-                  TextFormField(
-                    controller: _amountController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      _ThousandsSeparatorInputFormatter(),
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: 'Budget Amount *',
-                      prefixText: 'UGX ',
-                      hintText: '0',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.money),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter budget amount';
-                      }
-                      return null;
-                    },
-                  )
-                      .animate(delay: 250.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  // Date Range
-                  Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _startDate ?? DateTime.now(),
-                              firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                              lastDate: DateTime.now().add(const Duration(days: 3650)),
-                            );
-                            if (picked != null) {
-                              setState(() => _startDate = picked);
-                            }
-                          },
-                          child: InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Start Date',
-                              suffixIcon: Icon(Icons.calendar_today),
-                              border: OutlineInputBorder(),
-                            ),
-                            child: Text(
-                              _startDate != null
-                                  ? DateFormat('MMM d, yyyy').format(_startDate!)
-                                  : 'Select date',
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _endDate ?? DateTime.now().add(const Duration(days: 30)),
-                              firstDate: DateTime.now(),
-                              lastDate: DateTime.now().add(const Duration(days: 3650)),
-                            );
-                            if (picked != null) {
-                              setState(() => _endDate = picked);
-                            }
-                          },
-                          child: InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'End Date',
-                              suffixIcon: Icon(Icons.calendar_today),
-                              border: OutlineInputBorder(),
-                            ),
-                            child: Text(
-                              _endDate != null
-                                  ? DateFormat('MMM d, yyyy').format(_endDate!)
-                                  : 'Select date',
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                      .animate(delay: 300.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  // Alert Threshold
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _alertThresholdController,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Alert Threshold %',
-                            suffixText: '%',
-                            hintText: '80',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.notifications),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          'Alert when ${_alertThresholdController.text}% used',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  )
-                      .animate(delay: 350.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  // Active Switch
-                  SwitchListTile(
-                    title: const Text('Active Budget'),
-                    subtitle: const Text('Only active budgets are tracked'),
-                    value: _isActive,
-                    onChanged: (value) {
-                      setState(() => _isActive = value);
-                    },
-                    contentPadding: EdgeInsets.zero,
-                  )
-                      .animate(delay: 400.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  // Notes
-                  TextFormField(
-                    controller: _notesController,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Notes (Optional)',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.note),
-                    ),
-                  )
-                      .animate(delay: 450.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 24),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
                 ],
               ),
-            ),
-          ),
+            )
+                .animate(delay: 50.ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
-          // Save Button
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: CustomButton(
-              text: isEditing ? 'Update Budget' : 'Create Budget',
-              onPressed: _saveBudget,
-              icon: Icons.check,
-            ),
-          )
-              .animate(delay: 500.ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(
-                begin: 0.2,
-                end: 0,
-                curve: AppTheme.easeOutCurve,
+            const Divider(),
+
+            // Form
+            Expanded(
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    // Category Selection
+                    Text(
+                      'Category',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )
+                        .animate(delay: 100.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _categories.map((category) {
+                        final isSelected = _selectedCategory == category;
+                        final color = CategoryColors.colorFor(category);
+                        return FilterChip(
+                          label: Text(_formatCategoryName(category)),
+                          selected: isSelected,
+                          onSelected: (selected) {
+                            setState(() => _selectedCategory = category);
+                          },
+                          selectedColor: color.withOpacity(0.2),
+                          checkmarkColor: color,
+                          avatar: isSelected
+                              ? Icon(CategoryColors.iconFor(category),
+                                  size: 18, color: color)
+                              : null,
+                        );
+                      }).toList(),
+                    )
+                        .animate(delay: 150.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+
+                    // Budget Name (Optional)
+                    TextFormField(
+                      controller: _nameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Budget Name (Optional)',
+                        hintText: 'e.g., Monthly Food Budget',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.label),
+                      ),
+                    )
+                        .animate(delay: 200.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+
+                    // Amount
+                    TextFormField(
+                      controller: _amountController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        ThousandsSeparatorInputFormatter(),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Budget Amount *',
+                        prefixText: 'UGX ',
+                        hintText: '0',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.money),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter budget amount';
+                        }
+                        return null;
+                      },
+                    )
+                        .animate(delay: 250.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+
+                    // Date Range
+                    Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () async {
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate: _startDate ?? DateTime.now(),
+                                firstDate: DateTime.now()
+                                    .subtract(const Duration(days: 365)),
+                                lastDate: DateTime.now()
+                                    .add(const Duration(days: 3650)),
+                              );
+                              if (picked != null) {
+                                setState(() => _startDate = picked);
+                              }
+                            },
+                            child: InputDecorator(
+                              decoration: const InputDecoration(
+                                labelText: 'Start Date',
+                                suffixIcon: Icon(Icons.calendar_today),
+                                border: OutlineInputBorder(),
+                              ),
+                              child: Text(
+                                _startDate != null
+                                    ? DateFormat('MMM d, yyyy')
+                                        .format(_startDate!)
+                                    : 'Select date',
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () async {
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate: _endDate ??
+                                    DateTime.now()
+                                        .add(const Duration(days: 30)),
+                                firstDate: DateTime.now(),
+                                lastDate: DateTime.now()
+                                    .add(const Duration(days: 3650)),
+                              );
+                              if (picked != null) {
+                                setState(() => _endDate = picked);
+                              }
+                            },
+                            child: InputDecorator(
+                              decoration: const InputDecoration(
+                                labelText: 'End Date',
+                                suffixIcon: Icon(Icons.calendar_today),
+                                border: OutlineInputBorder(),
+                              ),
+                              child: Text(
+                                _endDate != null
+                                    ? DateFormat('MMM d, yyyy')
+                                        .format(_endDate!)
+                                    : 'Select date',
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                        .animate(delay: 300.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+
+                    // Alert Threshold
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: _alertThresholdController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Alert Threshold %',
+                              suffixText: '%',
+                              hintText: '80',
+                              border: OutlineInputBorder(),
+                              prefixIcon: Icon(Icons.notifications),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            'Alert when ${_alertThresholdController.text}% used',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    )
+                        .animate(delay: 350.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+
+                    // Active Switch
+                    SwitchListTile(
+                      title: const Text('Active Budget'),
+                      subtitle: const Text('Only active budgets are tracked'),
+                      value: _isActive,
+                      onChanged: (value) {
+                        setState(() => _isActive = value);
+                      },
+                      contentPadding: EdgeInsets.zero,
+                    )
+                        .animate(delay: 400.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+
+                    // Notes
+                    TextFormField(
+                      controller: _notesController,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Notes (Optional)',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.note),
+                      ),
+                    )
+                        .animate(delay: 450.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
               ),
-        ],
+            ),
+
+            // Save Button
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: CustomButton(
+                text: isEditing ? 'Update Budget' : 'Create Budget',
+                onPressed: _saveBudget,
+                icon: Icons.check,
+              ),
+            )
+                .animate(delay: 500.ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(
+                  begin: 0.2,
+                  end: 0,
+                  curve: AppTheme.easeOutCurve,
+                ),
+          ],
+        ),
       ),
     )
         .animate()
@@ -530,29 +552,3 @@ class _AddBudgetSheetState extends ConsumerState<AddBudgetSheet> {
 }
 
 enum BudgetPeriod { weekly, monthly, quarterly, yearly }
-
-class _ThousandsSeparatorInputFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.isEmpty) return newValue;
-
-    final digits = newValue.text.replaceAll(',', '');
-    final formatted = int.tryParse(digits)?.toString() ?? digits;
-
-    final buffer = StringBuffer();
-    for (int i = 0; i < formatted.length; i++) {
-      if (i > 0 && (formatted.length - i) % 3 == 0) {
-        buffer.write(',');
-      }
-      buffer.write(formatted[i]);
-    }
-
-    return TextEditingValue(
-      text: buffer.toString(),
-      selection: TextSelection.collapsed(offset: buffer.length),
-    );
-  }
-}

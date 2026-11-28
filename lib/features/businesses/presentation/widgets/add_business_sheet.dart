@@ -10,6 +10,8 @@ import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/theme/app_theme.dart';
 
+import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
+
 class AddBusinessSheet extends ConsumerStatefulWidget {
   final BusinessData? business;
 
@@ -76,44 +78,47 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final now = DateTime.now();
-    final revenue = double.tryParse(_revenueController.text.replaceAll(',', '')) ?? 0;
-    final expenses = double.tryParse(_expensesController.text.replaceAll(',', '')) ?? 0;
+    final revenue =
+        double.tryParse(_revenueController.text.replaceAll(',', '')) ?? 0;
+    final expenses =
+        double.tryParse(_expensesController.text.replaceAll(',', '')) ?? 0;
     final profit = revenue - expenses;
 
     try {
       final db = DriftService.instance;
 
       if (widget.business == null) {
-        final newId = await db.into(db.businesses).insert(BusinessesCompanion.insert(
-          name: _nameController.text,
-          type: _type.name,
-          description: _descriptionController.text.isEmpty
-              ? const drift.Value.absent()
-              : drift.Value(_descriptionController.text),
-          revenue: drift.Value(revenue),
-          expenses: drift.Value(expenses),
-          profit: drift.Value(profit),
-          location: _locationController.text.isEmpty
-              ? const drift.Value.absent()
-              : drift.Value(_locationController.text),
-          contactInfo: _contactController.text.isEmpty
-              ? const drift.Value.absent()
-              : drift.Value(_contactController.text),
-          registrationNumber: _registrationController.text.isEmpty
-              ? const drift.Value.absent()
-              : drift.Value(_registrationController.text),
-          taxId: _taxIdController.text.isEmpty
-              ? const drift.Value.absent()
-              : drift.Value(_taxIdController.text),
-          status: drift.Value(_status.name),
-          notes: _notesController.text.isEmpty
-              ? const drift.Value.absent()
-              : drift.Value(_notesController.text),
-          tags: const [],
-          documents: const [],
-          createdAt: now,
-          updatedAt: now,
-        ));
+        final newId =
+            await db.into(db.businesses).insert(BusinessesCompanion.insert(
+                  name: _nameController.text,
+                  type: _type.name,
+                  description: _descriptionController.text.isEmpty
+                      ? const drift.Value.absent()
+                      : drift.Value(_descriptionController.text),
+                  revenue: drift.Value(revenue),
+                  expenses: drift.Value(expenses),
+                  profit: drift.Value(profit),
+                  location: _locationController.text.isEmpty
+                      ? const drift.Value.absent()
+                      : drift.Value(_locationController.text),
+                  contactInfo: _contactController.text.isEmpty
+                      ? const drift.Value.absent()
+                      : drift.Value(_contactController.text),
+                  registrationNumber: _registrationController.text.isEmpty
+                      ? const drift.Value.absent()
+                      : drift.Value(_registrationController.text),
+                  taxId: _taxIdController.text.isEmpty
+                      ? const drift.Value.absent()
+                      : drift.Value(_taxIdController.text),
+                  status: drift.Value(_status.name),
+                  notes: _notesController.text.isEmpty
+                      ? const drift.Value.absent()
+                      : drift.Value(_notesController.text),
+                  tags: const [],
+                  documents: const [],
+                  createdAt: now,
+                  updatedAt: now,
+                ));
 
         // Push to Odoo immediately if authenticated
         final odoo = OdooService.instance;
@@ -122,24 +127,34 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
         }
       } else {
         await db.update(db.businesses).replace(BusinessData(
-          id: widget.business!.id,
-          name: _nameController.text,
-          type: _type.name,
-          description: _descriptionController.text.isEmpty ? null : _descriptionController.text,
-          revenue: revenue,
-          expenses: expenses,
-          profit: profit,
-          location: _locationController.text.isEmpty ? null : _locationController.text,
-          contactInfo: _contactController.text.isEmpty ? null : _contactController.text,
-          registrationNumber: _registrationController.text.isEmpty ? null : _registrationController.text,
-          taxId: _taxIdController.text.isEmpty ? null : _taxIdController.text,
-          status: _status.name,
-          notes: _notesController.text.isEmpty ? null : _notesController.text,
-          tags: widget.business!.tags,
-          documents: widget.business!.documents,
-          createdAt: widget.business!.createdAt,
-          updatedAt: now,
-        ));
+              id: widget.business!.id,
+              name: _nameController.text,
+              type: _type.name,
+              description: _descriptionController.text.isEmpty
+                  ? null
+                  : _descriptionController.text,
+              revenue: revenue,
+              expenses: expenses,
+              profit: profit,
+              location: _locationController.text.isEmpty
+                  ? null
+                  : _locationController.text,
+              contactInfo: _contactController.text.isEmpty
+                  ? null
+                  : _contactController.text,
+              registrationNumber: _registrationController.text.isEmpty
+                  ? null
+                  : _registrationController.text,
+              taxId:
+                  _taxIdController.text.isEmpty ? null : _taxIdController.text,
+              status: _status.name,
+              notes:
+                  _notesController.text.isEmpty ? null : _notesController.text,
+              tags: widget.business!.tags,
+              documents: widget.business!.documents,
+              createdAt: widget.business!.createdAt,
+              updatedAt: now,
+            ));
 
         // Push to Odoo immediately if authenticated
         final odoo = OdooService.instance;
@@ -252,7 +267,9 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
             ..where((t) => t.entityId.equals(businessId)))
           .get();
       for (final income in incomes) {
-        await db.update(db.incomes).replace(income.copyWith(entityId: const drift.Value(null)));
+        await db
+            .update(db.incomes)
+            .replace(income.copyWith(entityId: const drift.Value(null)));
       }
 
       // Expenses
@@ -260,7 +277,9 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
             ..where((t) => t.entityId.equals(businessId)))
           .get();
       for (final expense in expenses) {
-        await db.update(db.expenses).replace(expense.copyWith(entityId: const drift.Value(null)));
+        await db
+            .update(db.expenses)
+            .replace(expense.copyWith(entityId: const drift.Value(null)));
       }
 
       // Investments
@@ -268,7 +287,9 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
             ..where((t) => t.entityId.equals(businessId)))
           .get();
       for (final inv in investments) {
-        await db.update(db.investments).replace(inv.copyWith(entityId: const drift.Value(null)));
+        await db
+            .update(db.investments)
+            .replace(inv.copyWith(entityId: const drift.Value(null)));
       }
 
       // Savings
@@ -276,7 +297,9 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
             ..where((t) => t.entityId.equals(businessId)))
           .get();
       for (final s in savings) {
-        await db.update(db.savingsAccounts).replace(s.copyWith(entityId: const drift.Value(null)));
+        await db
+            .update(db.savingsAccounts)
+            .replace(s.copyWith(entityId: const drift.Value(null)));
       }
 
       // Creditors
@@ -284,7 +307,9 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
             ..where((t) => t.entityId.equals(businessId)))
           .get();
       for (final c in creditors) {
-        await db.update(db.creditors).replace(c.copyWith(entityId: const drift.Value(null)));
+        await db
+            .update(db.creditors)
+            .replace(c.copyWith(entityId: const drift.Value(null)));
       }
 
       // Debtors
@@ -292,7 +317,9 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
             ..where((t) => t.entityId.equals(businessId)))
           .get();
       for (final d in debtors) {
-        await db.update(db.debtors).replace(d.copyWith(entityId: const drift.Value(null)));
+        await db
+            .update(db.debtors)
+            .replace(d.copyWith(entityId: const drift.Value(null)));
       }
     } catch (e) {
       // Best-effort — don't block the delete if clearing linked records fails
@@ -314,9 +341,11 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
       labelText: labelText,
       hintText: hintText,
       prefixText: prefixText,
-      prefixIcon: Icon(prefixIcon, color: theme.colorScheme.primary.withOpacity(0.6)),
+      prefixIcon:
+          Icon(prefixIcon, color: theme.colorScheme.primary.withOpacity(0.6)),
       labelStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-      hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5)),
+      hintStyle:
+          TextStyle(color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5)),
       filled: true,
       fillColor: theme.colorScheme.primary.withOpacity(0.03),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -330,7 +359,8 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: theme.colorScheme.error.withOpacity(0.4), width: 1.2),
+        borderSide: BorderSide(
+            color: theme.colorScheme.error.withOpacity(0.4), width: 1.2),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -344,322 +374,313 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
     final theme = Theme.of(context);
     final isEditing = widget.business != null;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            theme.colorScheme.surface,
-            theme.colorScheme.surfaceContainerLowest,
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              theme.colorScheme.surface,
+              theme.colorScheme.surfaceContainerLowest,
+            ],
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.15),
+              blurRadius: 20,
+              spreadRadius: 0,
+              offset: const Offset(0, -5),
+            ),
           ],
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 20,
-            spreadRadius: 0,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.outlineVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          )
-              .animate()
-              .fadeIn(duration: AppTheme.fastAnimation)
-              .scaleY(
-                begin: 0.0,
-                end: 1.0,
-                duration: AppTheme.normalAnimation,
-                curve: AppTheme.easeOutCurve,
+        child: Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
               ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Row(
-              children: [
-                Icon(Icons.business, color: theme.colorScheme.primary),
-                const SizedBox(width: 12),
-                Text(
-                  isEditing ? 'Edit Business' : 'Add New Business',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+            ).animate().fadeIn(duration: AppTheme.fastAnimation).scaleY(
+                  begin: 0.0,
+                  end: 1.0,
+                  duration: AppTheme.normalAnimation,
+                  curve: AppTheme.easeOutCurve,
                 ),
-                const Spacer(),
-                if (isEditing)
-                  IconButton(
-                    icon: const Icon(Icons.delete),
-                    color: Colors.red,
-                    onPressed: _deleteBusiness,
-                    tooltip: 'Delete',
-                  ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          )
-              .animate(delay: 50.ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-          const Divider(),
-          Expanded(
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
                 children: [
-                  TextFormField(
-                    controller: _nameController,
-                    decoration: _modernInputDecoration(
-                      labelText: 'Business Name *',
-                      prefixIcon: Icons.business,
-                      hintText: 'e.g., My Shop, Frank Farms',
+                  Icon(Icons.business, color: theme.colorScheme.primary),
+                  const SizedBox(width: 12),
+                  Text(
+                    isEditing ? 'Edit Business' : 'Add New Business',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter business name';
-                      }
-                      return null;
-                    },
-                  )
-                      .animate(delay: 100.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  DropdownButtonFormField<BusinessType>(
-                    value: _type,
-                    decoration: _modernInputDecoration(
-                      labelText: 'Business Type',
-                      prefixIcon: Icons.category,
+                  ),
+                  const Spacer(),
+                  if (isEditing)
+                    IconButton(
+                      icon: const Icon(Icons.delete),
+                      color: Colors.red,
+                      onPressed: _deleteBusiness,
+                      tooltip: 'Delete',
                     ),
-                    items: BusinessType.values.map((type) {
-                      return DropdownMenuItem(
-                        value: type,
-                        child: Text(_formatEnum(type.name)),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) setState(() => _type = value);
-                    },
-                  )
-                      .animate(delay: 150.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _descriptionController,
-                    maxLines: 2,
-                    decoration: _modernInputDecoration(
-                      labelText: 'Description (Optional)',
-                      prefixIcon: Icons.description,
-                      hintText: 'What does this business do?',
-                    ),
-                  )
-                      .animate(delay: 200.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _revenueController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      _ThousandsSeparatorInputFormatter(),
-                    ],
-                    decoration: _modernInputDecoration(
-                      labelText: 'Revenue (UGX)',
-                      prefixIcon: Icons.trending_up,
-                      hintText: '0',
-                      prefixText: 'UGX ',
-                    ),
-                  )
-                      .animate(delay: 250.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _expensesController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      _ThousandsSeparatorInputFormatter(),
-                    ],
-                    decoration: _modernInputDecoration(
-                      labelText: 'Expenses (UGX)',
-                      prefixIcon: Icons.trending_down,
-                      hintText: '0',
-                      prefixText: 'UGX ',
-                    ),
-                  )
-                      .animate(delay: 300.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  DropdownButtonFormField<BusinessStatus>(
-                    value: _status,
-                    decoration: _modernInputDecoration(
-                      labelText: 'Status',
-                      prefixIcon: Icons.info,
-                    ),
-                    items: BusinessStatus.values.map((status) {
-                      return DropdownMenuItem(
-                        value: status,
-                        child: Text(_formatEnum(status.name)),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) setState(() => _status = value);
-                    },
-                  )
-                      .animate(delay: 350.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _locationController,
-                    decoration: _modernInputDecoration(
-                      labelText: 'Location (Optional)',
-                      prefixIcon: Icons.location_on,
-                      hintText: 'e.g., Kampala, Plot 123',
-                    ),
-                  )
-                      .animate(delay: 400.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _contactController,
-                    decoration: _modernInputDecoration(
-                      labelText: 'Contact Info (Optional)',
-                      prefixIcon: Icons.phone,
-                      hintText: 'Phone or email',
-                    ),
-                  )
-                      .animate(delay: 450.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _registrationController,
-                    decoration: _modernInputDecoration(
-                      labelText: 'Registration No. (Optional)',
-                      prefixIcon: Icons.app_registration,
-                    ),
-                  )
-                      .animate(delay: 500.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _taxIdController,
-                    decoration: _modernInputDecoration(
-                      labelText: 'Tax ID / TIN (Optional)',
-                      prefixIcon: Icons.receipt,
-                    ),
-                  )
-                      .animate(delay: 550.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _notesController,
-                    maxLines: 3,
-                    decoration: _modernInputDecoration(
-                      labelText: 'Notes (Optional)',
-                      prefixIcon: Icons.note,
-                    ),
-                  )
-                      .animate(delay: 600.ms)
-                      .fadeIn(duration: AppTheme.normalAnimation)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        curve: AppTheme.easeOutCurve,
-                      ),
-                  const SizedBox(height: 24),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
                 ],
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: CustomButton(
-              text: isEditing ? 'Update Business' : 'Add Business',
-              onPressed: _saveBusiness,
-              icon: Icons.check,
-            ),
-          )
-              .animate(delay: 650.ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(
-                begin: 0.2,
-                end: 0,
-                curve: AppTheme.easeOutCurve,
+            )
+                .animate(delay: 50.ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+            const Divider(),
+            Expanded(
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    TextFormField(
+                      controller: _nameController,
+                      decoration: _modernInputDecoration(
+                        labelText: 'Business Name *',
+                        prefixIcon: Icons.business,
+                        hintText: 'e.g., My Shop, Frank Farms',
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter business name';
+                        }
+                        return null;
+                      },
+                    )
+                        .animate(delay: 100.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<BusinessType>(
+                      value: _type,
+                      decoration: _modernInputDecoration(
+                        labelText: 'Business Type',
+                        prefixIcon: Icons.category,
+                      ),
+                      items: BusinessType.values.map((type) {
+                        return DropdownMenuItem(
+                          value: type,
+                          child: Text(_formatEnum(type.name)),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) setState(() => _type = value);
+                      },
+                    )
+                        .animate(delay: 150.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _descriptionController,
+                      maxLines: 2,
+                      decoration: _modernInputDecoration(
+                        labelText: 'Description (Optional)',
+                        prefixIcon: Icons.description,
+                        hintText: 'What does this business do?',
+                      ),
+                    )
+                        .animate(delay: 200.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _revenueController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        ThousandsSeparatorInputFormatter(),
+                      ],
+                      decoration: _modernInputDecoration(
+                        labelText: 'Revenue (UGX)',
+                        prefixIcon: Icons.trending_up,
+                        hintText: '0',
+                        prefixText: 'UGX ',
+                      ),
+                    )
+                        .animate(delay: 250.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _expensesController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        ThousandsSeparatorInputFormatter(),
+                      ],
+                      decoration: _modernInputDecoration(
+                        labelText: 'Expenses (UGX)',
+                        prefixIcon: Icons.trending_down,
+                        hintText: '0',
+                        prefixText: 'UGX ',
+                      ),
+                    )
+                        .animate(delay: 300.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<BusinessStatus>(
+                      value: _status,
+                      decoration: _modernInputDecoration(
+                        labelText: 'Status',
+                        prefixIcon: Icons.info,
+                      ),
+                      items: BusinessStatus.values.map((status) {
+                        return DropdownMenuItem(
+                          value: status,
+                          child: Text(_formatEnum(status.name)),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) setState(() => _status = value);
+                      },
+                    )
+                        .animate(delay: 350.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _locationController,
+                      decoration: _modernInputDecoration(
+                        labelText: 'Location (Optional)',
+                        prefixIcon: Icons.location_on,
+                        hintText: 'e.g., Kampala, Plot 123',
+                      ),
+                    )
+                        .animate(delay: 400.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _contactController,
+                      decoration: _modernInputDecoration(
+                        labelText: 'Contact Info (Optional)',
+                        prefixIcon: Icons.phone,
+                        hintText: 'Phone or email',
+                      ),
+                    )
+                        .animate(delay: 450.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _registrationController,
+                      decoration: _modernInputDecoration(
+                        labelText: 'Registration No. (Optional)',
+                        prefixIcon: Icons.app_registration,
+                      ),
+                    )
+                        .animate(delay: 500.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _taxIdController,
+                      decoration: _modernInputDecoration(
+                        labelText: 'Tax ID / TIN (Optional)',
+                        prefixIcon: Icons.receipt,
+                      ),
+                    )
+                        .animate(delay: 550.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _notesController,
+                      maxLines: 3,
+                      decoration: _modernInputDecoration(
+                        labelText: 'Notes (Optional)',
+                        prefixIcon: Icons.note,
+                      ),
+                    )
+                        .animate(delay: 600.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          curve: AppTheme.easeOutCurve,
+                        ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
               ),
-        ],
+            ),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: CustomButton(
+                text: isEditing ? 'Update Business' : 'Add Business',
+                onPressed: _saveBusiness,
+                icon: Icons.check,
+              ),
+            )
+                .animate(delay: 650.ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(
+                  begin: 0.2,
+                  end: 0,
+                  curve: AppTheme.easeOutCurve,
+                ),
+          ],
+        ),
       ),
     )
         .animate()
@@ -672,31 +693,5 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
       if (word.isEmpty) return '';
       return word[0].toUpperCase() + word.substring(1);
     }).join(' ');
-  }
-}
-
-class _ThousandsSeparatorInputFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.isEmpty) return newValue;
-
-    final digits = newValue.text.replaceAll(',', '');
-    final formatted = int.tryParse(digits)?.toString() ?? digits;
-
-    final buffer = StringBuffer();
-    for (int i = 0; i < formatted.length; i++) {
-      if (i > 0 && (formatted.length - i) % 3 == 0) {
-        buffer.write(',');
-      }
-      buffer.write(formatted[i]);
-    }
-
-    return TextEditingValue(
-      text: buffer.toString(),
-      selection: TextSelection.collapsed(offset: buffer.length),
-    );
   }
 }
