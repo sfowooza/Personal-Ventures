@@ -22,10 +22,26 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final periodState = ref.watch(periodFilterNotifierProvider);
+    final entityId = ref.watch(entityContextProvider);
+    final businessName = ref.watch(currentBusinessProvider).value?.name;
+    final entityLabel =
+        entityId == null ? 'Personal' : (businessName ?? 'Business #$entityId');
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Transactions'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Transactions'),
+            Text(
+              entityLabel,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
         elevation: 0,
         actions: [
           // Type filter button (income / expense / all)
@@ -165,8 +181,10 @@ class _TransactionsList extends ConsumerWidget {
     // Query for incomes
     final entityId = ref.watch(entityContextProvider);
     final incomeQuery = db.select(db.incomes)
-      ..where((tbl) => tbl.dateEarned.isBiggerThanValue(startDate.subtract(const Duration(days: 1))))
-      ..where((tbl) => tbl.dateEarned.isSmallerThanValue(endDate.add(const Duration(days: 1))))
+      ..where((tbl) => tbl.dateEarned
+          .isBiggerThanValue(startDate.subtract(const Duration(days: 1))))
+      ..where((tbl) => tbl.dateEarned
+          .isSmallerThanValue(endDate.add(const Duration(days: 1))))
       ..orderBy([(tbl) => drift.OrderingTerm.desc(tbl.dateEarned)]);
     if (entityId == null) {
       incomeQuery.where((tbl) => tbl.entityId.isNull());
@@ -176,8 +194,10 @@ class _TransactionsList extends ConsumerWidget {
 
     // Query for expenses
     final expenseQuery = db.select(db.expenses)
-      ..where((tbl) => tbl.dateSpent.isBiggerThanValue(startDate.subtract(const Duration(days: 1))))
-      ..where((tbl) => tbl.dateSpent.isSmallerThanValue(endDate.add(const Duration(days: 1))))
+      ..where((tbl) => tbl.dateSpent
+          .isBiggerThanValue(startDate.subtract(const Duration(days: 1))))
+      ..where((tbl) => tbl.dateSpent
+          .isSmallerThanValue(endDate.add(const Duration(days: 1))))
       ..orderBy([(tbl) => drift.OrderingTerm.desc(tbl.dateSpent)]);
     if (entityId == null) {
       expenseQuery.where((tbl) => tbl.entityId.isNull());
@@ -199,7 +219,8 @@ class _TransactionsList extends ConsumerWidget {
         final allTransactions = <_TransactionItem>[];
 
         for (final income in incomes) {
-          if (filter == TransactionTypeFilter.all || filter == TransactionTypeFilter.income) {
+          if (filter == TransactionTypeFilter.all ||
+              filter == TransactionTypeFilter.income) {
             allTransactions.add(_TransactionItem(
               id: income.id,
               type: _TransactionType.income,
@@ -213,7 +234,8 @@ class _TransactionsList extends ConsumerWidget {
         }
 
         for (final expense in expenses) {
-          if (filter == TransactionTypeFilter.all || filter == TransactionTypeFilter.expense) {
+          if (filter == TransactionTypeFilter.all ||
+              filter == TransactionTypeFilter.expense) {
             allTransactions.add(_TransactionItem(
               id: expense.id,
               type: _TransactionType.expense,
@@ -305,9 +327,8 @@ class _DateGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final now = DateTime.now();
-    final isToday = date.day == now.day &&
-        date.month == now.month &&
-        date.year == now.year;
+    final isToday =
+        date.day == now.day && date.month == now.month && date.year == now.year;
     final isYesterday = date.day == now.day - 1 &&
         date.month == now.month &&
         date.year == now.year;
@@ -445,7 +466,8 @@ class _TypeFilterDialogState extends State<_TypeFilterDialog> {
                 label: const Text('Income'),
                 selected: _selectedFilter == TransactionTypeFilter.income,
                 onSelected: (selected) {
-                  setState(() => _selectedFilter = TransactionTypeFilter.income);
+                  setState(
+                      () => _selectedFilter = TransactionTypeFilter.income);
                 },
                 selectedColor: const Color(0xFF4CAF50),
               ),
@@ -454,7 +476,8 @@ class _TypeFilterDialogState extends State<_TypeFilterDialog> {
                 label: const Text('Expenses'),
                 selected: _selectedFilter == TransactionTypeFilter.expense,
                 onSelected: (selected) {
-                  setState(() => _selectedFilter = TransactionTypeFilter.expense);
+                  setState(
+                      () => _selectedFilter = TransactionTypeFilter.expense);
                 },
                 selectedColor: Colors.red,
               ),

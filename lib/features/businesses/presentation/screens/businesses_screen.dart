@@ -8,6 +8,8 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/state/entity_context_provider.dart';
+import '../../../dashboard/presentation/screens/transactions_screen.dart';
 import 'package:drift/drift.dart' as drift;
 import '../widgets/add_business_sheet.dart';
 
@@ -52,7 +54,8 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
                 0,
                 (sum, b) => sum + b.expenses,
               );
-              final activeCount = businesses.where((b) => b.status == 'active').length;
+              final activeCount =
+                  businesses.where((b) => b.status == 'active').length;
 
               return Container(
                 margin: const EdgeInsets.all(16),
@@ -138,8 +141,8 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
                         Text(
                           'Tap + to add a business',
                           style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         )
                             .animate(delay: 200.ms)
                             .fadeIn(duration: AppTheme.normalAnimation)
@@ -350,15 +353,16 @@ class _BusinessCard extends ConsumerWidget {
                           Text(
                             business.name,
                             style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                          if (business.description != null && business.description!.isNotEmpty)
+                          if (business.description != null &&
+                              business.description!.isNotEmpty)
                             Text(
                               business.description!,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -366,7 +370,8 @@ class _BusinessCard extends ConsumerWidget {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: statusColor.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
@@ -403,7 +408,8 @@ class _BusinessCard extends ConsumerWidget {
                     ),
                   ],
                 ),
-                if (business.location != null && business.location!.isNotEmpty) ...[
+                if (business.location != null &&
+                    business.location!.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -416,8 +422,8 @@ class _BusinessCard extends ConsumerWidget {
                       Text(
                         business.location!,
                         style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -432,7 +438,8 @@ class _BusinessCard extends ConsumerWidget {
     )
         .animate(delay: (index * 80).ms)
         .fadeIn(duration: AppTheme.normalAnimation)
-        .slideX(begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
+        .slideX(
+            begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
   }
 
   void _editBusiness(BuildContext context, BusinessData business) {
@@ -445,58 +452,110 @@ class _BusinessCard extends ConsumerWidget {
   }
 
   Future<void> _deleteBusiness(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Business'),
-        content: Text('Are you sure you want to delete "${business.name}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+    final db = DriftService.instance;
+    final businessId = business.id;
+
+    // Count linked records first: a business with records must never be
+    // silently reclassified to Personal — the user chooses the destination.
+    final linkedCount = await _countLinkedRecords(db, businessId);
+    if (!context.mounted) return;
+
+    if (linkedCount == 0) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Delete Business'),
+          content: Text('Are you sure you want to delete "${business.name}"?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
             ),
-            child: const Text('Delete'),
-          ),
-        ],
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (!context.mounted || confirmed != true) return;
+
+      await _hardDeleteBusiness(context, ref, db, businessId, null);
+      return;
+    }
+
+    final result = await showDialog<_LinkedDeleteResult>(
+      context: context,
+      builder: (context) => _LinkedRecordsDeleteDialog(
+        businessName: business.name,
+        linkedCount: linkedCount,
+        db: db,
+        excludeBusinessId: businessId,
       ),
     );
+    if (!context.mounted || result == null) return;
 
-    if (confirmed == true) {
-      final db = DriftService.instance;
-      final businessId = business.id;
-
-      // Clear entityId on all linked local records before deleting the business
-      await _clearLinkedEntityIds(db, businessId);
-
-      await (db.delete(db.businesses)..where((tbl) => tbl.id.equals(businessId))).go();
-
-      // Push delete to Odoo (best-effort, never blocks local delete)
-      try {
-        final odoo = OdooService.instance;
-        if (odoo.isAuthenticated) {
-          await odoo.deleteSingleBusiness(businessId);
-        }
-      } catch (e) {
-        // Sync is best-effort — local delete already succeeded
-      }
-
+    if (result.action == _LinkedDeleteAction.close) {
+      await (db.update(db.businesses)..where((t) => t.id.equals(businessId)))
+          .write(BusinessesCompanion(
+        status: const drift.Value('closed'),
+        updatedAt: drift.Value(DateTime.now()),
+      ));
       await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
-
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Business deleted successfully'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Business closed. Linked records were kept.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
     }
+
+    if (result.action == _LinkedDeleteAction.move) {
+      await _hardDeleteBusiness(context, ref, db, businessId, result);
+    }
+  }
+
+  /// Reassign linked records, delete the business locally, push the best-effort
+  /// Odoo delete, refresh the dashboard and report where the records went.
+  Future<void> _hardDeleteBusiness(
+    BuildContext context,
+    WidgetRef ref,
+    AppDatabase db,
+    int businessId,
+    _LinkedDeleteResult? result,
+  ) async {
+    if (result != null) {
+      await _reassignLinkedEntityIds(db, businessId, result.targetEntityId);
+    }
+
+    await (db.delete(db.businesses)..where((tbl) => tbl.id.equals(businessId)))
+        .go();
+
+    // Push delete to Odoo (best-effort, never blocks local delete)
+    try {
+      final odoo = OdooService.instance;
+      if (odoo.isAuthenticated) {
+        await odoo.deleteSingleBusiness(businessId);
+      }
+    } catch (e) {
+      // Sync is best-effort — local delete already succeeded
+    }
+
+    await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
+    if (!context.mounted) return;
+
+    final message = result == null
+        ? 'Business deleted successfully'
+        : 'Business deleted. ${result.linkedCount} linked record(s) moved to ${result.targetLabel}.';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
   }
 
   void _showBusinessDetails(BuildContext context, BusinessData business) {
@@ -508,52 +567,74 @@ class _BusinessCard extends ConsumerWidget {
     );
   }
 
-  /// Clear entityId on all linked local records when a business is deleted.
-  Future<void> _clearLinkedEntityIds(dynamic db, int businessId) async {
+  /// Count records across every table that can be linked to a business.
+  Future<int> _countLinkedRecords(AppDatabase db, int businessId) async {
     try {
       final incomes = await (db.select(db.incomes)
             ..where((t) => t.entityId.equals(businessId)))
           .get();
-      for (final income in incomes) {
-        await db.update(db.incomes).replace(income.copyWith(entityId: const drift.Value(null)));
-      }
-
       final expenses = await (db.select(db.expenses)
             ..where((t) => t.entityId.equals(businessId)))
           .get();
-      for (final expense in expenses) {
-        await db.update(db.expenses).replace(expense.copyWith(entityId: const drift.Value(null)));
-      }
-
       final investments = await (db.select(db.investments)
             ..where((t) => t.entityId.equals(businessId)))
           .get();
-      for (final inv in investments) {
-        await db.update(db.investments).replace(inv.copyWith(entityId: const drift.Value(null)));
-      }
-
       final savings = await (db.select(db.savingsAccounts)
             ..where((t) => t.entityId.equals(businessId)))
           .get();
-      for (final s in savings) {
-        await db.update(db.savingsAccounts).replace(s.copyWith(entityId: const drift.Value(null)));
-      }
-
       final creditors = await (db.select(db.creditors)
             ..where((t) => t.entityId.equals(businessId)))
           .get();
-      for (final c in creditors) {
-        await db.update(db.creditors).replace(c.copyWith(entityId: const drift.Value(null)));
-      }
-
       final debtors = await (db.select(db.debtors)
             ..where((t) => t.entityId.equals(businessId)))
           .get();
-      for (final d in debtors) {
-        await db.update(db.debtors).replace(d.copyWith(entityId: const drift.Value(null)));
-      }
+      final netWorth = await (db.select(db.netWorthHistory)
+            ..where((t) => t.entityId.equals(businessId)))
+          .get();
+      return incomes.length +
+          expenses.length +
+          investments.length +
+          savings.length +
+          creditors.length +
+          debtors.length +
+          netWorth.length;
     } catch (e) {
-      debugPrint('Error clearing linked entityIds: $e');
+      debugPrint('Error counting linked records: $e');
+      return 0;
+    }
+  }
+
+  /// Move all records linked to [businessId] to [targetEntityId].
+  /// A null [targetEntityId] means Personal. Returns silently on failure so a
+  /// local delete can never be blocked by a reassignment error.
+  Future<void> _reassignLinkedEntityIds(
+    AppDatabase db,
+    int businessId,
+    int? targetEntityId,
+  ) async {
+    final target = drift.Value(targetEntityId);
+    try {
+      await (db.update(db.incomes)..where((t) => t.entityId.equals(businessId)))
+          .write(IncomesCompanion(entityId: target));
+      await (db.update(db.expenses)
+            ..where((t) => t.entityId.equals(businessId)))
+          .write(ExpensesCompanion(entityId: target));
+      await (db.update(db.investments)
+            ..where((t) => t.entityId.equals(businessId)))
+          .write(InvestmentsCompanion(entityId: target));
+      await (db.update(db.savingsAccounts)
+            ..where((t) => t.entityId.equals(businessId)))
+          .write(SavingsAccountsCompanion(entityId: target));
+      await (db.update(db.creditors)
+            ..where((t) => t.entityId.equals(businessId)))
+          .write(CreditorsCompanion(entityId: target));
+      await (db.update(db.debtors)..where((t) => t.entityId.equals(businessId)))
+          .write(DebtorsCompanion(entityId: target));
+      await (db.update(db.netWorthHistory)
+            ..where((t) => t.entityId.equals(businessId)))
+          .write(NetWorthHistoryCompanion(entityId: target));
+    } catch (e) {
+      debugPrint('Error reassigning linked entityIds: $e');
     }
   }
 }
@@ -595,13 +676,13 @@ class _FinancialPill extends StatelessWidget {
   }
 }
 
-class _BusinessDetailsSheet extends StatelessWidget {
+class _BusinessDetailsSheet extends ConsumerWidget {
   final BusinessData business;
 
   const _BusinessDetailsSheet({required this.business});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final profit = business.revenue - business.expenses;
 
@@ -649,20 +730,52 @@ class _BusinessDetailsSheet extends StatelessWidget {
                           Text(
                             business.name,
                             style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           if (business.description != null)
                             Text(
                               business.description!,
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                         ],
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    // Reuse the existing edit path — do not rewrite the form.
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (context) =>
+                          AddBusinessSheet(business: business),
+                    );
+                  },
+                  icon: const Icon(Icons.edit),
+                  label: const Text('Edit profile'),
+                ),
+                const SizedBox(height: 8),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    final navigator = Navigator.of(context);
+                    ref
+                        .read(entityContextProvider.notifier)
+                        .switchToBusiness(business.id);
+                    navigator.pop();
+                    navigator.push(
+                      MaterialPageRoute(
+                        builder: (context) => const TransactionsScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.receipt_long),
+                  label: const Text('View business transactions'),
                 ),
                 const SizedBox(height: 24),
                 Container(
@@ -674,13 +787,13 @@ class _BusinessDetailsSheet extends StatelessWidget {
                   child: Column(
                     children: [
                       _DetailRow(
-                        label: 'Revenue',
+                        label: 'Revenue (manual)',
                         value: CurrencyFormatter.format(business.revenue),
                         valueColor: Colors.green,
                       ),
                       const Divider(height: 16),
                       _DetailRow(
-                        label: 'Expenses',
+                        label: 'Expenses (manual)',
                         value: CurrencyFormatter.format(business.expenses),
                         valueColor: Colors.red,
                       ),
@@ -695,6 +808,8 @@ class _BusinessDetailsSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                _buildLinkedRecordsSection(context, business.id),
+                const SizedBox(height: 16),
                 _DetailTile(
                   icon: Icons.category,
                   label: 'Type',
@@ -706,7 +821,8 @@ class _BusinessDetailsSheet extends StatelessWidget {
                   label: 'Status',
                   value: business.status,
                 ),
-                if (business.location != null && business.location!.isNotEmpty) ...[
+                if (business.location != null &&
+                    business.location!.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   _DetailTile(
                     icon: Icons.location_on,
@@ -714,7 +830,8 @@ class _BusinessDetailsSheet extends StatelessWidget {
                     value: business.location!,
                   ),
                 ],
-                if (business.contactInfo != null && business.contactInfo!.isNotEmpty) ...[
+                if (business.contactInfo != null &&
+                    business.contactInfo!.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   _DetailTile(
                     icon: Icons.phone,
@@ -722,7 +839,8 @@ class _BusinessDetailsSheet extends StatelessWidget {
                     value: business.contactInfo!,
                   ),
                 ],
-                if (business.registrationNumber != null && business.registrationNumber!.isNotEmpty) ...[
+                if (business.registrationNumber != null &&
+                    business.registrationNumber!.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   _DetailTile(
                     icon: Icons.app_registration,
@@ -757,6 +875,111 @@ class _BusinessDetailsSheet extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildLinkedRecordsSection(BuildContext context, int businessId) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.link, size: 18, color: theme.colorScheme.primary),
+            const SizedBox(width: 8),
+            Text(
+              'Linked records',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FutureBuilder<_LinkedRecordsSummary>(
+          future: _loadLinkedRecordsSummary(businessId),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return const _DetailTile(
+                icon: Icons.error_outline,
+                label: 'Linked records',
+                value: 'Could not load linked records',
+              );
+            }
+            final summary = snapshot.data!;
+            if (summary.totalCount == 0) {
+              return const _DetailTile(
+                icon: Icons.link_off,
+                label: 'Linked records',
+                value: 'No records linked to this business',
+              );
+            }
+            return Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  _DetailRow(
+                    label: 'Incomes',
+                    value: '${summary.incomeCount}',
+                  ),
+                  _DetailRow(
+                    label: 'Expenses',
+                    value: '${summary.expenseCount}',
+                  ),
+                  _DetailRow(
+                    label: 'Investments',
+                    value: '${summary.investmentCount}',
+                  ),
+                  _DetailRow(
+                    label: 'Savings accounts',
+                    value: '${summary.savingsCount}',
+                  ),
+                  _DetailRow(
+                    label: 'Creditors',
+                    value: '${summary.creditorCount}',
+                  ),
+                  _DetailRow(
+                    label: 'Debtors',
+                    value: '${summary.debtorCount}',
+                  ),
+                  _DetailRow(
+                    label: 'Net worth snapshots',
+                    value: '${summary.netWorthCount}',
+                  ),
+                  const Divider(height: 16),
+                  _DetailRow(
+                    label: 'Derived income',
+                    value: CurrencyFormatter.format(summary.incomeTotal),
+                    valueColor: Colors.green,
+                  ),
+                  _DetailRow(
+                    label: 'Derived expenses',
+                    value: CurrencyFormatter.format(summary.expenseTotal),
+                    valueColor: Colors.red,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Derived from linked transactions — separate from the manual figures above.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }
@@ -824,9 +1047,9 @@ class _DetailTile extends StatelessWidget {
                 Text(
                   label,
                   style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
+                ),
                 const SizedBox(height: 2),
                 Text(value, style: theme.textTheme.bodyMedium),
               ],
@@ -834,6 +1057,242 @@ class _DetailTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Counts and transaction-derived totals for one business.
+class _LinkedRecordsSummary {
+  final int incomeCount;
+  final int expenseCount;
+  final int investmentCount;
+  final int savingsCount;
+  final int creditorCount;
+  final int debtorCount;
+  final int netWorthCount;
+  final double incomeTotal;
+  final double expenseTotal;
+
+  const _LinkedRecordsSummary({
+    required this.incomeCount,
+    required this.expenseCount,
+    required this.investmentCount,
+    required this.savingsCount,
+    required this.creditorCount,
+    required this.debtorCount,
+    required this.netWorthCount,
+    required this.incomeTotal,
+    required this.expenseTotal,
+  });
+
+  int get totalCount =>
+      incomeCount +
+      expenseCount +
+      investmentCount +
+      savingsCount +
+      creditorCount +
+      debtorCount +
+      netWorthCount;
+}
+
+Future<_LinkedRecordsSummary> _loadLinkedRecordsSummary(int businessId) async {
+  final db = DriftService.instance;
+  final incomes = await (db.select(db.incomes)
+        ..where((t) => t.entityId.equals(businessId)))
+      .get();
+  final expenses = await (db.select(db.expenses)
+        ..where((t) => t.entityId.equals(businessId)))
+      .get();
+  final investments = await (db.select(db.investments)
+        ..where((t) => t.entityId.equals(businessId)))
+      .get();
+  final savings = await (db.select(db.savingsAccounts)
+        ..where((t) => t.entityId.equals(businessId)))
+      .get();
+  final creditors = await (db.select(db.creditors)
+        ..where((t) => t.entityId.equals(businessId)))
+      .get();
+  final debtors = await (db.select(db.debtors)
+        ..where((t) => t.entityId.equals(businessId)))
+      .get();
+  final netWorth = await (db.select(db.netWorthHistory)
+        ..where((t) => t.entityId.equals(businessId)))
+      .get();
+
+  return _LinkedRecordsSummary(
+    incomeCount: incomes.length,
+    expenseCount: expenses.length,
+    investmentCount: investments.length,
+    savingsCount: savings.length,
+    creditorCount: creditors.length,
+    debtorCount: debtors.length,
+    netWorthCount: netWorth.length,
+    incomeTotal: incomes.fold<double>(0, (sum, row) => sum + row.amount),
+    expenseTotal: expenses.fold<double>(0, (sum, row) => sum + row.amount),
+  );
+}
+
+enum _LinkedDeleteAction { move, close }
+
+class _LinkedDeleteResult {
+  final _LinkedDeleteAction action;
+  final int? targetEntityId;
+  final String targetLabel;
+  final int linkedCount;
+
+  const _LinkedDeleteResult._({
+    required this.action,
+    this.targetEntityId,
+    required this.targetLabel,
+    required this.linkedCount,
+  });
+
+  factory _LinkedDeleteResult.move({
+    required int? targetEntityId,
+    required String targetLabel,
+    required int linkedCount,
+  }) {
+    return _LinkedDeleteResult._(
+      action: _LinkedDeleteAction.move,
+      targetEntityId: targetEntityId,
+      targetLabel: targetLabel,
+      linkedCount: linkedCount,
+    );
+  }
+
+  factory _LinkedDeleteResult.close(int linkedCount) {
+    return _LinkedDeleteResult._(
+      action: _LinkedDeleteAction.close,
+      targetLabel: '',
+      linkedCount: linkedCount,
+    );
+  }
+}
+
+/// Lets the owner choose an explicit destination for linked records instead of
+/// silently reclassifying them to Personal when a business is deleted.
+class _LinkedRecordsDeleteDialog extends StatefulWidget {
+  final String businessName;
+  final int linkedCount;
+  final AppDatabase db;
+  final int excludeBusinessId;
+
+  const _LinkedRecordsDeleteDialog({
+    required this.businessName,
+    required this.linkedCount,
+    required this.db,
+    required this.excludeBusinessId,
+  });
+
+  @override
+  State<_LinkedRecordsDeleteDialog> createState() =>
+      _LinkedRecordsDeleteDialogState();
+}
+
+class _LinkedRecordsDeleteDialogState
+    extends State<_LinkedRecordsDeleteDialog> {
+  int? _destinationId; // null = Personal
+  String _destinationLabel = 'Personal';
+  late final Future<List<BusinessData>> _businessesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _businessesFuture = (widget.db.select(widget.db.businesses)
+          ..where((t) => t.id.isNotValue(widget.excludeBusinessId)))
+        .get();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Business has linked records'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '"${widget.businessName}" has ${widget.linkedCount} linked record(s). '
+              'Choose where to move them before deleting this business.',
+            ),
+            const SizedBox(height: 16),
+            FutureBuilder<List<BusinessData>>(
+              future: _businessesFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                final others = snapshot.data ?? <BusinessData>[];
+                return DropdownButtonFormField<int?>(
+                  // A keyed field keeps the displayed value in sync with the
+                  // selection after setState (initialValue is applied on build).
+                  key: ValueKey<String>('destination-$_destinationId'),
+                  initialValue: _destinationId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Move linked records to',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: <DropdownMenuItem<int?>>[
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('Personal'),
+                    ),
+                    ...others.map(
+                      (business) => DropdownMenuItem<int?>(
+                        value: business.id,
+                        child: Text(business.name),
+                      ),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      _destinationId = value;
+                      _destinationLabel = value == null
+                          ? 'Personal'
+                          : others.firstWhere((b) => b.id == value).name;
+                    });
+                  },
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(
+            context,
+            _LinkedDeleteResult.close(widget.linkedCount),
+          ),
+          style: TextButton.styleFrom(foregroundColor: Colors.orange),
+          child: const Text('Close business instead'),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.pop(
+            context,
+            _LinkedDeleteResult.move(
+              targetEntityId: _destinationId,
+              targetLabel: _destinationLabel,
+              linkedCount: widget.linkedCount,
+            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Move & Delete'),
+        ),
+      ],
     );
   }
 }
