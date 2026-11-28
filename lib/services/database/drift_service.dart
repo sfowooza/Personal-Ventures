@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3_flutter_libs/sqlite3_flutter_libs.dart';
 import 'dart:io';
 
+import '../../core/constants/enums.dart';
+
 part 'drift_service.g.dart';
 
 /// Income Table
@@ -120,6 +122,54 @@ class TransactionSplits extends Table {
   TextColumn get category => text()(); // ExpenseCategory enum as string
   TextColumn get subcategory => text().nullable()();
   TextColumn get notes => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+/// User-editable category (v10). [kind] is 'income' or 'expense'; a row with a
+/// [parentId] is a sub-category. [name] is the value persisted in the
+/// incomes.type / expenses.category columns — seeded rows keep the legacy enum
+/// names so existing reports and the knownCategories fold are unaffected.
+@DataClassName('CategoryData')
+class Categories extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get kind => text()(); // 'income' | 'expense'
+
+  TextColumn get name => text()();
+
+  IntColumn get parentId => integer().nullable()();
+
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+/// Cross-cutting label shared by income and expense transactions (v10).
+@DataClassName('TagData')
+class Tags extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get name => text().unique()();
+
+  TextColumn get color => text().nullable()(); // optional hex colour
+
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+/// Many-to-many link between a transaction (income or expense) and a tag.
+/// [parentKind] mirrors transaction_splits.parentKind so income links are
+/// possible without a second link table.
+@DataClassName('TransactionTagData')
+class TransactionTags extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get parentKind => text()(); // 'income' | 'expense'
+
+  IntColumn get parentId => integer()();
+
+  IntColumn get tagId => integer()();
 
   DateTimeColumn get createdAt => dateTime()();
 }
@@ -558,6 +608,9 @@ class ExchangeRates extends Table {
   Incomes,
   Expenses,
   TransactionSplits,
+  Categories,
+  Tags,
+  TransactionTags,
   Investments,
   SavingsAccounts,
   Creditors,
@@ -578,7 +631,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(QueryExecutor e) : super(e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration {
@@ -636,6 +689,12 @@ class AppDatabase extends _$AppDatabase {
           // bootstrap in NativeDatabase.setup, which runs before Drift opens
           // the DB. Drift's onCreate never fires for this database, and
           // repeating CREATE TABLE here would fail (table already exists).
+        }
+        if (from < 10) {
+          // Documented no-op. categories, tags and transaction_tags (plus the
+          // first-boot enum seed) are created by the raw-SQL bootstrap in
+          // NativeDatabase.setup before Drift opens the DB. onCreate never
+          // fires here; repeating the DDL would fail (table already exists).
         }
       },
     );
@@ -751,6 +810,11 @@ class DriftService {
         // the raw bootstrap that runs before Drift opens the DB — so this is
         // the ONLY DDL for v9; the Drift onUpgrade branch is a no-op.
         _createTransactionSplitsTableIfNotExists(rawDatabase);
+
+        // Schema v10: editable categories and cross-cutting tags. Same rule as
+        // v6-v9 — DDL lives only in this raw bootstrap; the Drift onUpgrade
+        // branch is a documented no-op and Drift's onCreate never fires.
+        _createCategoriesAndTagsTablesIfNotExists(rawDatabase);
       },
     );
 
@@ -820,6 +884,73 @@ class DriftService {
       ''');
     } catch (_) {
       // Table already exists — nothing to do.
+    }
+  }
+
+  /// Schema v10: category tree, tag dictionary and their transaction links.
+  /// [created_at]/[updated_at] are INTEGER (Drift DateTime convention).
+  static void _createCategoriesAndTagsTablesIfNotExists(dynamic rawDatabase) {
+    try {
+      rawDatabase.execute('''
+        CREATE TABLE IF NOT EXISTS categories (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          kind TEXT NOT NULL,
+          name TEXT NOT NULL,
+          parent_id INTEGER,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+      rawDatabase.execute('''
+        CREATE TABLE IF NOT EXISTS tags (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL UNIQUE,
+          color TEXT,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+      rawDatabase.execute('''
+        CREATE TABLE IF NOT EXISTS transaction_tags (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          parent_kind TEXT NOT NULL,
+          parent_id INTEGER NOT NULL,
+          tag_id INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+    } catch (_) {
+      // Tables already exist — nothing to do.
+    }
+    _seedDefaultCategoriesIfEmpty(rawDatabase);
+  }
+
+  /// First boot only: mirror the legacy enums into the editable category
+  /// table. Names are the enum `.name` values (not display labels) so the
+  /// values written to expenses.category / incomes.type stay identical to
+  /// pre-v10 rows and the dashboard's knownCategories fold keeps working.
+  static void _seedDefaultCategoriesIfEmpty(dynamic rawDatabase) {
+    try {
+      final count = rawDatabase
+          .select('SELECT COUNT(*) AS count FROM categories')
+          .first['count'] as int;
+      if (count != 0) return;
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final statement = rawDatabase.prepare(
+        'INSERT OR IGNORE INTO categories '
+        '(kind, name, parent_id, is_active, created_at, updated_at) '
+        'VALUES (?, ?, NULL, 1, ?, ?)',
+      );
+      for (final name in ExpenseCategory.values.map((e) => e.name)) {
+        statement.execute(['expense', name, now, now]);
+      }
+      for (final name in IncomeType.values.map((e) => e.name)) {
+        statement.execute(['income', name, now, now]);
+      }
+      statement.dispose();
+    } catch (_) {
+      // Seeding is best-effort; form sheets fall back to the enums anyway.
     }
   }
 
@@ -1028,6 +1159,10 @@ class DriftService {
       await _database!.delete(_database!.incomes).go();
       await _database!.delete(_database!.expenses).go();
       await _database!.delete(_database!.transactionSplits).go();
+      // v10: links first, then the dictionaries they point at.
+      await _database!.delete(_database!.transactionTags).go();
+      await _database!.delete(_database!.categories).go();
+      await _database!.delete(_database!.tags).go();
       await _database!.delete(_database!.investments).go();
       await _database!.delete(_database!.savingsAccounts).go();
       await _database!.delete(_database!.creditors).go();
@@ -1052,6 +1187,9 @@ class DriftService {
       'expense': await _database!.expenses.count().getSingle(),
       'transactionSplit':
           await _database!.transactionSplits.count().getSingle(),
+      'category': await _database!.categories.count().getSingle(),
+      'tag': await _database!.tags.count().getSingle(),
+      'transactionTag': await _database!.transactionTags.count().getSingle(),
       'investment': await _database!.investments.count().getSingle(),
       'savings': await _database!.savingsAccounts.count().getSingle(),
       'creditor': await _database!.creditors.count().getSingle(),

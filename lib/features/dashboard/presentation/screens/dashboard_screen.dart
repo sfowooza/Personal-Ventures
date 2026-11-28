@@ -30,6 +30,7 @@ import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../../income/presentation/screens/income_list_screen.dart';
 import '../../../expenses/presentation/screens/expense_list_screen.dart';
 import '../../../accounts/presentation/screens/accounts_screen.dart';
+import '../../../categories/presentation/screens/categories_tags_screen.dart';
 import '../../../../core/utils/app_lock_provider.dart';
 import '../../../../services/security/secure_storage_service.dart';
 import '../../../../services/notifications/notification_onboarding.dart';
@@ -619,6 +620,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               },
             )
                 .animate(delay: 800.ms)
+                .fadeIn(duration: 250.ms)
+                .slideX(begin: 0.1, end: 0),
+            ListTile(
+              leading: const Icon(Icons.category, color: AppColors.primary),
+              title: const Text('Categories & Tags'),
+              onTap: () {
+                Navigator.pop(context);
+                NavigatorExtension.pushSlideRight(
+                    context, const CategoriesTagsScreen());
+              },
+            )
+                .animate(delay: 850.ms)
                 .fadeIn(duration: 250.ms)
                 .slideX(begin: 0.1, end: 0),
             const SizedBox(height: 16),

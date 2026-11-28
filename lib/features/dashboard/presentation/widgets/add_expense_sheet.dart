@@ -5,7 +5,9 @@ import 'package:drift/drift.dart' as drift;
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:personal_ventures/core/widgets/widgets.dart';
+// CategoryData here is the Drift table row; widgets.dart exports a same-named
+// chip widget, so hide it to keep the form's category state unambiguous.
+import 'package:personal_ventures/core/widgets/widgets.dart' hide CategoryData;
 import '../../../../core/constants/enums.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/database/drift_service.dart';
@@ -17,6 +19,9 @@ import '../../../accounts/presentation/providers/accounts_provider.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../services/currency/exchange_rate_service.dart';
 import '../../../../services/splits/split_allocation_service.dart';
+import '../../../categories/data/category_tag_service.dart';
+import '../../../categories/presentation/providers/categories_provider.dart';
+import '../../../categories/presentation/widgets/transaction_fields.dart';
 
 import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
 
@@ -62,6 +67,11 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
   final _notesController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
+  // v10 category value persisted in expenses.category. The enum below stays
+  // the fallback for splits and budget tracking.
+  String _selectedCategoryName = ExpenseCategory.other.name;
+  int? _selectedCategoryId;
+  Set<String> _selectedTags = <String>{};
   ExpenseCategory _selectedCategory = ExpenseCategory.other;
   PaymentMethod _selectedMethod = PaymentMethod.cash;
   String _selectedCurrency = baseCurrencyCode;
@@ -140,6 +150,11 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
       _locationController.text = expense.location ?? '';
       _notesController.text = expense.notes ?? '';
       _selectedDate = expense.dateSpent;
+      _selectedCategoryName = expense.category.isEmpty
+          ? ExpenseCategory.other.name
+          : expense.category;
+      // TagConverter maps the CSV column to a List<String> in the data class.
+      _selectedTags = expense.tags.toSet();
       _selectedCategory = ExpenseCategory.values.firstWhere(
         (c) => c.name == expense.category,
         orElse: () => ExpenseCategory.other,
@@ -249,7 +264,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                   amount: amount,
                   baseAmount: baseAmount,
                   description: _descriptionController.text,
-                  category: _selectedCategory.name,
+                  category: _selectedCategoryName,
                   subcategory: _selectedSubcategory,
                   method: _selectedMethod.name,
                   vendor: _vendorController.text.isEmpty
@@ -261,7 +276,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                   notes: _notesController.text.isEmpty
                       ? null
                       : _notesController.text,
-                  tags: [],
+                  tags: _selectedTags.toList(),
                   accountId: _selectedAccountId,
                   currencyCode: _selectedCurrency,
                   isPlanned: _isPlanned,
@@ -278,6 +293,11 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
               );
 
           await _replaceSplits(db, widget.expenseToEdit!.id, validatedSplits);
+          await CategoryTagService.replaceTransactionTags(
+            parentKind: CategoryTagService.expenseKind,
+            parentId: widget.expenseToEdit!.id,
+            tagNames: _selectedTags,
+          );
         });
 
         // Best-effort external push stays outside the DB transaction.
@@ -294,7 +314,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
           amount: amount,
           baseAmount: drift.Value(baseAmount),
           description: _descriptionController.text,
-          category: _selectedCategory.name,
+          category: _selectedCategoryName,
           subcategory: _selectedSubcategory != null
               ? drift.Value(_selectedSubcategory)
               : const drift.Value.absent(),
@@ -308,7 +328,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
           notes: _notesController.text.isEmpty
               ? const drift.Value.absent()
               : drift.Value(_notesController.text),
-          tags: [],
+          tags: _selectedTags.toList(),
           accountId: _selectedAccountId != null
               ? drift.Value(_selectedAccountId)
               : const drift.Value.absent(),
@@ -331,6 +351,11 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
         final newId = await db.transaction(() async {
           final insertedId = await db.into(db.expenses).insert(expense);
           await _replaceSplits(db, insertedId, validatedSplits);
+          await CategoryTagService.replaceTransactionTags(
+            parentKind: CategoryTagService.expenseKind,
+            parentId: insertedId,
+            tagNames: _selectedTags,
+          );
           return insertedId;
         });
 
@@ -685,6 +710,31 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
     final theme = Theme.of(context);
     final accounts =
         ref.watch(selectableAccountsProvider).value ?? const <AccountData>[];
+    final categoryRows =
+        ref.watch(categoriesProvider).value ?? const <CategoryData>[];
+    // DB sub-categories win when present; the original map remains the
+    // fallback for enum categories and legacy records.
+    final dbSubcategories = _selectedCategoryId == null
+        ? const <String>[]
+        : CategoryTagService.subcategoryNames(
+            categoryRows,
+            CategoryTagService.expenseKind,
+            _selectedCategoryId!,
+          );
+    final subcategories = dbSubcategories.isNotEmpty
+        ? dbSubcategories
+        : (_subcategories[_selectedCategory] ?? const <String>[]);
+    final subItems = [
+      ...subcategories.map(
+        (name) => DropdownMenuItem<String>(value: name, child: Text(name)),
+      ),
+      if (_selectedSubcategory != null &&
+          !subcategories.contains(_selectedSubcategory))
+        DropdownMenuItem<String>(
+          value: _selectedSubcategory,
+          child: Text(_selectedSubcategory!),
+        ),
+    ];
 
     return Padding(
       padding:
@@ -867,37 +917,29 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         .slideY(begin: 0.1, end: 0),
                     const SizedBox(height: 16),
 
-                    // Category Dropdown
-                    DropdownButtonFormField<ExpenseCategory>(
-                      value: _selectedCategory,
-                      decoration: const InputDecoration(
-                        labelText: 'Category',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.category),
-                      ),
-                      items: ExpenseCategory.values.map((category) {
-                        return DropdownMenuItem(
-                          value: category,
-                          child: Text(_formatEnum(category.name)),
+                    // Live category list (enum fallback when empty/inactive).
+                    CategoryPicker(
+                      kind: CategoryTagService.expenseKind,
+                      value: _selectedCategoryName,
+                      onChanged: (choice) => setState(() {
+                        _selectedCategoryName = choice.name;
+                        _selectedCategoryId = choice.id;
+                        // Enum fallback keeps split rows and budget tracking
+                        // working exactly as before.
+                        _selectedCategory = ExpenseCategory.values.firstWhere(
+                          (category) => category.name == choice.name,
+                          orElse: () => ExpenseCategory.other,
                         );
-                      }).toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() {
-                            _selectedCategory = value;
-                            _selectedSubcategory = null;
-                          });
-                        }
-                      },
+                        _selectedSubcategory = null;
+                      }),
                     )
                         .animate(delay: 300.ms)
                         .fadeIn(duration: 300.ms)
                         .slideY(begin: 0.1, end: 0),
                     const SizedBox(height: 16),
 
-                    // Subcategory Dropdown (if available)
-                    if (_subcategories[_selectedCategory] != null &&
-                        _subcategories[_selectedCategory]!.isNotEmpty)
+                    // Subcategory Dropdown (DB children, else legacy map)
+                    if (subItems.isNotEmpty)
                       DropdownButtonFormField<String>(
                         value: _selectedSubcategory,
                         decoration: const InputDecoration(
@@ -905,13 +947,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.subdirectory_arrow_right),
                         ),
-                        items: _subcategories[_selectedCategory]!
-                            .map((subcategory) {
-                          return DropdownMenuItem(
-                            value: subcategory,
-                            child: Text(subcategory),
-                          );
-                        }).toList(),
+                        items: subItems,
                         onChanged: (value) {
                           setState(() => _selectedSubcategory = value);
                         },
@@ -919,9 +955,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                           .animate(delay: 350.ms)
                           .fadeIn(duration: 300.ms)
                           .slideY(begin: 0.1, end: 0),
-                    if (_subcategories[_selectedCategory] != null &&
-                        _subcategories[_selectedCategory]!.isNotEmpty)
-                      const SizedBox(height: 16),
+                    if (subItems.isNotEmpty) const SizedBox(height: 16),
 
                     // Payment Method Dropdown
                     DropdownButtonFormField<PaymentMethod>(
@@ -1113,6 +1147,13 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         .animate(delay: 700.ms)
                         .fadeIn(duration: 300.ms)
                         .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Cross-cutting tags (v10) — also written as link rows.
+                    TagMultiSelect(
+                      selected: _selectedTags,
+                      onChanged: (tags) => setState(() => _selectedTags = tags),
+                    ),
                     const SizedBox(height: 16),
 
                     // Receipt Attachments

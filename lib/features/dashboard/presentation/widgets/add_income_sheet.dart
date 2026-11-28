@@ -15,6 +15,8 @@ import '../../../../core/state/entity_context_provider.dart';
 import '../../../accounts/presentation/providers/accounts_provider.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../services/currency/exchange_rate_service.dart';
+import '../../../categories/data/category_tag_service.dart';
+import '../../../categories/presentation/widgets/transaction_fields.dart';
 
 import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
 
@@ -36,7 +38,10 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
   final _notesController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
-  IncomeType _selectedType = IncomeType.salary;
+  // Persisted category value: enum name for seeded rows, custom name for v10
+  // categories. The enum fallback is used when the table is empty/inactive.
+  String _selectedTypeName = IncomeType.salary.name;
+  Set<String> _selectedTags = <String>{};
   IncomeStatus _selectedStatus = IncomeStatus.received;
   PaymentMedium _selectedMedium = PaymentMedium.bankTransfer;
   String _selectedCurrency = baseCurrencyCode;
@@ -59,10 +64,12 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
       _transactionRefController.text = income.transactionReference ?? '';
       _notesController.text = income.notes ?? '';
       _selectedDate = income.dateEarned;
-      _selectedType = IncomeType.values.firstWhere(
-        (t) => t.name == income.type,
-        orElse: () => IncomeType.other,
-      );
+      // Keep a custom v10 category name intact; only enum names are used for
+      // the legacy fallback picker.
+      _selectedTypeName =
+          income.type.isEmpty ? IncomeType.other.name : income.type;
+      // TagConverter maps the CSV column to a List<String> in the data class.
+      _selectedTags = income.tags.toSet();
       _selectedStatus = IncomeStatus.values.firstWhere(
         (s) => s.name == income.status,
         orElse: () => IncomeStatus.pending,
@@ -116,84 +123,103 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
       final baseAmount =
           await ExchangeRateService.instance.toBase(amount, _selectedCurrency);
 
+      // CSV tag names and v10 link rows commit together with the parent, so
+      // a failure can never leave one of the two representations behind.
+      final tagNames = _selectedTags.toList();
       if (_isEditMode) {
-        await db.update(db.incomes).replace(
-              IncomeData(
-                id: widget.incomeToEdit!.id,
-                entityId: widget.incomeToEdit!.entityId,
-                dateEarned: _selectedDate,
-                amount: amount,
-                baseAmount: baseAmount,
-                description: _descriptionController.text,
-                type: _selectedType.name,
-                status: _selectedStatus.name,
-                medium: _selectedMedium.name,
-                accountReference: _accountRefController.text.isEmpty
-                    ? null
-                    : _accountRefController.text,
-                transactionReference: _transactionRefController.text.isEmpty
-                    ? null
-                    : _transactionRefController.text,
-                notes: _notesController.text.isEmpty
-                    ? null
-                    : _notesController.text,
-                tags: [],
-                accountId: _selectedAccountId,
-                currencyCode: _selectedCurrency,
-                isRecurring: _isRecurring,
-                recurringDay: _isRecurring && _recurringDay != null
-                    ? _recurringDay
-                    : null,
-                recurringFrequency: _isRecurring ? 'monthly' : null,
-                receiptPaths: _receiptPaths,
-                createdAt: widget.incomeToEdit!.createdAt,
-                updatedAt: now,
-              ),
-            );
+        final id = widget.incomeToEdit!.id;
+        await db.transaction(() async {
+          await db.update(db.incomes).replace(
+                IncomeData(
+                  id: id,
+                  entityId: widget.incomeToEdit!.entityId,
+                  dateEarned: _selectedDate,
+                  amount: amount,
+                  baseAmount: baseAmount,
+                  description: _descriptionController.text,
+                  type: _selectedTypeName,
+                  status: _selectedStatus.name,
+                  medium: _selectedMedium.name,
+                  accountReference: _accountRefController.text.isEmpty
+                      ? null
+                      : _accountRefController.text,
+                  transactionReference: _transactionRefController.text.isEmpty
+                      ? null
+                      : _transactionRefController.text,
+                  notes: _notesController.text.isEmpty
+                      ? null
+                      : _notesController.text,
+                  tags: tagNames,
+                  accountId: _selectedAccountId,
+                  currencyCode: _selectedCurrency,
+                  isRecurring: _isRecurring,
+                  recurringDay: _isRecurring && _recurringDay != null
+                      ? _recurringDay
+                      : null,
+                  recurringFrequency: _isRecurring ? 'monthly' : null,
+                  receiptPaths: _receiptPaths,
+                  createdAt: widget.incomeToEdit!.createdAt,
+                  updatedAt: now,
+                ),
+              );
+          await CategoryTagService.replaceTransactionTags(
+            parentKind: CategoryTagService.incomeKind,
+            parentId: id,
+            tagNames: tagNames,
+          );
+        });
 
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
-          await odoo.pushSingleIncome(widget.incomeToEdit!.id);
+          await odoo.pushSingleIncome(id);
         }
       } else {
-        final newId = await db.into(db.incomes).insert(
-              IncomesCompanion.insert(
-                entityId: ref.read(entityContextProvider) != null
-                    ? drift.Value(ref.read(entityContextProvider)!)
-                    : const drift.Value.absent(),
-                dateEarned: _selectedDate,
-                amount: amount,
-                baseAmount: drift.Value(baseAmount),
-                description: _descriptionController.text,
-                type: _selectedType.name,
-                status: _selectedStatus.name,
-                medium: _selectedMedium.name,
-                accountReference: _accountRefController.text.isEmpty
-                    ? const drift.Value.absent()
-                    : drift.Value(_accountRefController.text),
-                transactionReference: _transactionRefController.text.isEmpty
-                    ? const drift.Value.absent()
-                    : drift.Value(_transactionRefController.text),
-                notes: _notesController.text.isEmpty
-                    ? const drift.Value.absent()
-                    : drift.Value(_notesController.text),
-                tags: const [],
-                accountId: _selectedAccountId != null
-                    ? drift.Value(_selectedAccountId)
-                    : const drift.Value.absent(),
-                currencyCode: drift.Value(_selectedCurrency),
-                isRecurring: _isRecurring,
-                recurringDay: _isRecurring && _recurringDay != null
-                    ? drift.Value(_recurringDay)
-                    : const drift.Value.absent(),
-                recurringFrequency: _isRecurring
-                    ? const drift.Value('monthly')
-                    : const drift.Value.absent(),
-                receiptPaths: _receiptPaths,
-                createdAt: now,
-                updatedAt: now,
-              ),
-            );
+        final income = IncomesCompanion.insert(
+          entityId: ref.read(entityContextProvider) != null
+              ? drift.Value(ref.read(entityContextProvider)!)
+              : const drift.Value.absent(),
+          dateEarned: _selectedDate,
+          amount: amount,
+          baseAmount: drift.Value(baseAmount),
+          description: _descriptionController.text,
+          type: _selectedTypeName,
+          status: _selectedStatus.name,
+          medium: _selectedMedium.name,
+          accountReference: _accountRefController.text.isEmpty
+              ? const drift.Value.absent()
+              : drift.Value(_accountRefController.text),
+          transactionReference: _transactionRefController.text.isEmpty
+              ? const drift.Value.absent()
+              : drift.Value(_transactionRefController.text),
+          notes: _notesController.text.isEmpty
+              ? const drift.Value.absent()
+              : drift.Value(_notesController.text),
+          tags: tagNames,
+          accountId: _selectedAccountId != null
+              ? drift.Value(_selectedAccountId)
+              : const drift.Value.absent(),
+          currencyCode: drift.Value(_selectedCurrency),
+          isRecurring: _isRecurring,
+          recurringDay: _isRecurring && _recurringDay != null
+              ? drift.Value(_recurringDay)
+              : const drift.Value.absent(),
+          recurringFrequency: _isRecurring
+              ? const drift.Value('monthly')
+              : const drift.Value.absent(),
+          receiptPaths: _receiptPaths,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        final newId = await db.transaction(() async {
+          final insertedId = await db.into(db.incomes).insert(income);
+          await CategoryTagService.replaceTransactionTags(
+            parentKind: CategoryTagService.incomeKind,
+            parentId: insertedId,
+            tagNames: tagNames,
+          );
+          return insertedId;
+        });
 
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
@@ -471,25 +497,13 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                         .slideY(begin: 0.1, end: 0),
                     const SizedBox(height: 16),
 
-                    // Income Type Dropdown
-                    DropdownButtonFormField<IncomeType>(
-                      value: _selectedType,
-                      decoration: const InputDecoration(
-                        labelText: 'Income Type',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.category),
-                      ),
-                      items: IncomeType.values.map((type) {
-                        return DropdownMenuItem(
-                          value: type,
-                          child: Text(_formatEnum(type.name)),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => _selectedType = value);
-                        }
-                      },
+                    // Live category list (enum fallback when empty/inactive).
+                    CategoryPicker(
+                      kind: CategoryTagService.incomeKind,
+                      label: 'Income Category',
+                      value: _selectedTypeName,
+                      onChanged: (choice) =>
+                          setState(() => _selectedTypeName = choice.name),
                     )
                         .animate(delay: 300.ms)
                         .fadeIn(duration: 300.ms)
@@ -643,6 +657,13 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                         .animate(delay: 650.ms)
                         .fadeIn(duration: 300.ms)
                         .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Cross-cutting tags (v10) — also written as link rows.
+                    TagMultiSelect(
+                      selected: _selectedTags,
+                      onChanged: (tags) => setState(() => _selectedTags = tags),
+                    ),
                     const SizedBox(height: 16),
 
                     // Receipt Attachments
