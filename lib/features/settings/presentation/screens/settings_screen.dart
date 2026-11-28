@@ -1988,6 +1988,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         await db.transaction(() async {
           await db.delete(db.incomes).go();
           await db.delete(db.expenses).go();
+          await db.delete(db.transactionSplits).go();
           await db.delete(db.investments).go();
           await db.delete(db.savingsAccounts).go();
           await db.delete(db.creditors).go();

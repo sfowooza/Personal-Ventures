@@ -16,8 +16,33 @@ import '../../../../services/budget_tracker_service.dart';
 import '../../../accounts/presentation/providers/accounts_provider.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../services/currency/exchange_rate_service.dart';
+import '../../../../services/splits/split_allocation_service.dart';
 
 import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
+
+/// One editable split row in the bottom sheet.
+class _SplitDraft {
+  final TextEditingController amountController = TextEditingController();
+  ExpenseCategory category;
+  String? subcategory;
+
+  _SplitDraft({required this.category, this.subcategory});
+
+  void dispose() => amountController.dispose();
+}
+
+/// A validated split row ready to be persisted.
+class _ValidatedSplit {
+  final double amount;
+  final ExpenseCategory category;
+  final String? subcategory;
+
+  const _ValidatedSplit({
+    required this.amount,
+    required this.category,
+    this.subcategory,
+  });
+}
 
 class AddExpenseSheet extends ConsumerStatefulWidget {
   final ExpenseData? expenseToEdit;
@@ -47,6 +72,18 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
   int? _recurringDay;
   List<String> _receiptPaths = [];
   final ImagePicker _picker = ImagePicker();
+
+  // Split support: off means the original single-category behaviour.
+  bool _isSplit = false;
+  bool _splitToggledByUser = false;
+  final List<_SplitDraft> _splitDrafts = <_SplitDraft>[];
+
+  /// Resolved in initState and awaited before saving, so a fast save cannot
+  /// race the async split load and silently delete pre-existing split rows.
+  Future<void> _splitsLoadFuture = Future.value();
+
+  /// Inline (in-sheet) validation message — a snackbar is hidden by the sheet.
+  String? _splitValidationError;
 
   bool get _isEditMode => widget.expenseToEdit != null;
 
@@ -94,6 +131,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
   @override
   void initState() {
     super.initState();
+    _splitsLoadFuture = _loadExistingSplits();
     if (_isEditMode) {
       final expense = widget.expenseToEdit!;
       _amountController.text = expense.amount.toStringAsFixed(0);
@@ -120,6 +158,34 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
     }
   }
 
+  /// Editing an already-split expense restores its split rows; saving with the
+  /// switch off deletes them and falls back to the single-category behaviour.
+  Future<void> _loadExistingSplits() async {
+    if (!_isEditMode || !DriftService.isInitialized) return;
+    final db = DriftService.instance;
+    final rows = await (db.select(db.transactionSplits)
+          ..where((t) =>
+              t.parentKind.equals(SplitAllocationService.expenseParentKind) &
+              t.parentId.equals(widget.expenseToEdit!.id)))
+        .get();
+    // A fast user toggle wins over the async load of pre-existing splits.
+    if (!mounted || rows.isEmpty || _splitToggledByUser) return;
+    setState(() {
+      _isSplit = true;
+      for (final row in rows) {
+        final draft = _SplitDraft(
+          category: ExpenseCategory.values.firstWhere(
+            (c) => c.name == row.category,
+            orElse: () => ExpenseCategory.other,
+          ),
+          subcategory: row.subcategory,
+        );
+        draft.amountController.text = _formatSplitAmountForEdit(row.amount);
+        _splitDrafts.add(draft);
+      }
+    });
+  }
+
   @override
   void dispose() {
     _amountController.dispose();
@@ -127,6 +193,9 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
     _vendorController.dispose();
     _locationController.dispose();
     _notesController.dispose();
+    for (final draft in _splitDrafts) {
+      draft.dispose();
+    }
     super.dispose();
   }
 
@@ -147,6 +216,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
       return;
     }
 
+    // A fast save must not race the async split load and silently drop rows
+    // that were still being read from the database. Await unconditionally:
+    // `_isSplit` itself is set by that load, so checking it here can skip the
+    // wait for an existing split expense and delete all of its split rows.
+    await _splitsLoadFuture;
+
+    // Validate the split editor before any write so a bad split never leaves
+    // a half-saved expense. Off => null, which means "no split rows at all".
+    final validatedSplits = _isSplit ? _validatedSplits(total: amount) : null;
+    if (_isSplit && validatedSplits == null) return;
+
     final now = DateTime.now();
 
     try {
@@ -158,42 +238,49 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
           await ExchangeRateService.instance.toBase(amount, _selectedCurrency);
 
       if (_isEditMode) {
-        await db.update(db.expenses).replace(
-              ExpenseData(
-                id: widget.expenseToEdit!.id,
-                entityId: widget.expenseToEdit!.entityId,
-                dateSpent: _selectedDate,
-                amount: amount,
-                baseAmount: baseAmount,
-                description: _descriptionController.text,
-                category: _selectedCategory.name,
-                subcategory: _selectedSubcategory,
-                method: _selectedMethod.name,
-                vendor: _vendorController.text.isEmpty
-                    ? null
-                    : _vendorController.text,
-                location: _locationController.text.isEmpty
-                    ? null
-                    : _locationController.text,
-                notes: _notesController.text.isEmpty
-                    ? null
-                    : _notesController.text,
-                tags: [],
-                accountId: _selectedAccountId,
-                currencyCode: _selectedCurrency,
-                isPlanned: _isPlanned,
-                budgetId: widget.expenseToEdit!.budgetId,
-                isRecurring: _isRecurring,
-                recurringDay: _isRecurring && _recurringDay != null
-                    ? _recurringDay
-                    : null,
-                recurringFrequency: _isRecurring ? 'monthly' : null,
-                receiptPaths: _receiptPaths,
-                createdAt: widget.expenseToEdit!.createdAt,
-                updatedAt: now,
-              ),
-            );
+        // Parent update and split replacement commit together: a failure can
+        // never leave a saved expense with zero or partial splits.
+        await db.transaction(() async {
+          await db.update(db.expenses).replace(
+                ExpenseData(
+                  id: widget.expenseToEdit!.id,
+                  entityId: widget.expenseToEdit!.entityId,
+                  dateSpent: _selectedDate,
+                  amount: amount,
+                  baseAmount: baseAmount,
+                  description: _descriptionController.text,
+                  category: _selectedCategory.name,
+                  subcategory: _selectedSubcategory,
+                  method: _selectedMethod.name,
+                  vendor: _vendorController.text.isEmpty
+                      ? null
+                      : _vendorController.text,
+                  location: _locationController.text.isEmpty
+                      ? null
+                      : _locationController.text,
+                  notes: _notesController.text.isEmpty
+                      ? null
+                      : _notesController.text,
+                  tags: [],
+                  accountId: _selectedAccountId,
+                  currencyCode: _selectedCurrency,
+                  isPlanned: _isPlanned,
+                  budgetId: widget.expenseToEdit!.budgetId,
+                  isRecurring: _isRecurring,
+                  recurringDay: _isRecurring && _recurringDay != null
+                      ? _recurringDay
+                      : null,
+                  recurringFrequency: _isRecurring ? 'monthly' : null,
+                  receiptPaths: _receiptPaths,
+                  createdAt: widget.expenseToEdit!.createdAt,
+                  updatedAt: now,
+                ),
+              );
 
+          await _replaceSplits(db, widget.expenseToEdit!.id, validatedSplits);
+        });
+
+        // Best-effort external push stays outside the DB transaction.
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
           await odoo.pushSingleExpense(widget.expenseToEdit!.id);
@@ -239,11 +326,18 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
           updatedAt: now,
         );
 
-        final newId = await db.into(db.expenses).insert(expense);
+        // Insert the parent and its splits atomically, then use the returned
+        // id for the out-of-transaction side effects.
+        final newId = await db.transaction(() async {
+          final insertedId = await db.into(db.expenses).insert(expense);
+          await _replaceSplits(db, insertedId, validatedSplits);
+          return insertedId;
+        });
 
         await BudgetTrackerService.trackExpense(
             db, _selectedCategory.name, amount);
 
+        // Best-effort external push stays outside the DB transaction.
         final odoo = OdooService.instance;
         if (odoo.isAuthenticated) {
           await odoo.pushSingleExpense(newId);
@@ -275,6 +369,249 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
     }
   }
 
+  /// Returns null (after showing an inline error) when the split editor is
+  /// invalid. A successful validation clears any previous inline error.
+  List<_ValidatedSplit>? _validatedSplits({required double total}) {
+    if (_splitDrafts.length < 2) {
+      _showSplitError('Add at least 2 split categories');
+      return null;
+    }
+    final rows = <_ValidatedSplit>[];
+    for (var i = 0; i < _splitDrafts.length; i++) {
+      final draft = _splitDrafts[i];
+      final raw = draft.amountController.text.replaceAll(',', '');
+      final amount = double.tryParse(raw);
+      if (amount == null || amount <= 0) {
+        _showSplitError('Split ${i + 1} must have an amount above 0');
+        return null;
+      }
+      rows.add(_ValidatedSplit(
+        amount: amount,
+        category: draft.category,
+        subcategory: draft.subcategory,
+      ));
+    }
+    final sum = rows.fold<double>(0, (value, row) => value + row.amount);
+    if ((sum - total).abs() > 0.01) {
+      _showSplitError(
+        'Split amounts (${_formatWithSeparators(sum)}) must add up to the '
+        'expense total (${_formatWithSeparators(total)})',
+      );
+      return null;
+    }
+    setState(() => _splitValidationError = null);
+    return rows;
+  }
+
+  void _showSplitError(String message) {
+    if (!mounted) return;
+    setState(() => _splitValidationError = message);
+  }
+
+  /// Deletes every existing split of [parentId] and inserts [rows] fresh, so
+  /// editing replaces rather than duplicates and turning the switch off
+  /// restores the original unsplit behaviour.
+  Future<void> _replaceSplits(
+    AppDatabase db,
+    int parentId,
+    List<_ValidatedSplit>? rows,
+  ) async {
+    final existing = await (db.select(db.transactionSplits)
+          ..where((t) =>
+              t.parentKind.equals(SplitAllocationService.expenseParentKind) &
+              t.parentId.equals(parentId)))
+        .get();
+    final newRows = <AllocatableSplit>[
+      for (final row in rows ?? const <_ValidatedSplit>[])
+        AllocatableSplit(
+          parentKind: SplitAllocationService.expenseParentKind,
+          parentId: parentId,
+          amount: row.amount,
+          baseAmount: await ExchangeRateService.instance.toBase(
+            row.amount,
+            _selectedCurrency,
+          ),
+          category: row.category.name,
+          subcategory: row.subcategory,
+        ),
+    ];
+    final plan = SplitAllocationService.replacementPlan(
+      existing.map(SplitAllocationService.fromSplitData),
+      newRows,
+      parentKind: SplitAllocationService.expenseParentKind,
+      parentId: parentId,
+    );
+    if (plan.deleteIds.isNotEmpty) {
+      await (db.delete(db.transactionSplits)
+            ..where((t) => t.id.isIn(plan.deleteIds)))
+          .go();
+    }
+    for (final row in plan.toInsert) {
+      await db.into(db.transactionSplits).insert(
+            TransactionSplitsCompanion.insert(
+              parentKind: drift.Value(row.parentKind),
+              parentId: row.parentId,
+              amount: row.amount,
+              baseAmount: drift.Value(row.baseAmount),
+              category: row.category,
+              subcategory: row.subcategory != null
+                  ? drift.Value(row.subcategory)
+                  : const drift.Value.absent(),
+              createdAt: DateTime.now(),
+            ),
+          );
+    }
+  }
+
+  double get _splitTotal => _splitDrafts.fold<double>(
+        0,
+        (sum, draft) =>
+            sum +
+            (double.tryParse(draft.amountController.text.replaceAll(',', '')) ??
+                0),
+      );
+
+  void _setSplit(bool enabled) {
+    setState(() {
+      _isSplit = enabled;
+      _splitToggledByUser = true;
+      _splitValidationError = null;
+      if (enabled && _splitDrafts.isEmpty) {
+        _splitDrafts.add(_SplitDraft(category: _selectedCategory));
+        _splitDrafts.add(_SplitDraft(category: ExpenseCategory.other));
+      }
+    });
+  }
+
+  void _addSplitRow() {
+    setState(
+        () => _splitDrafts.add(_SplitDraft(category: ExpenseCategory.other)));
+  }
+
+  void _removeSplitRow(int index) {
+    setState(() {
+      final draft = _splitDrafts.removeAt(index);
+      draft.dispose();
+    });
+  }
+
+  Widget _buildSplitRow(int index) {
+    final draft = _splitDrafts[index];
+    final subcategories = _subcategories[draft.category] ?? const <String>[];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 132,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButtonFormField<ExpenseCategory>(
+                  value: draft.category,
+                  isExpanded: true,
+                  isDense: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Category',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: ExpenseCategory.values.map((category) {
+                    return DropdownMenuItem(
+                      value: category,
+                      child: Text(
+                        _formatEnum(category.name),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        draft.category = value;
+                        draft.subcategory = null;
+                      });
+                    }
+                  },
+                ),
+                if (subcategories.isNotEmpty)
+                  DropdownButtonFormField<String?>(
+                    value: draft.subcategory,
+                    isExpanded: true,
+                    isDense: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Subcategory',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('None'),
+                      ),
+                      ...subcategories.map((subcategory) {
+                        return DropdownMenuItem<String?>(
+                          value: subcategory,
+                          child: Text(
+                            subcategory,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => draft.subcategory = value),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextFormField(
+              controller: draft.amountController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                const ThousandsSeparatorInputFormatter(),
+              ],
+              decoration: InputDecoration(
+                labelText: 'Amount',
+                hintText: '0',
+                isDense: true,
+                border: const OutlineInputBorder(),
+                prefixText: '$_selectedCurrency ',
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.remove_circle_outline),
+            tooltip: 'Remove split',
+            onPressed:
+                _splitDrafts.length > 1 ? () => _removeSplitRow(index) : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatWithSeparators(double value) {
+    return value.toStringAsFixed(0).replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (match) => '${match[1]},',
+        );
+  }
+
+  /// Non-lossy editor text for a persisted split amount: keeps cents instead
+  /// of rounding to whole units, dropping only a trailing ".00".
+  String _formatSplitAmountForEdit(double value) {
+    final fixed = value.toStringAsFixed(2);
+    final exact =
+        fixed.endsWith('.00') ? fixed.substring(0, fixed.length - 3) : fixed;
+    return exact.replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (match) => '${match[1]},',
+    );
+  }
+
   Future<void> _deleteExpense() async {
     if (!_isEditMode) return;
 
@@ -303,9 +640,19 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
 
     if (confirmed == true) {
       final db = DriftService.instance;
-      await (db.delete(db.expenses)
-            ..where((tbl) => tbl.id.equals(widget.expenseToEdit!.id)))
-          .go();
+      // Splits are children of the expense — remove them with their parent,
+      // atomically, so a failed delete cannot orphan split rows.
+      await db.transaction(() async {
+        await (db.delete(db.transactionSplits)
+              ..where((tbl) =>
+                  tbl.parentKind
+                      .equals(SplitAllocationService.expenseParentKind) &
+                  tbl.parentId.equals(widget.expenseToEdit!.id)))
+            .go();
+        await (db.delete(db.expenses)
+              ..where((tbl) => tbl.id.equals(widget.expenseToEdit!.id)))
+            .go();
+      });
 
       await ref.read(stateRefreshServiceProvider).refreshAll(ref);
 
@@ -685,6 +1032,59 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                     ],
                     const SizedBox(height: 16),
 
+                    // Split this payment across several categories.
+                    SwitchListTile(
+                      title: const Text('Split this expense'),
+                      subtitle: const Text(
+                        'Allocate one payment across multiple categories',
+                      ),
+                      value: _isSplit,
+                      onChanged: _setSplit,
+                    ),
+                    if (_isSplit) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Split rows',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 12),
+                            ...List.generate(
+                              _splitDrafts.length,
+                              (index) => _buildSplitRow(index),
+                            ),
+                            Row(
+                              children: [
+                                TextButton.icon(
+                                  onPressed: _addSplitRow,
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: const Text('Add category'),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  'Total: ${_formatWithSeparators(_splitTotal)}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+
                     // Linked account / wallet (optional)
                     DropdownButtonFormField<int?>(
                       value: _selectedAccountId,
@@ -794,6 +1194,29 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Inline and always visible: a snackbar is hidden behind
+                  // this modal bottom sheet.
+                  if (_isSplit && _splitValidationError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.error_outline,
+                              color: Colors.red, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _splitValidationError!,
+                              style: const TextStyle(
+                                color: Colors.red,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   GradientButton(
                     text: _isEditMode ? 'Update Expense' : 'Save Expense',
                     onPressed: _saveExpense,

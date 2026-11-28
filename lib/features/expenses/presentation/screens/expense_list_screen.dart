@@ -5,6 +5,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/splits/split_allocation_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/constants/enums.dart';
@@ -669,6 +670,12 @@ class _ExpenseCard extends ConsumerWidget {
 
     if (confirmed == true) {
       final db = DriftService.instance;
+      // Remove child splits with the parent expense.
+      await (db.delete(db.transactionSplits)
+            ..where((t) =>
+                t.parentKind.equals(SplitAllocationService.expenseParentKind) &
+                t.parentId.equals(expense.id)))
+          .go();
       await (db.delete(db.expenses)..where((tbl) => tbl.id.equals(expense.id)))
           .go();
 

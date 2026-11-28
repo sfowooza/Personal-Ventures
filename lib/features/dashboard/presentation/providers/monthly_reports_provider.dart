@@ -4,6 +4,7 @@ import '../../../../services/database/drift_service.dart';
 import '../../../../core/constants/enums.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/state/entity_context_provider.dart';
+import '../../../../services/splits/split_allocation_service.dart';
 
 part 'monthly_reports_provider.g.dart';
 
@@ -106,6 +107,8 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
     // Reports use the same entity scope as the dashboard, so business rows
     // can never leak into personal totals (or vice versa).
     ref.watch(entityContextProvider);
+    // A split edit must refresh the report's category breakdown too.
+    ref.watch(transactionSplitsProvider);
     return await _fetchReportsData();
   }
 
@@ -125,6 +128,8 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
     final db = DriftService.instance;
     final now = DateTime.now();
     final entityId = ref.read(entityContextProvider);
+    final splitRows = ref.read(transactionSplitsProvider).value ??
+        const <TransactionSplitData>[];
 
     // Determine date range based on selection
     DateTime startDate;
@@ -237,16 +242,24 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
       final totalExpenses =
           expenseList.fold<double>(0, (sum, item) => sum + _baseAmount(item));
 
-      // Calculate expense breakdown by category
-      final expenseBreakdownMap = <String, double>{};
-      for (final expense in expenseList) {
-        expenseBreakdownMap[expense.category] =
-            (expenseBreakdownMap[expense.category] ?? 0) + _baseAmount(expense);
-      }
+      // Calculate expense breakdown by category. Split payments are shared
+      // across their split categories; unsplit ones keep their own category.
+      final expenseBreakdownMap = SplitAllocationService.computeCategoryTotals(
+        expenseList.map(SplitAllocationService.fromExpenseData),
+        splitRows.map(SplitAllocationService.fromSplitData),
+        (amount, _) => amount,
+        knownCategories: ExpenseCategory.values.map((e) => e.name).toSet(),
+      );
 
       final expenseBreakdown = expenseBreakdownMap.entries.map((entry) {
+        // Same unknown -> other fold as the dashboard breakdown, so a legacy
+        // or malformed category never creates a phantom report bucket.
+        final category = ExpenseCategory.values.firstWhere(
+          (e) => e.name == entry.key,
+          orElse: () => ExpenseCategory.other,
+        );
         return ExpenseBreakdownItem(
-          category: entry.key,
+          category: category.name,
           amount: entry.value,
           percentage:
               totalExpenses > 0 ? (entry.value / totalExpenses * 100) : 0,

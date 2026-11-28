@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:widget_and_text_animator/widget_and_text_animator.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/splits/split_allocation_service.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_utils.dart';
@@ -267,6 +268,12 @@ class _TransactionListItem extends ConsumerWidget {
                 ..where((tbl) => tbl.id.equals(transaction.id)))
               .go();
         } else if (transaction.entityTable == 'expenses') {
+          // Remove child splits with the parent expense.
+          await (db.delete(db.transactionSplits)
+                ..where((t) => t.parentKind
+                    .equals(SplitAllocationService.expenseParentKind))
+                ..where((t) => t.parentId.equals(transaction.id)))
+              .go();
           await (db.delete(db.expenses)
                 ..where((tbl) => tbl.id.equals(transaction.id)))
               .go();

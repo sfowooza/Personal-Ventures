@@ -100,6 +100,30 @@ class Expenses extends Table {
   DateTimeColumn get updatedAt => dateTime()();
 }
 
+/// One category allocation of a parent transaction. v9 introduces this for
+/// expenses only, but [parentKind] keeps the door open for income splits.
+/// [baseAmount] is captured at write time (like incomes/expenses) so reports
+/// never have to convert on read; null means a legacy/identity UGX row.
+@DataClassName('TransactionSplitData')
+class TransactionSplits extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get parentKind =>
+      text().withDefault(const Constant('expense'))(); // 'expense' for now
+
+  IntColumn get parentId => integer()();
+
+  RealColumn get amount => real()(); // amount in the parent's currency
+
+  RealColumn get baseAmount => real().nullable()(); // UGX value at write time
+
+  TextColumn get category => text()(); // ExpenseCategory enum as string
+  TextColumn get subcategory => text().nullable()();
+  TextColumn get notes => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+}
+
 /// Investment Table
 @DataClassName('InvestmentData')
 class Investments extends Table {
@@ -533,6 +557,7 @@ class ExchangeRates extends Table {
   Users,
   Incomes,
   Expenses,
+  TransactionSplits,
   Investments,
   SavingsAccounts,
   Creditors,
@@ -553,7 +578,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(QueryExecutor e) : super(e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration {
@@ -605,6 +630,12 @@ class AppDatabase extends _$AppDatabase {
           // backfill (base_amount = amount) are applied by the raw-SQL
           // bootstrap in NativeDatabase.setup, before Drift opens the
           // database. Repeating the ALTER here would fail (duplicate column).
+        }
+        if (from < 9) {
+          // Documented no-op. transaction_splits is created by the raw-SQL
+          // bootstrap in NativeDatabase.setup, which runs before Drift opens
+          // the DB. Drift's onCreate never fires for this database, and
+          // repeating CREATE TABLE here would fail (table already exists).
         }
       },
     );
@@ -715,6 +746,11 @@ class DriftService {
             'UPDATE incomes SET base_amount = amount WHERE base_amount IS NULL');
         rawDatabase.execute(
             'UPDATE expenses SET base_amount = amount WHERE base_amount IS NULL');
+
+        // Schema v9: category splits of a single payment. Created here — in
+        // the raw bootstrap that runs before Drift opens the DB — so this is
+        // the ONLY DDL for v9; the Drift onUpgrade branch is a no-op.
+        _createTransactionSplitsTableIfNotExists(rawDatabase);
       },
     );
 
@@ -758,6 +794,28 @@ class DriftService {
           currency_code TEXT PRIMARY KEY,
           rate REAL NOT NULL,
           updated_at INTEGER NOT NULL
+        )
+      ''');
+    } catch (_) {
+      // Table already exists — nothing to do.
+    }
+  }
+
+  /// Schema v9: one row per category allocation of a parent transaction.
+  /// [created_at] is stored as an INTEGER (Drift DateTime convention).
+  static void _createTransactionSplitsTableIfNotExists(dynamic rawDatabase) {
+    try {
+      rawDatabase.execute('''
+        CREATE TABLE IF NOT EXISTS transaction_splits (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          parent_kind TEXT NOT NULL DEFAULT 'expense',
+          parent_id INTEGER NOT NULL,
+          amount REAL NOT NULL,
+          base_amount REAL,
+          category TEXT NOT NULL,
+          subcategory TEXT,
+          notes TEXT,
+          created_at INTEGER NOT NULL
         )
       ''');
     } catch (_) {
@@ -969,6 +1027,7 @@ class DriftService {
     await _database?.transaction(() async {
       await _database!.delete(_database!.incomes).go();
       await _database!.delete(_database!.expenses).go();
+      await _database!.delete(_database!.transactionSplits).go();
       await _database!.delete(_database!.investments).go();
       await _database!.delete(_database!.savingsAccounts).go();
       await _database!.delete(_database!.creditors).go();
@@ -991,6 +1050,8 @@ class DriftService {
     return {
       'income': await _database!.incomes.count().getSingle(),
       'expense': await _database!.expenses.count().getSingle(),
+      'transactionSplit':
+          await _database!.transactionSplits.count().getSingle(),
       'investment': await _database!.investments.count().getSingle(),
       'savings': await _database!.savingsAccounts.count().getSingle(),
       'creditor': await _database!.creditors.count().getSingle(),

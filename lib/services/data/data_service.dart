@@ -1313,6 +1313,7 @@ class DataService {
   static Future<void> _clearAllTables(AppDatabase db) async {
     await db.delete(db.incomes).go();
     await db.delete(db.expenses).go();
+    await db.delete(db.transactionSplits).go();
     await db.delete(db.investments).go();
     await db.delete(db.savingsAccounts).go();
     await db.delete(db.creditors).go();

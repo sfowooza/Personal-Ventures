@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/splits/split_allocation_service.dart';
 
 class TransactionItem extends ConsumerWidget {
   final int id;
@@ -32,9 +33,23 @@ class TransactionItem extends ConsumerWidget {
     this.currencyCode = 'UGX',
   });
 
+  /// Shared splits stream; no call-site changes needed for existing lists.
+  int _splitCategoryCount(WidgetRef ref) =>
+      ref
+          .watch(transactionSplitsProvider)
+          .value
+          ?.where((s) =>
+              s.parentKind == SplitAllocationService.expenseParentKind &&
+              s.parentId == id)
+          .map((s) => s.category)
+          .toSet()
+          .length ??
+      0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final splitCategories = _splitCategoryCount(ref);
 
     return Dismissible(
       key: Key('$type-$id'),
@@ -82,7 +97,7 @@ class TransactionItem extends ConsumerWidget {
                 ),
               ),
               child: InkWell(
-                onTap: () => _showDetails(context),
+                onTap: () => _showDetails(context, ref),
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -182,6 +197,13 @@ class TransactionItem extends ConsumerWidget {
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
+                          if (!isIncoming && splitCategories > 0)
+                            Text(
+                              'Split: $splitCategories categories',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
                         ],
                       ),
                     ],
@@ -246,6 +268,12 @@ class TransactionItem extends ConsumerWidget {
       if (type == 'income') {
         await (db.delete(db.incomes)..where((tbl) => tbl.id.equals(id))).go();
       } else {
+        // Remove child splits with the parent expense.
+        await (db.delete(db.transactionSplits)
+              ..where((tbl) => tbl.parentKind
+                  .equals(SplitAllocationService.expenseParentKind))
+              ..where((tbl) => tbl.parentId.equals(id)))
+            .go();
         await (db.delete(db.expenses)..where((tbl) => tbl.id.equals(id))).go();
       }
 
@@ -273,7 +301,8 @@ class TransactionItem extends ConsumerWidget {
     }
   }
 
-  void _showDetails(BuildContext context) {
+  void _showDetails(BuildContext context, WidgetRef ref) {
+    final splitCategories = _splitCategoryCount(ref);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -343,6 +372,12 @@ class TransactionItem extends ConsumerWidget {
               label: 'Category',
               value: _formatCategory(category),
             ),
+            if (!isIncoming && splitCategories > 0)
+              _DetailRow(
+                icon: Icons.call_split,
+                label: 'Split',
+                value: '$splitCategories categories',
+              ),
             _DetailRow(
               icon: Icons.calendar_today,
               label: 'Date',

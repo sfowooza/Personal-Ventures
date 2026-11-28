@@ -6,6 +6,7 @@ import '../../../../core/constants/enums.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/state/entity_context_provider.dart';
 import '../../../../services/currency/exchange_rate_service.dart';
+import '../../../../services/splits/split_allocation_service.dart';
 import 'period_filter_provider.dart';
 
 part 'dashboard_provider.g.dart';
@@ -42,6 +43,8 @@ class DashboardNotifier extends _$DashboardNotifier {
   FutureOr<DashboardData> build() async {
     // Watch entity context to reload when entity changes
     ref.watch(entityContextProvider);
+    // Watch splits so editing a split refreshes the category breakdown.
+    ref.watch(transactionSplitsProvider);
     // Watch period filter so the dashboard re-fetches when the user
     // switches between day / week / month / year or navigates prev/next.
     ref.watch(periodFilterNotifierProvider);
@@ -142,15 +145,29 @@ class DashboardNotifier extends _$DashboardNotifier {
     unifiedTransactions.sort((a, b) => b.date.compareTo(a.date));
     final recentTransactions = unifiedTransactions.take(10).toList();
 
-    // Expense breakdown by category
+    // Expense breakdown by category. Split expenses are distributed across
+    // their split categories proportionally to their persisted base amounts;
+    // unsplit expenses keep their own category. The parent base total stays
+    // authoritative, so this breakdown still sums to totalExpenses.
+    final splitRows = ref.read(transactionSplitsProvider).value ??
+        const <TransactionSplitData>[];
+    final splitTotals = SplitAllocationService.computeCategoryTotals(
+      expenseList.map(
+        (e) => SplitAllocationService.fromExpenseData(e as ExpenseData),
+      ),
+      splitRows.map(SplitAllocationService.fromSplitData),
+      (amount, _) =>
+          amount, // persisted split baseAmount is used; legacy rows are UGX
+      knownCategories: ExpenseCategory.values.map((e) => e.name).toSet(),
+    );
     final categoryBreakdown = <ExpenseCategory, double>{};
-    for (final expense in expenseList) {
+    for (final entry in splitTotals.entries) {
       final category = ExpenseCategory.values.firstWhere(
-        (e) => e.name == expense.category,
+        (e) => e.name == entry.key,
         orElse: () => ExpenseCategory.other,
       );
       categoryBreakdown[category] =
-          (categoryBreakdown[category] ?? 0) + _baseAmount(expense);
+          (categoryBreakdown[category] ?? 0) + entry.value;
     }
 
     // Calculate net worth
