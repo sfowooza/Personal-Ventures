@@ -226,6 +226,8 @@ class _TransactionsList extends ConsumerWidget {
               type: _TransactionType.income,
               date: income.dateEarned,
               amount: income.amount,
+              baseAmount: income.baseAmount ?? income.amount,
+              currencyCode: income.currencyCode ?? 'UGX',
               description: income.description,
               category: income.type,
               isIncoming: true,
@@ -241,6 +243,8 @@ class _TransactionsList extends ConsumerWidget {
               type: _TransactionType.expense,
               date: expense.dateSpent,
               amount: expense.amount,
+              baseAmount: expense.baseAmount ?? expense.amount,
+              currencyCode: expense.currencyCode ?? 'UGX',
               description: expense.description,
               category: expense.category,
               isIncoming: false,
@@ -295,9 +299,10 @@ class _TransactionsList extends ConsumerWidget {
             final dateKey = grouped.keys.elementAt(index);
             final dayTransactions = grouped[dateKey]!;
             final date = DateTime.parse(dateKey);
+            // Daily net is a UGX total, not a mix of original currencies.
             final dayTotal = dayTransactions.fold<double>(
               0,
-              (sum, t) => sum + (t.isIncoming ? t.amount : -t.amount),
+              (sum, t) => sum + (t.isIncoming ? t.baseAmount : -t.baseAmount),
             );
 
             return _DateGroup(
@@ -373,6 +378,7 @@ class _DateGroup extends StatelessWidget {
               type: t.type == _TransactionType.income ? 'income' : 'expense',
               date: t.date,
               amount: t.amount,
+              currencyCode: t.currencyCode,
               description: t.description,
               category: t.category,
               isIncoming: t.isIncoming,
@@ -394,7 +400,14 @@ class _TransactionItem {
   final int id;
   final _TransactionType type;
   final DateTime date;
+
+  /// Original amount and its currency, shown on the row.
   final double amount;
+  final String currencyCode;
+
+  /// UGX equivalent, used only for the daily net total.
+  final double baseAmount;
+
   final String description;
   final String category;
   final bool isIncoming;
@@ -404,6 +417,8 @@ class _TransactionItem {
     required this.type,
     required this.date,
     required this.amount,
+    required this.currencyCode,
+    required this.baseAmount,
     required this.description,
     required this.category,
     required this.isIncoming,

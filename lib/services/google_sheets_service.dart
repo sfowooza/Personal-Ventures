@@ -148,11 +148,9 @@ class GoogleSheetsService {
     }
 
     // This should never happen in production with proper configuration
-    throw StateError(
-      'Google OAuth Client ID not configured. '
-      'Please set GOOGLE_CLIENT_ID in .env file or '
-      'use --dart-define=GOOGLE_CLIENT_ID=your-client-id when building.'
-    );
+    throw StateError('Google OAuth Client ID not configured. '
+        'Please set GOOGLE_CLIENT_ID in .env file or '
+        'use --dart-define=GOOGLE_CLIENT_ID=your-client-id when building.');
   }
 
   // Minimal OAuth scopes - only what's needed for Google Sheets
@@ -286,7 +284,8 @@ class GoogleSheetsService {
         if (!signedIn) {
           return {
             'success': false,
-            'error': 'Google Sign-In failed. Please ensure you have a Google account on your device and check Google Cloud Console configuration.',
+            'error':
+                'Google Sign-In failed. Please ensure you have a Google account on your device and check Google Cloud Console configuration.',
           };
         }
       }
@@ -306,7 +305,8 @@ class GoogleSheetsService {
       }
 
       // Extract token safely with null checks
-      final accessToken = authorizationHeader.replaceFirst('Bearer ', '').trim();
+      final accessToken =
+          authorizationHeader.replaceFirst('Bearer ', '').trim();
 
       if (accessToken.isEmpty) {
         SecureLogger.error('Access token is empty after extraction');
@@ -355,12 +355,14 @@ class GoogleSheetsService {
         if (entry.value.isEmpty) continue;
 
         // Add sheet with validated name
-        final sheetName = InputValidator.validateSheetTitle(entry.key) ?? 'Sheet';
+        final sheetName =
+            InputValidator.validateSheetTitle(entry.key) ?? 'Sheet';
         await _executeWithRetry(
           operation: () => sheetsApi.spreadsheets.batchUpdate(
             sheets.BatchUpdateSpreadsheetRequest(
               requests: [
-                sheets.Request(addSheet: sheets.AddSheetRequest(
+                sheets.Request(
+                    addSheet: sheets.AddSheetRequest(
                   properties: sheets.SheetProperties(title: sheetName),
                 )),
               ],
@@ -388,7 +390,8 @@ class GoogleSheetsService {
             ..role = 'writer'
             ..emailAddress = _currentUser!.email;
           await _executeWithRetry(
-            operation: () => driveApi.permissions.create(permission, spreadsheetId),
+            operation: () =>
+                driveApi.permissions.create(permission, spreadsheetId),
           );
           SecureLogger.debug('Owner permissions set successfully');
         }
@@ -400,7 +403,8 @@ class GoogleSheetsService {
           ..role = 'writer'
           ..emailAddress = backupEmail;
         await _executeWithRetry(
-          operation: () => driveApi.permissions.create(backupPermission, spreadsheetId),
+          operation: () =>
+              driveApi.permissions.create(backupPermission, spreadsheetId),
         );
         SecureLogger.debug('Shared with backup email successfully');
       } catch (e) {
@@ -411,7 +415,8 @@ class GoogleSheetsService {
       return {
         'success': true,
         'spreadsheet_id': spreadsheetId,
-        'spreadsheet_url': 'https://docs.google.com/spreadsheets/d/$spreadsheetId',
+        'spreadsheet_url':
+            'https://docs.google.com/spreadsheets/d/$spreadsheetId',
         'user_email': _currentUser!.email,
         'message': 'Data exported to Google Sheets!',
       };
@@ -419,20 +424,30 @@ class GoogleSheetsService {
       SecureLogger.error('Export to Google Sheets failed', error: e);
       String userMessage = 'An error occurred during export. Please try again.';
       final errorStr = e.toString().toLowerCase();
-      if (errorStr.contains('network') || errorStr.contains('socket') || errorStr.contains('host')) {
+      if (errorStr.contains('network') ||
+          errorStr.contains('socket') ||
+          errorStr.contains('host')) {
         userMessage = 'Network error. Please check your internet connection.';
-      } else if (errorStr.contains('auth') || errorStr.contains('401') || errorStr.contains('sign')) {
+      } else if (errorStr.contains('auth') ||
+          errorStr.contains('401') ||
+          errorStr.contains('sign')) {
         userMessage = 'Authentication failed. Please sign in again.';
-      } else if (errorStr.contains('quota') || errorStr.contains('429') || errorStr.contains('rate')) {
+      } else if (errorStr.contains('quota') ||
+          errorStr.contains('429') ||
+          errorStr.contains('rate')) {
         userMessage = 'Google API quota exceeded. Please try again later.';
-      } else if (errorStr.contains('state') || errorStr.contains('client_id') || errorStr.contains('env')) {
-        userMessage = 'Google Sheets integration not configured. Please check settings.';
+      } else if (errorStr.contains('state') ||
+          errorStr.contains('client_id') ||
+          errorStr.contains('env')) {
+        userMessage =
+            'Google Sheets integration not configured. Please check settings.';
       }
       return {'success': false, 'error': userMessage};
     }
   }
 
-  static Future<Map<String, List<List<dynamic>>>> _getAllDataMap(dynamic db) async {
+  static Future<Map<String, List<List<dynamic>>>> _getAllDataMap(
+      dynamic db) async {
     final result = <String, List<List<dynamic>>>{};
 
     final dbIncomes = await db.select(db.incomes).get();
@@ -444,7 +459,8 @@ class GoogleSheetsService {
     final dbBudgets = await db.select(db.budgets).get();
     final dbNotes = await db.select(db.planningNotes).get();
 
-    final hasRealData = dbIncomes.isNotEmpty || dbExpenses.isNotEmpty || dbSavings.isNotEmpty;
+    final hasRealData =
+        dbIncomes.isNotEmpty || dbExpenses.isNotEmpty || dbSavings.isNotEmpty;
 
     if (!hasRealData) {
       SecureLogger.debug('Using sample data for Google Sheets export');
@@ -453,82 +469,124 @@ class GoogleSheetsService {
     if (hasRealData) {
       if (dbIncomes.isNotEmpty) {
         final incomeData = <List<dynamic>>[
-          ['Date', 'Amount', 'Description', 'Type', 'Status', 'Medium', 'Income Stream', 'Notes'],
+          [
+            'Date',
+            'Amount',
+            'Description',
+            'Type',
+            'Status',
+            'Medium',
+            'Income Stream',
+            'Notes'
+          ],
           ...dbIncomes.map((i) => [
-            _formatDateForExcel(i.dateEarned),
-            i.amount,
-            i.description,
-            i.type,
-            i.status,
-            i.medium,
-            i.incomeStreamName ?? '',
-            i.notes ?? '',
-          ]),
+                _formatDateForExcel(i.dateEarned),
+                i.amount,
+                i.description,
+                i.type,
+                i.status,
+                i.medium,
+                i.incomeStreamName ?? '',
+                i.notes ?? '',
+              ]),
         ];
         result['Incomes'] = incomeData;
       }
 
       if (dbExpenses.isNotEmpty) {
         final expenseData = <List<dynamic>>[
-          ['Date', 'Amount', 'Description', 'Category', 'Subcategory', 'Method', 'Vendor', 'Notes'],
+          [
+            'Date',
+            'Amount',
+            'Description',
+            'Category',
+            'Subcategory',
+            'Method',
+            'Vendor',
+            'Notes'
+          ],
           ...dbExpenses.map((e) => [
-            _formatDateForExcel(e.dateSpent),
-            e.amount,
-            e.description,
-            e.category,
-            e.subcategory ?? '',
-            e.method,
-            e.vendor ?? '',
-            e.notes ?? '',
-          ]),
+                _formatDateForExcel(e.dateSpent),
+                e.amount,
+                e.description,
+                e.category,
+                e.subcategory ?? '',
+                e.method,
+                e.vendor ?? '',
+                e.notes ?? '',
+              ]),
         ];
         result['Expenses'] = expenseData;
       }
 
       if (dbInvestments.isNotEmpty) {
         final investmentData = <List<dynamic>>[
-          ['Name', 'Type', 'Start Date', 'Initial Investment', 'Current Value', 'Risk Level', 'Status', 'Institution'],
+          [
+            'Name',
+            'Type',
+            'Start Date',
+            'Initial Investment',
+            'Current Value',
+            'Risk Level',
+            'Status',
+            'Institution'
+          ],
           ...dbInvestments.map((i) => [
-            i.name,
-            i.type,
-            _formatDateForExcel(i.startDate),
-            i.initialInvestment,
-            i.currentValue,
-            i.riskLevel,
-            i.status,
-            i.institution ?? '',
-          ]),
+                i.name,
+                i.type,
+                _formatDateForExcel(i.startDate),
+                i.initialInvestment,
+                i.currentValue,
+                i.riskLevel,
+                i.status,
+                i.institution ?? '',
+              ]),
         ];
         result['Investments'] = investmentData;
       }
 
       if (dbSavings.isNotEmpty) {
         final savingsData = <List<dynamic>>[
-          ['Account Name', 'Type', 'Current Balance', 'Target Amount', 'Interest Rate', 'Status', 'Institution'],
+          [
+            'Account Name',
+            'Type',
+            'Current Balance',
+            'Target Amount',
+            'Interest Rate',
+            'Status',
+            'Institution'
+          ],
           ...dbSavings.map((s) => [
-            s.accountName,
-            s.type,
-            s.currentBalance,
-            s.targetAmount,
-            s.interestRate ?? '',
-            s.status,
-            s.institution ?? '',
-          ]),
+                s.accountName,
+                s.type,
+                s.currentBalance,
+                s.targetAmount,
+                s.interestRate ?? '',
+                s.status,
+                s.institution ?? '',
+              ]),
         ];
         result['Savings'] = savingsData;
       }
 
       if (dbCreditors.isNotEmpty) {
         final creditorData = <List<dynamic>>[
-          ['Name', 'Amount Owed', 'Amount Paid', 'Due Date', 'Interest Rate', 'Status'],
+          [
+            'Name',
+            'Amount Owed',
+            'Amount Paid',
+            'Due Date',
+            'Interest Rate',
+            'Status'
+          ],
           ...dbCreditors.map((c) => [
-            c.name,
-            c.amountOwed,
-            c.amountPaid,
-            c.dueDate != null ? _formatDateForExcel(c.dueDate!) : '',
-            c.interestRate ?? '',
-            c.status,
-          ]),
+                c.name,
+                c.amountOwed,
+                c.amountPaid,
+                c.dueDate != null ? _formatDateForExcel(c.dueDate!) : '',
+                c.interestRate ?? '',
+                c.status,
+              ]),
         ];
         result['Creditors'] = creditorData;
       }
@@ -537,12 +595,14 @@ class GoogleSheetsService {
         final debtorData = <List<dynamic>>[
           ['Name', 'Amount Owed', 'Amount Repaid', 'Repayment Date', 'Status'],
           ...dbDebtors.map((d) => [
-            d.name,
-            d.amountOwed,
-            d.repaidAmount,
-            d.repaymentDate != null ? _formatDateForExcel(d.repaymentDate!) : '',
-            d.status,
-          ]),
+                d.name,
+                d.amountOwed,
+                d.repaidAmount,
+                d.repaymentDate != null
+                    ? _formatDateForExcel(d.repaymentDate!)
+                    : '',
+                d.status,
+              ]),
         ];
         result['Debtors'] = debtorData;
       }
@@ -556,82 +616,124 @@ class GoogleSheetsService {
 
       if (sampleIncomes.isNotEmpty) {
         final incomeData = <List<dynamic>>[
-          ['Date', 'Amount', 'Description', 'Type', 'Status', 'Medium', 'Income Stream', 'Notes'],
+          [
+            'Date',
+            'Amount',
+            'Description',
+            'Type',
+            'Status',
+            'Medium',
+            'Income Stream',
+            'Notes'
+          ],
           ...sampleIncomes.map((i) => [
-            _formatDateForExcel(i.dateEarned),
-            i.amount,
-            i.description,
-            i.type,
-            i.status,
-            i.medium,
-            i.incomeStreamName ?? '',
-            i.notes ?? '',
-          ]),
+                _formatDateForExcel(i.dateEarned),
+                i.amount,
+                i.description,
+                i.type,
+                i.status,
+                i.medium,
+                i.incomeStreamName ?? '',
+                i.notes ?? '',
+              ]),
         ];
         result['Incomes'] = incomeData;
       }
 
       if (sampleExpenses.isNotEmpty) {
         final expenseData = <List<dynamic>>[
-          ['Date', 'Amount', 'Description', 'Category', 'Subcategory', 'Method', 'Vendor', 'Notes'],
+          [
+            'Date',
+            'Amount',
+            'Description',
+            'Category',
+            'Subcategory',
+            'Method',
+            'Vendor',
+            'Notes'
+          ],
           ...sampleExpenses.map((e) => [
-            _formatDateForExcel(e.dateSpent),
-            e.amount,
-            e.description,
-            e.category,
-            e.subcategory ?? '',
-            e.method,
-            e.vendor ?? '',
-            e.notes ?? '',
-          ]),
+                _formatDateForExcel(e.dateSpent),
+                e.amount,
+                e.description,
+                e.category,
+                e.subcategory ?? '',
+                e.method,
+                e.vendor ?? '',
+                e.notes ?? '',
+              ]),
         ];
         result['Expenses'] = expenseData;
       }
 
       if (sampleInvestments.isNotEmpty) {
         final investmentData = <List<dynamic>>[
-          ['Name', 'Type', 'Start Date', 'Initial Investment', 'Current Value', 'Risk Level', 'Status', 'Institution'],
+          [
+            'Name',
+            'Type',
+            'Start Date',
+            'Initial Investment',
+            'Current Value',
+            'Risk Level',
+            'Status',
+            'Institution'
+          ],
           ...sampleInvestments.map((i) => [
-            i.name,
-            i.type,
-            _formatDateForExcel(i.startDate),
-            i.initialInvestment,
-            i.currentValue,
-            i.riskLevel,
-            i.status,
-            i.institution ?? '',
-          ]),
+                i.name,
+                i.type,
+                _formatDateForExcel(i.startDate),
+                i.initialInvestment,
+                i.currentValue,
+                i.riskLevel,
+                i.status,
+                i.institution ?? '',
+              ]),
         ];
         result['Investments'] = investmentData;
       }
 
       if (sampleSavings.isNotEmpty) {
         final savingsData = <List<dynamic>>[
-          ['Account Name', 'Type', 'Current Balance', 'Target Amount', 'Interest Rate', 'Status', 'Institution'],
+          [
+            'Account Name',
+            'Type',
+            'Current Balance',
+            'Target Amount',
+            'Interest Rate',
+            'Status',
+            'Institution'
+          ],
           ...sampleSavings.map((s) => [
-            s.accountName,
-            s.type,
-            s.currentBalance,
-            s.targetAmount,
-            s.interestRate ?? '',
-            s.status,
-            s.institution ?? '',
-          ]),
+                s.accountName,
+                s.type,
+                s.currentBalance,
+                s.targetAmount,
+                s.interestRate ?? '',
+                s.status,
+                s.institution ?? '',
+              ]),
         ];
         result['Savings'] = savingsData;
       }
 
       if (sampleCreditors.isNotEmpty) {
         final creditorData = <List<dynamic>>[
-          ['Name', 'Amount Owed', 'Amount Paid', 'Due Date', 'Interest Rate', 'Status'],
+          [
+            'Name',
+            'Amount Owed',
+            'Amount Paid',
+            'Due Date',
+            'Interest Rate',
+            'Status'
+          ],
           ...sampleCreditors.map((c) => [
-            c.name,
-            c.amountOwed,
-            c.amountPaid,
-            c.dueDate != null ? _formatDateForExcel(c.dueDate!) : '',
-            c.interestRate ?? '',
-            c.status,
-          ]),
+                c.name,
+                c.amountOwed,
+                c.amountPaid,
+                c.dueDate != null ? _formatDateForExcel(c.dueDate!) : '',
+                c.interestRate ?? '',
+                c.status,
+              ]),
         ];
         result['Creditors'] = creditorData;
       }
@@ -640,12 +742,14 @@ class GoogleSheetsService {
         final debtorData = <List<dynamic>>[
           ['Name', 'Amount Owed', 'Amount Repaid', 'Repayment Date', 'Status'],
           ...sampleDebtors.map((d) => [
-            d.name,
-            d.amountOwed,
-            d.repaidAmount,
-            d.repaymentDate != null ? _formatDateForExcel(d.repaymentDate!) : '',
-            d.status,
-          ]),
+                d.name,
+                d.amountOwed,
+                d.repaidAmount,
+                d.repaymentDate != null
+                    ? _formatDateForExcel(d.repaymentDate!)
+                    : '',
+                d.status,
+              ]),
         ];
         result['Debtors'] = debtorData;
       }
@@ -653,16 +757,24 @@ class GoogleSheetsService {
 
     if (dbBudgets.isNotEmpty) {
       final budgetData = <List<dynamic>>[
-        ['Name', 'Category', 'Amount', 'Spent', 'Start Date', 'End Date', 'Status'],
+        [
+          'Name',
+          'Category',
+          'Amount',
+          'Spent',
+          'Start Date',
+          'End Date',
+          'Status'
+        ],
         ...dbBudgets.map((b) => [
-          b.name,
-          b.category,
-          b.amount,
-          b.spent,
-          _formatDateForExcel(b.startDate),
-          _formatDateForExcel(b.endDate),
-          b.isActive ? 'Active' : 'Inactive',
-        ]),
+              b.name,
+              b.category,
+              b.amount,
+              b.spent,
+              _formatDateForExcel(b.startDate),
+              _formatDateForExcel(b.endDate),
+              b.isActive ? 'Active' : 'Inactive',
+            ]),
       ];
       result['Budgets'] = budgetData;
     }
@@ -671,12 +783,12 @@ class GoogleSheetsService {
       final notesData = <List<dynamic>>[
         ['Title', 'Content', 'Category', 'Created At', 'Completed'],
         ...dbNotes.map((n) => [
-          n.title,
-          n.content,
-          n.category,
-          _formatDateForExcel(n.createdAt),
-          n.isCompleted ? 'Yes' : 'No',
-        ]),
+              n.title,
+              n.content,
+              n.category,
+              _formatDateForExcel(n.createdAt),
+              n.isCompleted ? 'Yes' : 'No',
+            ]),
       ];
       result['Notes'] = notesData;
     }
@@ -688,11 +800,15 @@ class GoogleSheetsService {
     final creditors = hasRealData ? dbCreditors : _getSampleCreditors();
     final debtors = hasRealData ? dbDebtors : _getSampleDebtors();
 
-    final totalIncome = incomes.fold<double>(0, (sum, i) => sum + _getAmount(i));
-    final totalExpense = expenses.fold<double>(0, (sum, e) => sum + _getAmount(e));
+    final totalIncome =
+        incomes.fold<double>(0, (sum, i) => sum + _getAmount(i));
+    final totalExpense =
+        expenses.fold<double>(0, (sum, e) => sum + _getAmount(e));
     final netProfit = totalIncome - totalExpense;
-    final totalSavings = savings.fold<double>(0, (sum, s) => sum + _getBalance(s));
-    final totalInvestments = investments.fold<double>(0, (sum, i) => sum + _getValue(i));
+    final totalSavings =
+        savings.fold<double>(0, (sum, s) => sum + _getBalance(s));
+    final totalInvestments =
+        investments.fold<double>(0, (sum, i) => sum + _getValue(i));
 
     final summaryData = <List<dynamic>>[
       ['FINANCIAL SUMMARY'],
@@ -702,8 +818,14 @@ class GoogleSheetsService {
       ['Net Profit/Loss', netProfit],
       ['Total Savings', totalSavings],
       ['Total Investments', totalInvestments],
-      ['Total Creditors', creditors.fold<double>(0, (sum, c) => sum + _getOwed(c) - _getPaid(c))],
-      ['Total Debtors', debtors.fold<double>(0, (sum, d) => sum + _getOwed(d) - _getRepaid(d))],
+      [
+        'Total Creditors',
+        creditors.fold<double>(0, (sum, c) => sum + _getOwed(c) - _getPaid(c))
+      ],
+      [
+        'Total Debtors',
+        debtors.fold<double>(0, (sum, d) => sum + _getOwed(d) - _getRepaid(d))
+      ],
       ['Backup Date', _formatDateForExcel(DateTime.now())],
     ];
     result['Summary'] = summaryData;
@@ -717,7 +839,9 @@ class GoogleSheetsService {
         return item.amount;
       }
       // Use dynamic access for database types
-      return (item as dynamic).amount?.toDouble() ?? 0.0;
+      return ((item as dynamic).baseAmount?.toDouble() ??
+              (item as dynamic).amount?.toDouble()) ??
+          0.0;
     } catch (e) {
       debugPrint('Error getting amount: $e');
       return 0.0;
@@ -838,46 +962,128 @@ class _AuthenticatedClient extends http.BaseClient {
 List<_SampleIncomeData> _getSampleIncomes() {
   final now = DateTime.now();
   return [
-    _SampleIncomeData(dateEarned: now, amount: 500000.0, description: 'Monthly Salary', type: 'salary', status: 'received', medium: 'bank_transfer', incomeStreamName: 'Main Job'),
-    _SampleIncomeData(dateEarned: now, amount: 75000.0, description: 'Freelance Project', type: 'freelance', status: 'received', medium: 'mobile_money', incomeStreamName: 'Side Work'),
-    _SampleIncomeData(dateEarned: now, amount: 150000.0, description: 'Shop Sales', type: 'business', status: 'received', medium: 'cash', incomeStreamName: 'Retail Business'),
+    _SampleIncomeData(
+        dateEarned: now,
+        amount: 500000.0,
+        description: 'Monthly Salary',
+        type: 'salary',
+        status: 'received',
+        medium: 'bank_transfer',
+        incomeStreamName: 'Main Job'),
+    _SampleIncomeData(
+        dateEarned: now,
+        amount: 75000.0,
+        description: 'Freelance Project',
+        type: 'freelance',
+        status: 'received',
+        medium: 'mobile_money',
+        incomeStreamName: 'Side Work'),
+    _SampleIncomeData(
+        dateEarned: now,
+        amount: 150000.0,
+        description: 'Shop Sales',
+        type: 'business',
+        status: 'received',
+        medium: 'cash',
+        incomeStreamName: 'Retail Business'),
   ];
 }
 
 List<_SampleExpenseData> _getSampleExpenses() {
   final now = DateTime.now();
   return [
-    _SampleExpenseData(dateSpent: now, amount: 200000.0, description: 'Monthly House Rent', category: 'housing', subcategory: 'rent', method: 'bank_transfer', vendor: 'Landlord'),
-    _SampleExpenseData(dateSpent: now, amount: 120000.0, description: 'Weekly Groceries', category: 'food', subcategory: 'groceries', method: 'mobile_money', vendor: 'Supermarket'),
-    _SampleExpenseData(dateSpent: now, amount: 80000.0, description: 'Fuel', category: 'transport', subcategory: 'fuel', method: 'cash', vendor: 'Fuel Station'),
-    _SampleExpenseData(dateSpent: now, amount: 50000.0, description: 'Internet Bundle', category: 'utilities', subcategory: 'internet', method: 'mobile_money', vendor: 'ISP'),
+    _SampleExpenseData(
+        dateSpent: now,
+        amount: 200000.0,
+        description: 'Monthly House Rent',
+        category: 'housing',
+        subcategory: 'rent',
+        method: 'bank_transfer',
+        vendor: 'Landlord'),
+    _SampleExpenseData(
+        dateSpent: now,
+        amount: 120000.0,
+        description: 'Weekly Groceries',
+        category: 'food',
+        subcategory: 'groceries',
+        method: 'mobile_money',
+        vendor: 'Supermarket'),
+    _SampleExpenseData(
+        dateSpent: now,
+        amount: 80000.0,
+        description: 'Fuel',
+        category: 'transport',
+        subcategory: 'fuel',
+        method: 'cash',
+        vendor: 'Fuel Station'),
+    _SampleExpenseData(
+        dateSpent: now,
+        amount: 50000.0,
+        description: 'Internet Bundle',
+        category: 'utilities',
+        subcategory: 'internet',
+        method: 'mobile_money',
+        vendor: 'ISP'),
   ];
 }
 
 List<_SampleSavingsData> _getSampleSavings() {
   return [
-    _SampleSavingsData(accountName: 'Emergency Fund', type: 'savings', currentBalance: 500000.0, targetAmount: 1000000.0, interestRate: 5.0, status: 'active', institution: 'Bank of Uganda'),
-    _SampleSavingsData(accountName: 'School Fees Savings', type: 'target', currentBalance: 350000.0, targetAmount: 800000.0, interestRate: 8.0, status: 'active', institution: 'Sacco'),
+    _SampleSavingsData(
+        accountName: 'Emergency Fund',
+        type: 'savings',
+        currentBalance: 500000.0,
+        targetAmount: 1000000.0,
+        interestRate: 5.0,
+        status: 'active',
+        institution: 'Bank of Uganda'),
+    _SampleSavingsData(
+        accountName: 'School Fees Savings',
+        type: 'target',
+        currentBalance: 350000.0,
+        targetAmount: 800000.0,
+        interestRate: 8.0,
+        status: 'active',
+        institution: 'Sacco'),
   ];
 }
 
 List<_SampleInvestmentData> _getSampleInvestments() {
   final now = DateTime.now();
   return [
-    _SampleInvestmentData(name: 'Treasury Bonds', type: 'bonds', startDate: now, initialInvestment: 1000000.0, currentValue: 1050000.0, riskLevel: 'low', status: 'active', institution: 'Bank of Uganda'),
+    _SampleInvestmentData(
+        name: 'Treasury Bonds',
+        type: 'bonds',
+        startDate: now,
+        initialInvestment: 1000000.0,
+        currentValue: 1050000.0,
+        riskLevel: 'low',
+        status: 'active',
+        institution: 'Bank of Uganda'),
   ];
 }
 
 List<_SampleCreditorData> _getSampleCreditors() {
   final now = DateTime.now();
   return [
-    _SampleCreditorData(name: 'Stanbic Bank Loan', amountOwed: 5000000.0, amountPaid: 1500000.0, dueDate: now.add(Duration(days: 185)), interestRate: 15.0, status: 'active'),
+    _SampleCreditorData(
+        name: 'Stanbic Bank Loan',
+        amountOwed: 5000000.0,
+        amountPaid: 1500000.0,
+        dueDate: now.add(Duration(days: 185)),
+        interestRate: 15.0,
+        status: 'active'),
   ];
 }
 
 List<_SampleDebtorData> _getSampleDebtors() {
   final now = DateTime.now();
   return [
-    _SampleDebtorData(name: 'James Mukisa', amountOwed: 300000.0, repaidAmount: 100000.0, repaymentDate: now.add(Duration(days: 30)), status: 'active'),
+    _SampleDebtorData(
+        name: 'James Mukisa',
+        amountOwed: 300000.0,
+        repaidAmount: 100000.0,
+        repaymentDate: now.add(Duration(days: 30)),
+        status: 'active'),
   ];
 }

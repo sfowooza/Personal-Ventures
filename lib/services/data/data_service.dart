@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:drift/drift.dart' as drift;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:path_provider/path_provider.dart';
@@ -142,6 +143,8 @@ class DataService {
                   'id': income.id,
                   'date': income.dateEarned.toIso8601String(),
                   'amount': income.amount,
+                  'currency_code': income.currencyCode ?? 'UGX',
+                  'base_amount': income.baseAmount ?? income.amount,
                   'description': income.description,
                   'type': income.type,
                   'status': income.status,
@@ -161,6 +164,8 @@ class DataService {
                   'id': expense.id,
                   'date': expense.dateSpent.toIso8601String(),
                   'amount': expense.amount,
+                  'currency_code': expense.currencyCode ?? 'UGX',
+                  'base_amount': expense.baseAmount ?? expense.amount,
                   'description': expense.description,
                   'category': expense.category,
                   'subcategory': expense.subcategory,
@@ -715,8 +720,10 @@ class DataService {
     );
 
     // ── Summary sheet ──
-    final totalIncome = incomes.fold<double>(0, (s, i) => s + i.amount);
-    final totalExpenses = expenses.fold<double>(0, (s, e) => s + e.amount);
+    final totalIncome =
+        incomes.fold<double>(0, (s, i) => s + (i.baseAmount ?? i.amount));
+    final totalExpenses =
+        expenses.fold<double>(0, (s, e) => s + (e.baseAmount ?? e.amount));
     final totalSavings =
         savings.fold<double>(0, (s, sv) => s + sv.currentBalance);
     final totalInvestments =
@@ -954,12 +961,20 @@ class DataService {
       final type = row['type']?.toString() ?? 'other';
       final status = row['status']?.toString() ?? 'received';
       final medium = row['medium']?.toString() ?? 'other';
+      final currencyCode = row['currency_code']?.toString();
+      final baseAmount = double.tryParse(row['base_amount']?.toString() ?? '');
 
       if (amount > 0 && dateStr.isNotEmpty) {
         await db.into(db.incomes).insert(
               IncomesCompanion.insert(
                 dateEarned: DateTime.tryParse(dateStr) ?? now,
                 amount: amount,
+                currencyCode: currencyCode != null
+                    ? drift.Value(currencyCode)
+                    : const drift.Value.absent(),
+                baseAmount: baseAmount != null
+                    ? drift.Value(baseAmount)
+                    : const drift.Value.absent(),
                 description: description,
                 type: type,
                 status: status,
@@ -985,12 +1000,20 @@ class DataService {
       final description = row['description']?.toString() ?? 'Imported';
       final category = row['category']?.toString() ?? 'other';
       final method = row['method']?.toString() ?? 'cash';
+      final currencyCode = row['currency_code']?.toString();
+      final baseAmount = double.tryParse(row['base_amount']?.toString() ?? '');
 
       if (amount > 0 && dateStr.isNotEmpty) {
         await db.into(db.expenses).insert(
               ExpensesCompanion.insert(
                 dateSpent: DateTime.tryParse(dateStr) ?? now,
                 amount: amount,
+                currencyCode: currencyCode != null
+                    ? drift.Value(currencyCode)
+                    : const drift.Value.absent(),
+                baseAmount: baseAmount != null
+                    ? drift.Value(baseAmount)
+                    : const drift.Value.absent(),
                 description: description,
                 category: category,
                 method: method,
@@ -1305,9 +1328,18 @@ class DataService {
   static IncomesCompanion _parseIncomeData(dynamic item) {
     final map = item as Map<String, dynamic>;
     final now = DateTime.now();
+    // Backups serialize camelCase (Drift toJson); CSV exports use snake_case.
+    final currencyCode = map['currency_code'] ?? map['currencyCode'];
+    final baseAmount = map['base_amount'] ?? map['baseAmount'];
     return IncomesCompanion.insert(
       dateEarned: DateTime.parse(map['date_earned'] as String),
       amount: map['amount'] as double,
+      currencyCode: currencyCode != null
+          ? drift.Value(currencyCode as String)
+          : const drift.Value.absent(),
+      baseAmount: baseAmount != null
+          ? drift.Value((baseAmount as num).toDouble())
+          : const drift.Value.absent(),
       description: map['description'] as String,
       type: map['type'] as String,
       status: map['status'] as String? ?? 'pending',
@@ -1325,9 +1357,17 @@ class DataService {
   static ExpensesCompanion _parseExpenseData(dynamic item) {
     final map = item as Map<String, dynamic>;
     final now = DateTime.now();
+    final currencyCode = map['currency_code'] ?? map['currencyCode'];
+    final baseAmount = map['base_amount'] ?? map['baseAmount'];
     return ExpensesCompanion.insert(
       dateSpent: DateTime.parse(map['date_spent'] as String),
       amount: map['amount'] as double,
+      currencyCode: currencyCode != null
+          ? drift.Value(currencyCode as String)
+          : const drift.Value.absent(),
+      baseAmount: baseAmount != null
+          ? drift.Value((baseAmount as num).toDouble())
+          : const drift.Value.absent(),
       description: map['description'] as String,
       category: map['category'] as String,
       method: map['method'] as String? ?? 'cash',

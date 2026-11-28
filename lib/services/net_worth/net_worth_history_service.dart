@@ -101,10 +101,13 @@ class NetWorthHistoryService {
     final monthStart = DateTime(now.year, now.month, 1);
     final incomes = await _queryIncomes(db, monthStart, now, entityId);
     final expenses = await _queryExpenses(db, monthStart, now, entityId);
-    final totalIncome = incomes.fold<double>(0, (sum, i) => sum + i.amount);
-    final totalExpenses = expenses.fold<double>(0, (sum, e) => sum + e.amount);
-    final savingsRate =
-        totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome * 100) : 0.0;
+    final totalIncome =
+        incomes.fold<double>(0, (sum, i) => sum + (i.baseAmount ?? i.amount));
+    final totalExpenses =
+        expenses.fold<double>(0, (sum, e) => sum + (e.baseAmount ?? e.amount));
+    final savingsRate = totalIncome > 0
+        ? ((totalIncome - totalExpenses) / totalIncome * 100)
+        : 0.0;
 
     // --- Upsert by date ---
     final existing = await (db.select(db.netWorthHistory)
@@ -314,7 +317,9 @@ class NetWorthHistoryService {
     final q = db.select(db.investments)
       ..where((t) =>
           t.status.equals(InvestmentStatus.active.name) &
-          (entityId == null ? t.entityId.isNull() : t.entityId.equals(entityId)));
+          (entityId == null
+              ? t.entityId.isNull()
+              : t.entityId.equals(entityId)));
     return q.get();
   }
 
@@ -325,7 +330,9 @@ class NetWorthHistoryService {
     final q = db.select(db.savingsAccounts)
       ..where((t) =>
           t.isActive.equals(true) &
-          (entityId == null ? t.entityId.isNull() : t.entityId.equals(entityId)));
+          (entityId == null
+              ? t.entityId.isNull()
+              : t.entityId.equals(entityId)));
     return q.get();
   }
 
@@ -336,7 +343,9 @@ class NetWorthHistoryService {
     final q = db.select(db.creditors)
       ..where((t) =>
           t.status.equals(DebtStatus.active.name) &
-          (entityId == null ? t.entityId.isNull() : t.entityId.equals(entityId)));
+          (entityId == null
+              ? t.entityId.isNull()
+              : t.entityId.equals(entityId)));
     return q.get();
   }
 
@@ -347,7 +356,9 @@ class NetWorthHistoryService {
     final q = db.select(db.debtors)
       ..where((t) =>
           t.status.equals(DebtStatus.active.name) &
-          (entityId == null ? t.entityId.isNull() : t.entityId.equals(entityId)));
+          (entityId == null
+              ? t.entityId.isNull()
+              : t.entityId.equals(entityId)));
     return q.get();
   }
 
@@ -362,7 +373,9 @@ class NetWorthHistoryService {
           t.dateEarned.isBiggerOrEqualValue(start) &
           t.dateEarned.isSmallerOrEqualValue(end) &
           t.status.equals(IncomeStatus.received.name) &
-          (entityId == null ? t.entityId.isNull() : t.entityId.equals(entityId)));
+          (entityId == null
+              ? t.entityId.isNull()
+              : t.entityId.equals(entityId)));
     return q.get();
   }
 
@@ -376,7 +389,9 @@ class NetWorthHistoryService {
       ..where((t) =>
           t.dateSpent.isBiggerOrEqualValue(start) &
           t.dateSpent.isSmallerOrEqualValue(end) &
-          (entityId == null ? t.entityId.isNull() : t.entityId.equals(entityId)));
+          (entityId == null
+              ? t.entityId.isNull()
+              : t.entityId.equals(entityId)));
     return q.get();
   }
 

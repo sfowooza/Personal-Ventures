@@ -13,6 +13,8 @@ import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/state/entity_context_provider.dart';
 import '../../../accounts/presentation/providers/accounts_provider.dart';
+import '../../../../core/utils/currency_formatter.dart';
+import '../../../../services/currency/exchange_rate_service.dart';
 
 import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
 
@@ -37,6 +39,7 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
   IncomeType _selectedType = IncomeType.salary;
   IncomeStatus _selectedStatus = IncomeStatus.received;
   PaymentMedium _selectedMedium = PaymentMedium.bankTransfer;
+  String _selectedCurrency = baseCurrencyCode;
   int? _selectedAccountId;
   bool _isRecurring = false;
   int? _recurringDay;
@@ -69,6 +72,7 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
         orElse: () => PaymentMedium.other,
       );
       _selectedAccountId = income.accountId;
+      _selectedCurrency = income.currencyCode ?? baseCurrencyCode;
       _isRecurring = income.isRecurring;
       _recurringDay = income.recurringDay;
       _receiptPaths = List.from(income.receiptPaths);
@@ -106,6 +110,11 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
 
     try {
       final db = DriftService.instance;
+      // Capture the UGX-equivalent at write time. Aggregates read this value
+      // instead of converting on read, so a later rate edit never rewrites
+      // historical totals. UGX is the identity rate.
+      final baseAmount =
+          await ExchangeRateService.instance.toBase(amount, _selectedCurrency);
 
       if (_isEditMode) {
         await db.update(db.incomes).replace(
@@ -114,6 +123,7 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                 entityId: widget.incomeToEdit!.entityId,
                 dateEarned: _selectedDate,
                 amount: amount,
+                baseAmount: baseAmount,
                 description: _descriptionController.text,
                 type: _selectedType.name,
                 status: _selectedStatus.name,
@@ -129,6 +139,7 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     : _notesController.text,
                 tags: [],
                 accountId: _selectedAccountId,
+                currencyCode: _selectedCurrency,
                 isRecurring: _isRecurring,
                 recurringDay: _isRecurring && _recurringDay != null
                     ? _recurringDay
@@ -152,6 +163,7 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                     : const drift.Value.absent(),
                 dateEarned: _selectedDate,
                 amount: amount,
+                baseAmount: drift.Value(baseAmount),
                 description: _descriptionController.text,
                 type: _selectedType.name,
                 status: _selectedStatus.name,
@@ -169,6 +181,7 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                 accountId: _selectedAccountId != null
                     ? drift.Value(_selectedAccountId)
                     : const drift.Value.absent(),
+                currencyCode: drift.Value(_selectedCurrency),
                 isRecurring: _isRecurring,
                 recurringDay: _isRecurring && _recurringDay != null
                     ? drift.Value(_recurringDay)
@@ -363,9 +376,9 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                         labelText: 'Amount',
                         hintText: '0',
                         border: const OutlineInputBorder(),
-                        prefixText: 'UGX ',
+                        prefixText: '$_selectedCurrency ',
                         prefixIcon: const Icon(Icons.money),
-                        helperText: 'Amount in Ugandan Shillings (UGX)',
+                        helperText: 'Amount entered in $_selectedCurrency',
                         helperStyle: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.primary,
                         ),
@@ -380,6 +393,34 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
                         .animate(delay: 150.ms)
                         .fadeIn(duration: 300.ms)
                         .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Currency of the entered amount (reports convert to UGX)
+                    DropdownButtonFormField<String>(
+                      value: _selectedCurrency,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Currency',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.currency_exchange),
+                      ),
+                      items: _currencyCodes.map((code) {
+                        final info =
+                            CurrencyFormatter.supportedCurrencies[code];
+                        return DropdownMenuItem<String>(
+                          value: code,
+                          child: Text(
+                            info == null ? code : '$code — ${info.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _selectedCurrency = value);
+                        }
+                      },
+                    ),
                     const SizedBox(height: 16),
 
                     // Description
@@ -710,6 +751,15 @@ class _AddIncomeSheetState extends ConsumerState<AddIncomeSheet> {
         ),
       ),
     );
+  }
+
+  /// Keep an edited record's currency selectable even if it is no longer in
+  /// the standard list, so the dropdown never fails its value assertion.
+  List<String> get _currencyCodes {
+    final codes = CurrencyFormatter.selectableCurrencyCodes;
+    return codes.contains(_selectedCurrency)
+        ? codes
+        : [...codes, _selectedCurrency];
   }
 
   /// Includes the currently linked account even if it is no longer in the

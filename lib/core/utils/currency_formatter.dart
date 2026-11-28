@@ -96,6 +96,13 @@ class CurrencyFormatter {
     ),
   };
 
+  /// Codes offered by record-entry dropdowns. UGX/USD/KES are always present
+  /// even if the formatter's supported map changes later.
+  static List<String> get selectableCurrencyCodes {
+    final codes = <String>{'UGX', 'USD', 'KES', ...supportedCurrencies.keys};
+    return codes.toList()..sort();
+  }
+
   static String _currentCurrency = 'UGX';
 
   // Set current currency
@@ -118,7 +125,8 @@ class CurrencyFormatter {
   // Format amount with currency symbol
   static String format(double amount, {String? currencyCode}) {
     final code = currencyCode ?? _currentCurrency;
-    final currencyInfo = supportedCurrencies[code] ?? supportedCurrencies['UGX']!;
+    final currencyInfo =
+        supportedCurrencies[code] ?? supportedCurrencies['UGX']!;
 
     final formatter = NumberFormat.currency(
       symbol: currencyInfo.symbol,
@@ -129,10 +137,18 @@ class CurrencyFormatter {
     return formatter.format(amount);
   }
 
+  /// Label a stored row with the currency it was entered in, e.g. `USD 100.00`.
+  /// Totals stay in the base currency (UGX); only row labels use this form.
+  static String formatWithCode(double amount, {String? currencyCode}) {
+    final code = currencyCode ?? _currentCurrency;
+    return '$code ${formatNoSymbol(amount, currencyCode: code)}';
+  }
+
   // Format amount without symbol
   static String formatNoSymbol(double amount, {String? currencyCode}) {
     final code = currencyCode ?? _currentCurrency;
-    final currencyInfo = supportedCurrencies[code] ?? supportedCurrencies['UGX']!;
+    final currencyInfo =
+        supportedCurrencies[code] ?? supportedCurrencies['UGX']!;
 
     final formatter = NumberFormat.currency(
       symbol: '',
@@ -146,7 +162,8 @@ class CurrencyFormatter {
   // Format compact (e.g., 1.2K, 1.5M)
   static String formatCompact(double amount, {String? currencyCode}) {
     final code = currencyCode ?? _currentCurrency;
-    final currencyInfo = supportedCurrencies[code] ?? supportedCurrencies['UGX']!;
+    final currencyInfo =
+        supportedCurrencies[code] ?? supportedCurrencies['UGX']!;
 
     if (amount.abs() >= 1000000) {
       return '${currencyInfo.symbol}${(amount / 1000000).toStringAsFixed(1)}M';
@@ -160,9 +177,8 @@ class CurrencyFormatter {
   // Parse amount from string
   static double? parse(String amountString) {
     // Remove currency symbol and commas
-    final cleanString = amountString
-        .replaceAll(RegExp(r'[^\d.-]'), '')
-        .replaceAll(',', '');
+    final cleanString =
+        amountString.replaceAll(RegExp(r'[^\d.-]'), '').replaceAll(',', '');
     return double.tryParse(cleanString);
   }
 

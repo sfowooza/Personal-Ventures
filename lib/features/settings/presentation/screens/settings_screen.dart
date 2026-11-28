@@ -11,6 +11,8 @@ import '../../../../services/data/data_service.dart';
 import '../../../../services/security/secure_storage_service.dart';
 import '../../../../services/security/biometric_service.dart';
 import '../../../../services/database/drift_service.dart';
+import '../../../../services/currency/exchange_rate_service.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../services/google_sheets_service.dart';
 import '../../../../services/notifications/notification_service.dart';
 import '../../../../services/backup/backup_registry.dart';
@@ -105,6 +107,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Watch rates so saving one immediately refreshes this screen.
+    final rates =
+        ref.watch(exchangeRatesProvider).value ?? const <String, double>{};
+    final rateTimestamps = ref.watch(exchangeRateTimestampsProvider).value ??
+        const <String, DateTime>{};
 
     return Scaffold(
       appBar: AppBar(
@@ -171,6 +178,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             )
                 .animate(delay: (1 * 50).ms)
+                .fadeIn(duration: AppTheme.normalAnimation)
+                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+
+            const SizedBox(height: 24),
+
+            // Exchange Rates Section — manual, no network lookups
+            SettingsSection(
+              title: 'Exchange Rates',
+              icon: Icons.currency_exchange,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.currency_exchange),
+                  title: const Text('Exchange Rates'),
+                  subtitle: const Text(
+                      'Manual UGX rates used for reports and totals'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      _showExchangeRatesDialog(context, rates, rateTimestamps),
+                ),
+              ],
+            )
+                .animate(delay: (2 * 50).ms)
                 .fadeIn(duration: AppTheme.normalAnimation)
                 .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
@@ -293,7 +322,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ],
             )
-                .animate(delay: (2 * 50).ms)
+                .animate(delay: (3 * 50).ms)
                 .fadeIn(duration: AppTheme.normalAnimation)
                 .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
@@ -318,7 +347,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ],
             )
-                .animate(delay: (3 * 50).ms)
+                .animate(delay: (4 * 50).ms)
                 .fadeIn(duration: AppTheme.normalAnimation)
                 .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
@@ -406,7 +435,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ],
             )
-                .animate(delay: (4 * 50).ms)
+                .animate(delay: (5 * 50).ms)
                 .fadeIn(duration: AppTheme.normalAnimation)
                 .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
@@ -431,7 +460,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ],
             )
-                .animate(delay: (5 * 50).ms)
+                .animate(delay: (6 * 50).ms)
                 .fadeIn(duration: AppTheme.normalAnimation)
                 .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
 
@@ -444,13 +473,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             )
-                .animate(delay: (6 * 50).ms)
+                .animate(delay: (7 * 50).ms)
                 .fadeIn(duration: AppTheme.normalAnimation),
             const SizedBox(height: 16),
           ],
         ),
       ),
     );
+  }
+
+  /// Manually enter the UGX value of one unit of each foreign currency.
+  /// Nothing here fetches rates from the network.
+  void _showExchangeRatesDialog(
+    BuildContext context,
+    Map<String, double> rates,
+    Map<String, DateTime> timestamps,
+  ) {
+    showDialog<int>(
+      context: context,
+      builder: (_) => _ExchangeRatesDialog(
+        rates: rates,
+        timestamps: timestamps,
+      ),
+    ).then((saved) {
+      if (!context.mounted || saved == null || saved <= 0) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saved $saved exchange rate(s)')),
+      );
+    });
   }
 
   void _showCurrencySelector(BuildContext context) {
@@ -2167,6 +2217,203 @@ class _BackupHistoryTile extends StatelessWidget {
       ),
       trailing: const Icon(Icons.restore, size: 20),
       onTap: onTap,
+    );
+  }
+}
+
+/// Owns every TextEditingController for the lifetime of the dialog route.
+/// Disposing controllers from the parent while the route animated out caused
+/// a debug red screen; here dispose() runs only after the route is gone, and
+/// no controller is read after an await on an unmounted route.
+class _ExchangeRatesDialog extends StatefulWidget {
+  final Map<String, double> rates;
+  final Map<String, DateTime> timestamps;
+
+  const _ExchangeRatesDialog({
+    required this.rates,
+    required this.timestamps,
+  });
+
+  @override
+  State<_ExchangeRatesDialog> createState() => _ExchangeRatesDialogState();
+}
+
+class _ExchangeRatesDialogState extends State<_ExchangeRatesDialog> {
+  late final Map<String, double> _editingRates;
+  late final Map<String, TextEditingController> _controllers;
+  late final TextEditingController _addRateController;
+  String? _selectedNewCode;
+
+  @override
+  void initState() {
+    super.initState();
+    _editingRates = <String, double>{...widget.rates};
+    _controllers = <String, TextEditingController>{
+      for (final entry in _editingRates.entries)
+        entry.key: TextEditingController(text: entry.value.toStringAsFixed(2)),
+    };
+    _addRateController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    _addRateController.dispose();
+    super.dispose();
+  }
+
+  List<String> get _availableCodes => CurrencyFormatter.selectableCurrencyCodes
+      .where((code) => code != baseCurrencyCode)
+      .toList();
+
+  Future<void> _save() async {
+    // Parse everything before awaiting: no controller is touched after an
+    // async gap that may have popped and disposed this route.
+    final parsed = <String, double>{};
+    for (final entry in _controllers.entries) {
+      if (entry.key == baseCurrencyCode) continue;
+      final rate = double.tryParse(entry.value.text.replaceAll(',', ''));
+      if (rate == null || rate <= 0) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Invalid rate for ${entry.key}')),
+          );
+        }
+        return;
+      }
+      parsed[entry.key] = rate;
+    }
+
+    for (final entry in parsed.entries) {
+      await ExchangeRateService.instance.setRate(entry.key, entry.value);
+      if (!mounted) return;
+    }
+    if (!mounted) return;
+    Navigator.pop(context, parsed.length);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Exchange Rates'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'How many UGX equal one unit of the currency. '
+                'UGX is always 1.',
+              ),
+              const SizedBox(height: 12),
+              for (final entry in _editingRates.entries) ...[
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 52,
+                      child: Text(
+                        entry.key,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _controllers[entry.key],
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration: InputDecoration(
+                          labelText: '${entry.key} → UGX',
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (widget.timestamps[entry.key] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 60, top: 2),
+                    child: Text(
+                      'Updated ${DateFormat('dd MMM yyyy HH:mm').format(widget.timestamps[entry.key]!)}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                const SizedBox(height: 10),
+              ],
+              const Divider(),
+              const Text('Add another currency'),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedNewCode,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Currency',
+                  border: OutlineInputBorder(),
+                ),
+                items: _availableCodes
+                    .where((code) => !_editingRates.containsKey(code))
+                    .map((code) => DropdownMenuItem<String>(
+                          value: code,
+                          child: Text(code),
+                        ))
+                    .toList(),
+                onChanged: (value) => setState(() => _selectedNewCode = value),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _addRateController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'UGX rate',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () {
+                    final code = _selectedNewCode;
+                    final rate = double.tryParse(_addRateController.text);
+                    if (code == null || rate == null || rate <= 0) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content:
+                              Text('Choose a code and enter a positive rate'),
+                        ),
+                      );
+                      return;
+                    }
+                    setState(() {
+                      _editingRates[code] = rate;
+                      _controllers[code] =
+                          TextEditingController(text: rate.toStringAsFixed(2));
+                      _selectedNewCode = null;
+                      _addRateController.clear();
+                    });
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _save,
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

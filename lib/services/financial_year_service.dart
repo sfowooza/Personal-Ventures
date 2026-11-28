@@ -15,7 +15,8 @@ class FinancialYearService {
 
   /// Get or create encryption key for a specific financial year
   static Future<enc.Key> _getEncryptionKey(int yearId) async {
-    final keyString = await _secureStorage.read(key: '$_encryptionKeyPrefix$yearId');
+    final keyString =
+        await _secureStorage.read(key: '$_encryptionKeyPrefix$yearId');
 
     if (keyString != null) {
       // Decode and return existing key
@@ -67,9 +68,9 @@ class FinancialYearService {
   static Future<FinancialYearData?> getActiveFinancialYear() async {
     final db = DriftService.instance;
     final results = await (db.select(db.financialYears)
-      ..where((tbl) => tbl.status.equals(FinancialYearStatus.active.name))
-      ..limit(1)
-    ).get();
+          ..where((tbl) => tbl.status.equals(FinancialYearStatus.active.name))
+          ..limit(1))
+        .get();
 
     return results.isNotEmpty ? results.first : null;
   }
@@ -98,30 +99,32 @@ class FinancialYearService {
 
     // Check for overlapping years
     final overlapping = await (db.select(db.financialYears)
-      ..where((tbl) =>
-        tbl.status.equals(FinancialYearStatus.active.name) |
-        tbl.status.equals(FinancialYearStatus.closed.name))
-    ).get();
+          ..where((tbl) =>
+              tbl.status.equals(FinancialYearStatus.active.name) |
+              tbl.status.equals(FinancialYearStatus.closed.name)))
+        .get();
 
     for (final year in overlapping) {
-      if (!(endDate.isBefore(year.startDate) || startDate.isAfter(year.endDate))) {
-        throw Exception('Financial year dates overlap with existing year "${year.name}"');
+      if (!(endDate.isBefore(year.startDate) ||
+          startDate.isAfter(year.endDate))) {
+        throw Exception(
+            'Financial year dates overlap with existing year "${year.name}"');
       }
     }
 
     final now = DateTime.now();
 
     final id = await db.into(db.financialYears).insert(
-      FinancialYearsCompanion.insert(
-        name: name,
-        startDate: startDate,
-        endDate: endDate,
-        status: FinancialYearStatus.active.name,
-        description: Value(description),
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
+          FinancialYearsCompanion.insert(
+            name: name,
+            startDate: startDate,
+            endDate: endDate,
+            status: FinancialYearStatus.active.name,
+            description: Value(description),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
 
     return id;
   }
@@ -136,8 +139,8 @@ class FinancialYearService {
 
     // Get the financial year
     final years = await (db.select(db.financialYears)
-      ..where((tbl) => tbl.id.equals(yearId))
-    ).get();
+          ..where((tbl) => tbl.id.equals(yearId)))
+        .get();
 
     if (years.isEmpty) {
       throw Exception('Financial year not found');
@@ -152,12 +155,21 @@ class FinancialYearService {
     final archivedData = await _gatherYearData(year.startDate, year.endDate);
 
     // Calculate financial summary
-    final totalIncome = archivedData.incomes
-        .fold<double>(0, (sum, item) => sum + (item['amount'] as num).toDouble());
-    final totalExpense = archivedData.expenses
-        .fold<double>(0, (sum, item) => sum + (item['amount'] as num).toDouble());
+    final totalIncome = archivedData.incomes.fold<double>(
+        0,
+        (sum, item) =>
+            sum +
+            ((item['baseAmount'] as num?)?.toDouble() ??
+                (item['amount'] as num).toDouble()));
+    final totalExpense = archivedData.expenses.fold<double>(
+        0,
+        (sum, item) =>
+            sum +
+            ((item['baseAmount'] as num?)?.toDouble() ??
+                (item['amount'] as num).toDouble()));
     final netProfit = totalIncome - totalExpense;
-    final transactionCount = archivedData.incomes.length + archivedData.expenses.length;
+    final transactionCount =
+        archivedData.incomes.length + archivedData.expenses.length;
 
     // Get encryption key for this year
     final key = await _getEncryptionKey(yearId);
@@ -171,25 +183,25 @@ class FinancialYearService {
 
     // Update the financial year with closed status and encrypted data
     await db.update(db.financialYears).replace(
-      FinancialYearData(
-        id: year.id,
-        name: year.name,
-        description: year.description,
-        startDate: year.startDate,
-        endDate: year.endDate,
-        status: FinancialYearStatus.closed.name,
-        totalIncome: totalIncome,
-        totalExpense: totalExpense,
-        netProfit: netProfit,
-        closedAt: now,
-        closedBy: closedBy,
-        notes: notes,
-        encryptedData: encryptedData,
-        dataChecksum: checksum,
-        createdAt: year.createdAt,
-        updatedAt: now,
-      ),
-    );
+          FinancialYearData(
+            id: year.id,
+            name: year.name,
+            description: year.description,
+            startDate: year.startDate,
+            endDate: year.endDate,
+            status: FinancialYearStatus.closed.name,
+            totalIncome: totalIncome,
+            totalExpense: totalExpense,
+            netProfit: netProfit,
+            closedAt: now,
+            closedBy: closedBy,
+            notes: notes,
+            encryptedData: encryptedData,
+            dataChecksum: checksum,
+            createdAt: year.createdAt,
+            updatedAt: now,
+          ),
+        );
 
     // Optional: Delete the transaction data from main tables if desired
     // This keeps the main database lightweight with only active year data
@@ -205,17 +217,17 @@ class FinancialYearService {
 
     // Get incomes within date range
     final incomes = await (db.select(db.incomes)
-      ..where((tbl) =>
-        tbl.dateEarned.isBiggerOrEqualValue(startDate) &
-        tbl.dateEarned.isSmallerOrEqualValue(endDate))
-    ).get();
+          ..where((tbl) =>
+              tbl.dateEarned.isBiggerOrEqualValue(startDate) &
+              tbl.dateEarned.isSmallerOrEqualValue(endDate)))
+        .get();
 
     // Get expenses within date range
     final expenses = await (db.select(db.expenses)
-      ..where((tbl) =>
-        tbl.dateSpent.isBiggerOrEqualValue(startDate) &
-        tbl.dateSpent.isSmallerOrEqualValue(endDate))
-    ).get();
+          ..where((tbl) =>
+              tbl.dateSpent.isBiggerOrEqualValue(startDate) &
+              tbl.dateSpent.isSmallerOrEqualValue(endDate)))
+        .get();
 
     // Get all active investments (snapshot at year end)
     final investments = await db.select(db.investments).get();
@@ -231,10 +243,10 @@ class FinancialYearService {
 
     // Get budgets within date range
     final budgets = await (db.select(db.budgets)
-      ..where((tbl) =>
-        tbl.startDate.isBiggerOrEqualValue(startDate) &
-        tbl.startDate.isSmallerOrEqualValue(endDate))
-    ).get();
+          ..where((tbl) =>
+              tbl.startDate.isBiggerOrEqualValue(startDate) &
+              tbl.startDate.isSmallerOrEqualValue(endDate)))
+        .get();
 
     return ArchivedFinancialData(
       yearName: '',
@@ -257,6 +269,8 @@ class FinancialYearService {
       'id': income.id,
       'dateEarned': income.dateEarned.toIso8601String(),
       'amount': income.amount,
+      'baseAmount': income.baseAmount ?? income.amount,
+      'currencyCode': income.currencyCode ?? 'UGX',
       'description': income.description,
       'type': income.type,
       'status': income.status,
@@ -275,6 +289,8 @@ class FinancialYearService {
       'id': expense.id,
       'dateSpent': expense.dateSpent.toIso8601String(),
       'amount': expense.amount,
+      'baseAmount': expense.baseAmount ?? expense.amount,
+      'currencyCode': expense.currencyCode ?? 'UGX',
       'description': expense.description,
       'category': expense.category,
       'subcategory': expense.subcategory,
@@ -385,8 +401,8 @@ class FinancialYearService {
     final db = DriftService.instance;
 
     final years = await (db.select(db.financialYears)
-      ..where((tbl) => tbl.id.equals(yearId))
-    ).get();
+          ..where((tbl) => tbl.id.equals(yearId)))
+        .get();
 
     if (years.isEmpty) return null;
     final year = years.first;
@@ -407,7 +423,8 @@ class FinancialYearService {
       if (year.dataChecksum != null) {
         final calculatedChecksum = _generateChecksum(decryptedJson);
         if (calculatedChecksum != year.dataChecksum) {
-          throw Exception('Data integrity check failed. Data may be corrupted.');
+          throw Exception(
+              'Data integrity check failed. Data may be corrupted.');
         }
       }
 
@@ -421,8 +438,8 @@ class FinancialYearService {
   static Future<List<FinancialYearData>> getAllFinancialYears() async {
     final db = DriftService.instance;
     return await (db.select(db.financialYears)
-      ..orderBy([(tbl) => OrderingTerm.desc(tbl.startDate)])
-    ).get();
+          ..orderBy([(tbl) => OrderingTerm.desc(tbl.startDate)]))
+        .get();
   }
 
   /// Get financial year summaries for display
@@ -439,16 +456,18 @@ class FinancialYearService {
       if (year.status == FinancialYearStatus.active.name) {
         // Count from actual tables for active years
         final incomeCount = await (db.select(db.incomes)
-          ..where((tbl) =>
-            tbl.dateEarned.isBiggerOrEqualValue(year.startDate) &
-            tbl.dateEarned.isSmallerOrEqualValue(year.endDate))
-        ).get().then((list) => list.length);
+              ..where((tbl) =>
+                  tbl.dateEarned.isBiggerOrEqualValue(year.startDate) &
+                  tbl.dateEarned.isSmallerOrEqualValue(year.endDate)))
+            .get()
+            .then((list) => list.length);
 
         final expenseCount = await (db.select(db.expenses)
-          ..where((tbl) =>
-            tbl.dateSpent.isBiggerOrEqualValue(year.startDate) &
-            tbl.dateSpent.isSmallerOrEqualValue(year.endDate))
-        ).get().then((list) => list.length);
+              ..where((tbl) =>
+                  tbl.dateSpent.isBiggerOrEqualValue(year.startDate) &
+                  tbl.dateSpent.isSmallerOrEqualValue(year.endDate)))
+            .get()
+            .then((list) => list.length);
 
         transactionCount = incomeCount + expenseCount;
       } else {
@@ -458,7 +477,8 @@ class FinancialYearService {
           try {
             final archivedData = await getArchivedYearData(year.id);
             if (archivedData != null) {
-              transactionCount = archivedData.incomes.length + archivedData.expenses.length;
+              transactionCount =
+                  archivedData.incomes.length + archivedData.expenses.length;
             }
           } catch (_) {
             transactionCount = 0;
@@ -496,8 +516,8 @@ class FinancialYearService {
     final db = DriftService.instance;
 
     final years = await (db.select(db.financialYears)
-      ..where((tbl) => tbl.id.equals(yearId))
-    ).get();
+          ..where((tbl) => tbl.id.equals(yearId)))
+        .get();
 
     if (years.isEmpty) {
       throw Exception('Financial year not found');
@@ -506,25 +526,25 @@ class FinancialYearService {
     final year = years.first;
 
     await db.update(db.financialYears).replace(
-      FinancialYearData(
-        id: year.id,
-        name: name ?? year.name,
-        description: description ?? year.description,
-        startDate: year.startDate,
-        endDate: year.endDate,
-        status: year.status,
-        totalIncome: year.totalIncome,
-        totalExpense: year.totalExpense,
-        netProfit: year.netProfit,
-        closedAt: year.closedAt,
-        closedBy: year.closedBy,
-        notes: notes ?? year.notes,
-        encryptedData: year.encryptedData,
-        dataChecksum: year.dataChecksum,
-        createdAt: year.createdAt,
-        updatedAt: DateTime.now(),
-      ),
-    );
+          FinancialYearData(
+            id: year.id,
+            name: name ?? year.name,
+            description: description ?? year.description,
+            startDate: year.startDate,
+            endDate: year.endDate,
+            status: year.status,
+            totalIncome: year.totalIncome,
+            totalExpense: year.totalExpense,
+            netProfit: year.netProfit,
+            closedAt: year.closedAt,
+            closedBy: year.closedBy,
+            notes: notes ?? year.notes,
+            encryptedData: year.encryptedData,
+            dataChecksum: year.dataChecksum,
+            createdAt: year.createdAt,
+            updatedAt: DateTime.now(),
+          ),
+        );
   }
 
   /// Delete a financial year (only for archived years)
@@ -532,8 +552,8 @@ class FinancialYearService {
     final db = DriftService.instance;
 
     final years = await (db.select(db.financialYears)
-      ..where((tbl) => tbl.id.equals(yearId))
-    ).get();
+          ..where((tbl) => tbl.id.equals(yearId)))
+        .get();
 
     if (years.isEmpty) {
       throw Exception('Financial year not found');
@@ -550,7 +570,8 @@ class FinancialYearService {
     await _secureStorage.delete(key: '$_encryptionKeyPrefix$yearId');
 
     // Delete the record
-    await (db.delete(db.financialYears)..where((tbl) => tbl.id.equals(yearId))).go();
+    await (db.delete(db.financialYears)..where((tbl) => tbl.id.equals(yearId)))
+        .go();
   }
 
   /// Export financial year data to JSON (for backup/export)
@@ -564,8 +585,8 @@ class FinancialYearService {
     // Get year info
     final db = DriftService.instance;
     final years = await (db.select(db.financialYears)
-      ..where((tbl) => tbl.id.equals(yearId))
-    ).get();
+          ..where((tbl) => tbl.id.equals(yearId)))
+        .get();
 
     if (years.isEmpty) {
       throw Exception('Financial year not found');
@@ -594,12 +615,13 @@ class FinancialYearService {
   }
 
   /// Get monthly breakdown for a financial year
-  static Future<List<Map<String, dynamic>>> getMonthlyBreakdown(int yearId) async {
+  static Future<List<Map<String, dynamic>>> getMonthlyBreakdown(
+      int yearId) async {
     final db = DriftService.instance;
 
     final years = await (db.select(db.financialYears)
-      ..where((tbl) => tbl.id.equals(yearId))
-    ).get();
+          ..where((tbl) => tbl.id.equals(yearId)))
+        .get();
 
     if (years.isEmpty) {
       throw Exception('Financial year not found');
@@ -611,28 +633,33 @@ class FinancialYearService {
       // Get from actual data
       final breakdown = <Map<String, dynamic>>[];
 
-      DateTime currentMonth = DateTime(year.startDate.year, year.startDate.month, 1);
+      DateTime currentMonth =
+          DateTime(year.startDate.year, year.startDate.month, 1);
 
-      while (currentMonth.isBefore(DateTime(year.endDate.year, year.endDate.month + 1, 1))) {
-        final nextMonth = DateTime(currentMonth.year, currentMonth.month + 1, 1);
+      while (currentMonth
+          .isBefore(DateTime(year.endDate.year, year.endDate.month + 1, 1))) {
+        final nextMonth =
+            DateTime(currentMonth.year, currentMonth.month + 1, 1);
         final monthEnd = nextMonth.isAfter(year.endDate)
             ? year.endDate
             : nextMonth.subtract(const Duration(days: 1));
 
         final monthIncomes = await (db.select(db.incomes)
-          ..where((tbl) =>
-            tbl.dateEarned.isBiggerOrEqualValue(currentMonth) &
-            tbl.dateEarned.isSmallerOrEqualValue(monthEnd))
-        ).get();
+              ..where((tbl) =>
+                  tbl.dateEarned.isBiggerOrEqualValue(currentMonth) &
+                  tbl.dateEarned.isSmallerOrEqualValue(monthEnd)))
+            .get();
 
         final monthExpenses = await (db.select(db.expenses)
-          ..where((tbl) =>
-            tbl.dateSpent.isBiggerOrEqualValue(currentMonth) &
-            tbl.dateSpent.isSmallerOrEqualValue(monthEnd))
-        ).get();
+              ..where((tbl) =>
+                  tbl.dateSpent.isBiggerOrEqualValue(currentMonth) &
+                  tbl.dateSpent.isSmallerOrEqualValue(monthEnd)))
+            .get();
 
-        final totalIncome = monthIncomes.fold<double>(0, (sum, e) => sum + e.amount);
-        final totalExpense = monthExpenses.fold<double>(0, (sum, e) => sum + e.amount);
+        final totalIncome = monthIncomes.fold<double>(
+            0, (sum, e) => sum + (e.baseAmount ?? e.amount));
+        final totalExpense = monthExpenses.fold<double>(
+            0, (sum, e) => sum + (e.baseAmount ?? e.amount));
 
         breakdown.add({
           'month': currentMonth.month,
@@ -658,12 +685,22 @@ class FinancialYearService {
 
       for (final income in archivedData.incomes) {
         final date = DateTime.parse(income['dateEarned'] as String);
-        _addToBreakdown(breakdown, date, income['amount'] as double, 0);
+        _addToBreakdown(
+            breakdown,
+            date,
+            (income['baseAmount'] as num?)?.toDouble() ??
+                (income['amount'] as num).toDouble(),
+            0);
       }
 
       for (final expense in archivedData.expenses) {
         final date = DateTime.parse(expense['dateSpent'] as String);
-        _addToBreakdown(breakdown, date, 0, expense['amount'] as double);
+        _addToBreakdown(
+            breakdown,
+            date,
+            0,
+            (expense['baseAmount'] as num?)?.toDouble() ??
+                (expense['amount'] as num).toDouble());
       }
 
       return breakdown;
@@ -698,14 +735,25 @@ class FinancialYearService {
 
     existing['income'] = (existing['income'] as double) + income;
     existing['expense'] = (existing['expense'] as double) + expense;
-    existing['netProfit'] = (existing['income'] as double) - (existing['expense'] as double);
+    existing['netProfit'] =
+        (existing['income'] as double) - (existing['expense'] as double);
     existing['transactionCount'] = (existing['transactionCount'] as int) + 1;
   }
 
   static String _getMonthName(int month) {
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
     ];
     return months[month - 1];
   }

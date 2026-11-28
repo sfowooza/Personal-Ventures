@@ -1127,8 +1127,10 @@ Future<_LinkedRecordsSummary> _loadLinkedRecordsSummary(int businessId) async {
     creditorCount: creditors.length,
     debtorCount: debtors.length,
     netWorthCount: netWorth.length,
-    incomeTotal: incomes.fold<double>(0, (sum, row) => sum + row.amount),
-    expenseTotal: expenses.fold<double>(0, (sum, row) => sum + row.amount),
+    incomeTotal: incomes.fold<double>(
+        0, (sum, row) => sum + (row.baseAmount ?? row.amount)),
+    expenseTotal: expenses.fold<double>(
+        0, (sum, row) => sum + (row.baseAmount ?? row.amount)),
   );
 }
 

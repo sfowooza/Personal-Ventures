@@ -78,7 +78,10 @@ class BudgetTrackerService {
               tbl.category.equals(budget.category) &
               tbl.dateSpent.isBetweenValues(from, to)))
         .get();
-    return expenses.fold<double>(0, (sum, expense) => sum + expense.amount);
+    // Budget amounts are UGX; prefer the base amount captured at write time.
+    // Legacy rows without one are already UGX, so their raw amount is correct.
+    return expenses.fold<double>(
+        0, (sum, expense) => sum + (expense.baseAmount ?? expense.amount));
   }
 
   static bool _isWithinBudgetPeriod(BudgetData budget, DateTime now) {

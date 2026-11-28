@@ -18,7 +18,12 @@ class Incomes extends Table {
 
   DateTimeColumn get dateEarned => dateTime()();
   DateTimeColumn get expectedDate => dateTime().nullable()();
-  RealColumn get amount => real()();
+  RealColumn get amount => real()(); // amount in [currencyCode] as entered
+
+  // Base-currency (UGX) value captured at write time. null = legacy row whose
+  // [amount] is already UGX; readers fall back to [amount] for those rows.
+  RealColumn get baseAmount => real().nullable()();
+
   TextColumn get description => text()();
 
   TextColumn get type => text()(); // IncomeType enum as string
@@ -43,6 +48,9 @@ class Incomes extends Table {
 
   IntColumn get accountId => integer().nullable()(); // linked wallet/account
 
+  // null = legacy row recorded in the base currency (UGX)
+  TextColumn get currencyCode => text().nullable()();
+
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 }
@@ -57,7 +65,12 @@ class Expenses extends Table {
       integer().nullable()(); // null=personal, businessId=business
 
   DateTimeColumn get dateSpent => dateTime()();
-  RealColumn get amount => real()();
+  RealColumn get amount => real()(); // amount in [currencyCode] as entered
+
+  // Base-currency (UGX) value captured at write time. null = legacy row whose
+  // [amount] is already UGX; readers fall back to [amount] for those rows.
+  RealColumn get baseAmount => real().nullable()();
+
   TextColumn get description => text()();
 
   TextColumn get category => text()(); // ExpenseCategory enum as string
@@ -79,6 +92,9 @@ class Expenses extends Table {
   TextColumn get receiptPaths => text().map(const TagConverter())();
 
   IntColumn get accountId => integer().nullable()(); // linked wallet/account
+
+  // null = legacy row recorded in the base currency (UGX)
+  TextColumn get currencyCode => text().nullable()();
 
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -497,6 +513,21 @@ class Transfers extends Table {
   DateTimeColumn get updatedAt => dateTime()();
 }
 
+/// Manual exchange rates used to express foreign transactions in the base
+/// currency (UGX). [rate] is the number of UGX units for one unit of the
+/// foreign currency; UGX is always 1. No network lookups are performed.
+@DataClassName('ExchangeRateData')
+class ExchangeRates extends Table {
+  TextColumn get currencyCode => text()(); // ISO code, e.g. USD, KES
+
+  RealColumn get rate => real()(); // UGX per 1 unit of currencyCode
+
+  DateTimeColumn get updatedAt => dateTime()(); // last manual edit
+
+  @override
+  Set<Column> get primaryKey => {currencyCode};
+}
+
 /// Main Database Class
 @DriftDatabase(tables: [
   Users,
@@ -516,12 +547,13 @@ class Transfers extends Table {
   TransactionRules,
   Accounts,
   Transfers,
+  ExchangeRates,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(QueryExecutor e) : super(e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration {
@@ -561,6 +593,18 @@ class AppDatabase extends _$AppDatabase {
           // bootstrap (see _createTablesIfNotExists / _addColumnIfNotExists).
           // That runs before Drift opens the database, so repeating the
           // CREATE TABLE / ADD COLUMN here would fail with duplicate column.
+        }
+        if (from < 7) {
+          // Documented no-op. currency_code on incomes/expenses and the
+          // exchange_rates table are created by the same raw-SQL bootstrap
+          // in NativeDatabase.setup, before Drift opens the database.
+          // Repeating DDL here would fail (duplicate column / table).
+        }
+        if (from < 8) {
+          // Documented no-op. base_amount on incomes/expenses plus the legacy
+          // backfill (base_amount = amount) are applied by the raw-SQL
+          // bootstrap in NativeDatabase.setup, before Drift opens the
+          // database. Repeating the ALTER here would fail (duplicate column).
         }
       },
     );
@@ -652,6 +696,25 @@ class DriftService {
         // Add account_id column to existing tables if not present (schema v6 migration)
         _addColumnIfNotExists(rawDatabase, 'incomes', 'account_id', 'INTEGER');
         _addColumnIfNotExists(rawDatabase, 'expenses', 'account_id', 'INTEGER');
+
+        // Schema v7: per-transaction currency + manual exchange rates.
+        // This raw bootstrap runs before Drift opens the DB, so these are the
+        // ONLY DDL statements for v7 — Drift's onUpgrade branch is a no-op.
+        _addColumnIfNotExists(
+            rawDatabase, 'incomes', 'currency_code', "TEXT DEFAULT 'UGX'");
+        _addColumnIfNotExists(
+            rawDatabase, 'expenses', 'currency_code', "TEXT DEFAULT 'UGX'");
+        _createExchangeRatesTableIfNotExists(rawDatabase);
+
+        // Schema v8: persisted base-currency amount, so aggregates never have
+        // to convert on read. Existing rows predate multi-currency and are
+        // therefore already UGX — backfill them once, before Drift opens.
+        _addColumnIfNotExists(rawDatabase, 'incomes', 'base_amount', 'REAL');
+        _addColumnIfNotExists(rawDatabase, 'expenses', 'base_amount', 'REAL');
+        rawDatabase.execute(
+            'UPDATE incomes SET base_amount = amount WHERE base_amount IS NULL');
+        rawDatabase.execute(
+            'UPDATE expenses SET base_amount = amount WHERE base_amount IS NULL');
       },
     );
 
@@ -684,6 +747,21 @@ class DriftService {
       ''');
     } catch (_) {
       // Table already exists
+    }
+  }
+
+  /// Schema v7: manual (never network-fetched) UGX rates.
+  static void _createExchangeRatesTableIfNotExists(dynamic rawDatabase) {
+    try {
+      rawDatabase.execute('''
+        CREATE TABLE IF NOT EXISTS exchange_rates (
+          currency_code TEXT PRIMARY KEY,
+          rate REAL NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+    } catch (_) {
+      // Table already exists — nothing to do.
     }
   }
 
@@ -746,6 +824,7 @@ class DriftService {
           date_earned INTEGER NOT NULL,
           expected_date INTEGER,
           amount REAL NOT NULL,
+          base_amount REAL,
           description TEXT NOT NULL,
           type TEXT NOT NULL,
           status TEXT NOT NULL,
@@ -759,6 +838,7 @@ class DriftService {
           recurring_day INTEGER,
           recurring_frequency TEXT,
           receipt_paths TEXT NOT NULL DEFAULT '',
+          currency_code TEXT DEFAULT 'UGX',
           created_at INTEGER NOT NULL,
           updated_at INTEGER NOT NULL
         )
@@ -772,6 +852,7 @@ class DriftService {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           date_spent INTEGER NOT NULL,
           amount REAL NOT NULL,
+          base_amount REAL,
           description TEXT NOT NULL,
           category TEXT NOT NULL,
           subcategory TEXT,
@@ -786,6 +867,7 @@ class DriftService {
           recurring_day INTEGER,
           recurring_frequency TEXT,
           receipt_paths TEXT NOT NULL DEFAULT '',
+          currency_code TEXT DEFAULT 'UGX',
           created_at INTEGER NOT NULL,
           updated_at INTEGER NOT NULL
         )
@@ -899,6 +981,7 @@ class DriftService {
       await _database!.delete(_database!.financialYears).go();
       await _database!.delete(_database!.accounts).go();
       await _database!.delete(_database!.transfers).go();
+      await _database!.delete(_database!.exchangeRates).go();
     });
   }
 
@@ -920,6 +1003,7 @@ class DriftService {
       'financialYear': await _database!.financialYears.count().getSingle(),
       'account': await _database!.accounts.count().getSingle(),
       'transfer': await _database!.transfers.count().getSingle(),
+      'exchangeRate': await _database!.exchangeRates.count().getSingle(),
     };
   }
 }

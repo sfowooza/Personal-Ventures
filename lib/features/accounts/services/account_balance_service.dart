@@ -24,12 +24,14 @@ double computeAccountBalance({
   double sum(Iterable<double> values) =>
       values.fold<double>(0.0, (total, value) => total + value);
 
+  // Linked rows are summed in UGX: use the base amount captured at write
+  // time, falling back to the raw amount for pre-multi-currency rows.
   final income = sum(incomes
       .where((item) => item.accountId == accountId && inScope(item.entityId))
-      .map((item) => item.amount));
+      .map((item) => item.baseAmount ?? item.amount));
   final expense = sum(expenses
       .where((item) => item.accountId == accountId && inScope(item.entityId))
-      .map((item) => item.amount));
+      .map((item) => item.baseAmount ?? item.amount));
   final transferIn = sum(transfers
       .where((item) => item.toAccountId == accountId && inScope(item.entityId))
       .map((item) => item.amount));

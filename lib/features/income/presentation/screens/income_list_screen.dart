@@ -81,7 +81,8 @@ class _IncomeListScreenState extends ConsumerState<IncomeListScreen> {
                 filled: true,
                 fillColor: theme.colorScheme.surfaceContainerHighest,
               ),
-              onChanged: (value) => setState(() => _searchQuery = value.toLowerCase()),
+              onChanged: (value) =>
+                  setState(() => _searchQuery = value.toLowerCase()),
             ),
           ),
 
@@ -99,7 +100,7 @@ class _IncomeListScreenState extends ConsumerState<IncomeListScreen> {
               final filteredIncomes = _filterAndSortIncomes(allIncomes);
               final totalIncome = filteredIncomes.fold<double>(
                 0,
-                (sum, i) => sum + i.amount,
+                (sum, i) => sum + (i.baseAmount ?? i.amount),
               );
               final count = filteredIncomes.length;
 
@@ -141,10 +142,10 @@ class _IncomeListScreenState extends ConsumerState<IncomeListScreen> {
           Expanded(
             child: StreamBuilder(
               stream: (db.select(db.incomes)
-                  ..where((tbl) => entityId == null
-                      ? tbl.entityId.isNull()
-                      : tbl.entityId.equals(entityId!)))
-                .watch(),
+                    ..where((tbl) => entityId == null
+                        ? tbl.entityId.isNull()
+                        : tbl.entityId.equals(entityId!)))
+                  .watch(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -162,7 +163,10 @@ class _IncomeListScreenState extends ConsumerState<IncomeListScreen> {
                           Icons.money_off,
                           size: 64,
                           color: theme.colorScheme.outlineVariant,
-                        ).animate().fadeIn(duration: 500.ms).scale(begin: const Offset(0.9, 0.9)),
+                        )
+                            .animate()
+                            .fadeIn(duration: 500.ms)
+                            .scale(begin: const Offset(0.9, 0.9)),
                         const SizedBox(height: 16),
                         Text(
                           'No income recorded',
@@ -189,7 +193,10 @@ class _IncomeListScreenState extends ConsumerState<IncomeListScreen> {
                         .animate(delay: (index * 80).ms)
                         .fadeIn(duration: AppTheme.normalAnimation)
                         .slideX(
-                            begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
+                            begin: -0.2,
+                            end: 0,
+                            duration: 300.ms,
+                            curve: Curves.easeOutCubic);
                   },
                 );
               },
@@ -239,10 +246,12 @@ class _IncomeListScreenState extends ConsumerState<IncomeListScreen> {
         filtered.sort((a, b) => a.dateEarned.compareTo(b.dateEarned));
         break;
       case IncomeSortOption.amountDesc:
-        filtered.sort((a, b) => b.amount.compareTo(a.amount));
+        filtered.sort((a, b) =>
+            (b.baseAmount ?? b.amount).compareTo(a.baseAmount ?? a.amount));
         break;
       case IncomeSortOption.amountAsc:
-        filtered.sort((a, b) => a.amount.compareTo(b.amount));
+        filtered.sort((a, b) =>
+            (a.baseAmount ?? a.amount).compareTo(b.baseAmount ?? b.amount));
         break;
       case IncomeSortOption.type:
         filtered.sort((a, b) => a.type.compareTo(b.type));
@@ -318,7 +327,9 @@ class _IncomeListScreenState extends ConsumerState<IncomeListScreen> {
               ListTile(
                 leading: const Icon(Icons.filter_alt_off),
                 title: const Text('All Types'),
-                trailing: _filterType == null ? const Icon(Icons.check, color: AppColors.incomeColor) : null,
+                trailing: _filterType == null
+                    ? const Icon(Icons.check, color: AppColors.incomeColor)
+                    : null,
                 onTap: () {
                   setState(() => _filterType = null);
                   Navigator.pop(context);
@@ -328,7 +339,9 @@ class _IncomeListScreenState extends ConsumerState<IncomeListScreen> {
                 return ListTile(
                   leading: const Icon(Icons.category),
                   title: Text(_formatEnum(type.name)),
-                  trailing: _filterType == type ? const Icon(Icons.check, color: AppColors.incomeColor) : null,
+                  trailing: _filterType == type
+                      ? const Icon(Icons.check, color: AppColors.incomeColor)
+                      : null,
                   onTap: () {
                     setState(() => _filterType = type);
                     Navigator.pop(context);
@@ -371,8 +384,10 @@ class _IncomeListScreenState extends ConsumerState<IncomeListScreen> {
       }
     }
     final result = buffer.toString();
-    return result.split(' ')
-        .map((word) => word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
+    return result
+        .split(' ')
+        .map((word) =>
+            word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
         .join(' ');
   }
 }
@@ -430,7 +445,9 @@ class _SortTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       title: Text(label),
-      trailing: selected ? const Icon(Icons.check, color: AppColors.incomeColor) : null,
+      trailing: selected
+          ? const Icon(Icons.check, color: AppColors.incomeColor)
+          : null,
       onTap: onTap,
     );
   }
@@ -508,7 +525,8 @@ class _IncomeCard extends ConsumerWidget {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (income.incomeStreamName != null && income.incomeStreamName!.isNotEmpty)
+                          if (income.incomeStreamName != null &&
+                              income.incomeStreamName!.isNotEmpty)
                             Text(
                               income.incomeStreamName!,
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -531,7 +549,8 @@ class _IncomeCard extends ConsumerWidget {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primaryContainer,
                         borderRadius: BorderRadius.circular(8),
@@ -545,7 +564,8 @@ class _IncomeCard extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: income.status == 'received'
                             ? AppColors.statusSuccess.withOpacity(0.1)
@@ -618,8 +638,10 @@ class _IncomeCard extends ConsumerWidget {
       }
     }
     final result = buffer.toString();
-    return result.split(' ')
-        .map((word) => word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
+    return result
+        .split(' ')
+        .map((word) =>
+            word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
         .join(' ');
   }
 
@@ -637,7 +659,8 @@ class _IncomeCard extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Income'),
-        content: Text('Are you sure you want to delete "${income.description}"?'),
+        content:
+            Text('Are you sure you want to delete "${income.description}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -657,7 +680,8 @@ class _IncomeCard extends ConsumerWidget {
 
     if (confirmed == true) {
       final db = DriftService.instance;
-      await (db.delete(db.incomes)..where((tbl) => tbl.id.equals(income.id))).go();
+      await (db.delete(db.incomes)..where((tbl) => tbl.id.equals(income.id)))
+          .go();
 
       await ref.read(stateRefreshServiceProvider).refreshAll(ref);
 

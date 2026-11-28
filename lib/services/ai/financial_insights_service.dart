@@ -81,10 +81,10 @@ class FinancialInsightsService {
             e.dateSpent.month == currentMonth.month)
         .toList();
 
-    final totalIncome =
-        currentMonthIncomes.fold<double>(0, (sum, i) => sum + i.amount);
-    final totalExpense =
-        currentMonthExpenses.fold<double>(0, (sum, e) => sum + e.amount);
+    final totalIncome = currentMonthIncomes.fold<double>(
+        0, (sum, i) => sum + (i.baseAmount ?? i.amount));
+    final totalExpense = currentMonthExpenses.fold<double>(
+        0, (sum, e) => sum + (e.baseAmount ?? e.amount));
     final netCashFlow = totalIncome - totalExpense;
 
     final savingsRate =
@@ -157,7 +157,8 @@ class FinancialInsightsService {
       if (expense.dateSpent.year == currentMonth.year &&
           expense.dateSpent.month == currentMonth.month) {
         categorySpending[expense.category] =
-            (categorySpending[expense.category] ?? 0) + expense.amount;
+            (categorySpending[expense.category] ?? 0) +
+                (expense.baseAmount ?? expense.amount);
       }
     }
 
@@ -193,8 +194,8 @@ class FinancialInsightsService {
     // Check for recurring expenses
     final recurringExpenses = expenses.where((e) => e.isRecurring).toList();
     if (recurringExpenses.length > 5) {
-      final recurringTotal =
-          recurringExpenses.fold<double>(0, (sum, e) => sum + e.amount);
+      final recurringTotal = recurringExpenses.fold<double>(
+          0, (sum, e) => sum + (e.baseAmount ?? e.amount));
       insights.add(FinancialInsight(
         type: InsightType.spending,
         priority: InsightPriority.info,
@@ -676,8 +677,10 @@ class FinancialInsightsService {
     int score = 100;
 
     // Calculate total income and expenses
-    final totalIncome = incomes.fold<double>(0, (sum, i) => sum + i.amount);
-    final totalExpense = expenses.fold<double>(0, (sum, e) => sum + e.amount);
+    final totalIncome =
+        incomes.fold<double>(0, (sum, i) => sum + (i.baseAmount ?? i.amount));
+    final totalExpense =
+        expenses.fold<double>(0, (sum, e) => sum + (e.baseAmount ?? e.amount));
     final savingsRate = totalIncome > 0
         ? ((totalIncome - totalExpense) / totalIncome * 100).toDouble()
         : 0.0;
@@ -854,24 +857,24 @@ class FinancialInsightsService {
         .where((i) =>
             i.dateEarned.year == currentMonth.year &&
             i.dateEarned.month == currentMonth.month)
-        .fold<double>(0, (sum, i) => sum + i.amount);
+        .fold<double>(0, (sum, i) => sum + (i.baseAmount ?? i.amount));
     final currentExpense = expenses
         .where((e) =>
             e.dateSpent.year == currentMonth.year &&
             e.dateSpent.month == currentMonth.month)
-        .fold<double>(0, (sum, e) => sum + e.amount);
+        .fold<double>(0, (sum, e) => sum + (e.baseAmount ?? e.amount));
 
     // Calculate last month totals
     final lastIncome = incomes
         .where((i) =>
             i.dateEarned.year == lastMonth.year &&
             i.dateEarned.month == lastMonth.month)
-        .fold<double>(0, (sum, i) => sum + i.amount);
+        .fold<double>(0, (sum, i) => sum + (i.baseAmount ?? i.amount));
     final lastExpense = expenses
         .where((e) =>
             e.dateSpent.year == lastMonth.year &&
             e.dateSpent.month == lastMonth.month)
-        .fold<double>(0, (sum, e) => sum + e.amount);
+        .fold<double>(0, (sum, e) => sum + (e.baseAmount ?? e.amount));
 
     // Calculate trends
     final incomeChange =

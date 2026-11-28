@@ -62,7 +62,8 @@ class CloudAIService {
   // static const String _defaultGroqApiKey = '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';
 
   /// Check if API is configured
-  bool get isConfigured => _effectiveApiKey != null && _effectiveApiKey!.isNotEmpty;
+  bool get isConfigured =>
+      _effectiveApiKey != null && _effectiveApiKey!.isNotEmpty;
 
   /// Check if using default API
   bool get isUsingDefaultApi => _useDefaultApi;
@@ -109,7 +110,8 @@ class CloudAIService {
       _customModel = customModel;
     }
     if (useDefaultApi != null) {
-      await _secureStorage.write(key: 'use_default_api', value: useDefaultApi.toString());
+      await _secureStorage.write(
+          key: 'use_default_api', value: useDefaultApi.toString());
       _useDefaultApi = useDefaultApi;
     }
 
@@ -158,7 +160,8 @@ class CloudAIService {
       final context = await _getFinancialContext();
       final prompt = _buildPrompt(userQuestion, context);
 
-      final response = await http.post(
+      final response = await http
+          .post(
         Uri.parse('$_effectiveBaseUrl/chat/completions'),
         headers: {
           'Content-Type': 'application/json',
@@ -179,10 +182,12 @@ class CloudAIService {
           'max_tokens': 500,
           'temperature': 0.7,
         }),
-      ).timeout(
+      )
+          .timeout(
         const Duration(seconds: 30),
         onTimeout: () {
-          throw TimeoutException('Request timed out. Please check your connection.');
+          throw TimeoutException(
+              'Request timed out. Please check your connection.');
         },
       );
 
@@ -196,7 +201,8 @@ class CloudAIService {
         yield 'Error: Rate limit exceeded. Please try again later or use your own API key.';
       } else {
         final errorData = jsonDecode(response.body);
-        final errorMsg = errorData['error']?['message'] ?? response.reasonPhrase;
+        final errorMsg =
+            errorData['error']?['message'] ?? response.reasonPhrase;
         yield 'Error: ${response.statusCode} - $errorMsg';
       }
     } on TimeoutException {
@@ -247,46 +253,61 @@ Format your response clearly with:
 
       // Income
       final incomes = await db.select(db.incomes).get();
-      final currentMonthIncomes = incomes.where((i) =>
-          i.dateEarned.year == currentMonth.year &&
-          i.dateEarned.month == currentMonth.month).toList();
-      final totalIncome = currentMonthIncomes.fold<double>(0, (sum, i) => sum + i.amount);
+      final currentMonthIncomes = incomes
+          .where((i) =>
+              i.dateEarned.year == currentMonth.year &&
+              i.dateEarned.month == currentMonth.month)
+          .toList();
+      final totalIncome = currentMonthIncomes.fold<double>(
+          0, (sum, i) => sum + (i.baseAmount ?? i.amount));
 
       // Expenses
       final expenses = await db.select(db.expenses).get();
-      final currentMonthExpenses = expenses.where((e) =>
-          e.dateSpent.year == currentMonth.year &&
-          e.dateSpent.month == currentMonth.month).toList();
-      final totalExpenses = currentMonthExpenses.fold<double>(0, (sum, e) => sum + e.amount);
+      final currentMonthExpenses = expenses
+          .where((e) =>
+              e.dateSpent.year == currentMonth.year &&
+              e.dateSpent.month == currentMonth.month)
+          .toList();
+      final totalExpenses = currentMonthExpenses.fold<double>(
+          0, (sum, e) => sum + (e.baseAmount ?? e.amount));
 
       // Savings
       final savings = await db.select(db.savingsAccounts).get();
-      final totalSavings = savings.fold<double>(0, (sum, s) => sum + s.currentBalance);
+      final totalSavings =
+          savings.fold<double>(0, (sum, s) => sum + s.currentBalance);
 
       // Investments
       final investments = await db.select(db.investments).get();
-      final totalInvested = investments.fold<double>(0, (sum, i) => sum + i.initialInvestment);
+      final totalInvested =
+          investments.fold<double>(0, (sum, i) => sum + i.initialInvestment);
 
       // Debts
       final creditors = await db.select(db.creditors).get();
-      final totalDebt = creditors.fold<double>(0, (sum, c) => sum + (c.amountOwed - c.amountPaid));
+      final totalDebt = creditors.fold<double>(
+          0, (sum, c) => sum + (c.amountOwed - c.amountPaid));
 
       buffer.writeln('=== USER FINANCIAL SNAPSHOT ===');
       buffer.writeln('');
 
       if (totalIncome > 0) {
-        buffer.writeln('Monthly Income: ${CurrencyFormatter.format(totalIncome)}');
+        buffer.writeln(
+            'Monthly Income: ${CurrencyFormatter.format(totalIncome)}');
       }
       if (totalExpenses > 0) {
-        buffer.writeln('Monthly Expenses: ${CurrencyFormatter.format(totalExpenses)}');
-        final savingsRate = totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome * 100) : 0.0;
+        buffer.writeln(
+            'Monthly Expenses: ${CurrencyFormatter.format(totalExpenses)}');
+        final savingsRate = totalIncome > 0
+            ? ((totalIncome - totalExpenses) / totalIncome * 100)
+            : 0.0;
         buffer.writeln('Savings Rate: ${savingsRate.toStringAsFixed(1)}%');
       }
       if (totalSavings > 0) {
-        buffer.writeln('Total Savings: ${CurrencyFormatter.format(totalSavings)}');
+        buffer.writeln(
+            'Total Savings: ${CurrencyFormatter.format(totalSavings)}');
       }
       if (totalInvested > 0) {
-        buffer.writeln('Total Investments: ${CurrencyFormatter.format(totalInvested)}');
+        buffer.writeln(
+            'Total Investments: ${CurrencyFormatter.format(totalInvested)}');
       }
       if (totalDebt > 0) {
         buffer.writeln('Total Debt: ${CurrencyFormatter.format(totalDebt)}');

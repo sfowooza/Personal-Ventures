@@ -14,6 +14,8 @@ import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/state/entity_context_provider.dart';
 import '../../../../services/budget_tracker_service.dart';
 import '../../../accounts/presentation/providers/accounts_provider.dart';
+import '../../../../core/utils/currency_formatter.dart';
+import '../../../../services/currency/exchange_rate_service.dart';
 
 import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
 
@@ -37,6 +39,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
   DateTime _selectedDate = DateTime.now();
   ExpenseCategory _selectedCategory = ExpenseCategory.other;
   PaymentMethod _selectedMethod = PaymentMethod.cash;
+  String _selectedCurrency = baseCurrencyCode;
   int? _selectedAccountId;
   String? _selectedSubcategory;
   bool _isPlanned = false;
@@ -108,6 +111,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
         orElse: () => PaymentMethod.other,
       );
       _selectedAccountId = expense.accountId;
+      _selectedCurrency = expense.currencyCode ?? baseCurrencyCode;
       _selectedSubcategory = expense.subcategory;
       _isPlanned = expense.isPlanned;
       _isRecurring = expense.isRecurring;
@@ -147,6 +151,11 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
 
     try {
       final db = DriftService.instance;
+      // Capture the UGX-equivalent at write time. Aggregates read this value
+      // instead of converting on read, so a later rate edit never rewrites
+      // historical totals. UGX is the identity rate.
+      final baseAmount =
+          await ExchangeRateService.instance.toBase(amount, _selectedCurrency);
 
       if (_isEditMode) {
         await db.update(db.expenses).replace(
@@ -155,6 +164,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                 entityId: widget.expenseToEdit!.entityId,
                 dateSpent: _selectedDate,
                 amount: amount,
+                baseAmount: baseAmount,
                 description: _descriptionController.text,
                 category: _selectedCategory.name,
                 subcategory: _selectedSubcategory,
@@ -170,6 +180,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                     : _notesController.text,
                 tags: [],
                 accountId: _selectedAccountId,
+                currencyCode: _selectedCurrency,
                 isPlanned: _isPlanned,
                 budgetId: widget.expenseToEdit!.budgetId,
                 isRecurring: _isRecurring,
@@ -194,6 +205,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
               : const drift.Value.absent(),
           dateSpent: _selectedDate,
           amount: amount,
+          baseAmount: drift.Value(baseAmount),
           description: _descriptionController.text,
           category: _selectedCategory.name,
           subcategory: _selectedSubcategory != null
@@ -213,6 +225,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
           accountId: _selectedAccountId != null
               ? drift.Value(_selectedAccountId)
               : const drift.Value.absent(),
+          currencyCode: drift.Value(_selectedCurrency),
           isPlanned: _isPlanned,
           isRecurring: _isRecurring,
           recurringDay: _isRecurring && _recurringDay != null
@@ -412,9 +425,9 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         labelText: 'Amount',
                         hintText: '0',
                         border: const OutlineInputBorder(),
-                        prefixText: 'UGX ',
+                        prefixText: '$_selectedCurrency ',
                         prefixIcon: const Icon(Icons.money),
-                        helperText: 'Amount in Ugandan Shillings (UGX)',
+                        helperText: 'Amount entered in $_selectedCurrency',
                         helperStyle: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.primary,
                         ),
@@ -429,6 +442,34 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         .animate(delay: 150.ms)
                         .fadeIn(duration: 300.ms)
                         .slideY(begin: 0.1, end: 0),
+                    const SizedBox(height: 16),
+
+                    // Currency of the entered amount (reports convert to UGX)
+                    DropdownButtonFormField<String>(
+                      value: _selectedCurrency,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Currency',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.currency_exchange),
+                      ),
+                      items: _currencyCodes.map((code) {
+                        final info =
+                            CurrencyFormatter.supportedCurrencies[code];
+                        return DropdownMenuItem<String>(
+                          value: code,
+                          child: Text(
+                            info == null ? code : '$code — ${info.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _selectedCurrency = value);
+                        }
+                      },
+                    ),
                     const SizedBox(height: 16),
 
                     // Description
@@ -784,6 +825,15 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
         ),
       ),
     );
+  }
+
+  /// Keep an edited record's currency selectable even if it is no longer in
+  /// the standard list, so the dropdown never fails its value assertion.
+  List<String> get _currencyCodes {
+    final codes = CurrencyFormatter.selectableCurrencyCodes;
+    return codes.contains(_selectedCurrency)
+        ? codes
+        : [...codes, _selectedCurrency];
   }
 
   /// Keeps the currently linked account selectable even if it was removed

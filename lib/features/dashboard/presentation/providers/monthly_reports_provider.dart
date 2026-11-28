@@ -2,8 +2,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:drift/drift.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/constants/enums.dart';
-import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/state/entity_context_provider.dart';
 
 part 'monthly_reports_provider.g.dart';
 
@@ -39,9 +39,8 @@ class MonthlySummary {
     required this.incomeBreakdown,
   });
 
-  double get savingsRate => totalIncome > 0
-      ? ((totalIncome - totalExpenses) / totalIncome * 100)
-      : 0;
+  double get savingsRate =>
+      totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome * 100) : 0;
 }
 
 /// Expense breakdown item
@@ -104,6 +103,9 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
 
   @override
   Future<MonthlyReportsData> build() async {
+    // Reports use the same entity scope as the dashboard, so business rows
+    // can never leak into personal totals (or vice versa).
+    ref.watch(entityContextProvider);
     return await _fetchReportsData();
   }
 
@@ -114,9 +116,15 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
     }
   }
 
+  /// Base-currency value stored at write time. Legacy rows have no
+  /// [baseAmount] and their [amount] is already UGX.
+  static double _baseAmount(dynamic item) =>
+      (item.baseAmount as double?) ?? (item.amount as double);
+
   Future<MonthlyReportsData> _fetchReportsData() async {
     final db = DriftService.instance;
     final now = DateTime.now();
+    final entityId = ref.read(entityContextProvider);
 
     // Determine date range based on selection
     DateTime startDate;
@@ -142,14 +150,20 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
       case ReportRange.allTime:
         // Get earliest transaction date
         final earliestIncome = await (db.select(db.incomes)
-          ..orderBy([(tbl) => OrderingTerm.asc(tbl.dateEarned)])
-          ..limit(1)
-        ).get();
+              ..where((tbl) => entityId == null
+                  ? tbl.entityId.isNull()
+                  : tbl.entityId.equals(entityId))
+              ..orderBy([(tbl) => OrderingTerm.asc(tbl.dateEarned)])
+              ..limit(1))
+            .get();
 
         final earliestExpense = await (db.select(db.expenses)
-          ..orderBy([(tbl) => OrderingTerm.asc(tbl.dateSpent)])
-          ..limit(1)
-        ).get();
+              ..where((tbl) => entityId == null
+                  ? tbl.entityId.isNull()
+                  : tbl.entityId.equals(entityId))
+              ..orderBy([(tbl) => OrderingTerm.asc(tbl.dateSpent)])
+              ..limit(1))
+            .get();
 
         if (earliestIncome.isEmpty && earliestExpense.isEmpty) {
           startDate = DateTime(now.year, now.month, 1);
@@ -167,16 +181,17 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
           );
         } else {
           final earliestDate = earliestIncome.first.dateEarned.isBefore(
-                earliestExpense.first.dateSpent,
-              )
+            earliestExpense.first.dateSpent,
+          )
               ? earliestIncome.first.dateEarned
               : earliestExpense.first.dateSpent;
           startDate = DateTime(earliestDate.year, earliestDate.month, 1);
         }
 
         // Calculate months from start to now
-        monthsToInclude =
-            (now.year * 12 + now.month) - (startDate.year * 12 + startDate.month) + 1;
+        monthsToInclude = (now.year * 12 + now.month) -
+            (startDate.year * 12 + startDate.month) +
+            1;
         break;
     }
 
@@ -190,37 +205,51 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
 
     // Get data for each month
     for (final monthStart in months) {
-      final monthEnd = DateTime(monthStart.year, monthStart.month + 1, 0, 23, 59, 59);
+      final monthEnd =
+          DateTime(monthStart.year, monthStart.month + 1, 0, 23, 59, 59);
 
       // Get income for this month
       final incomeQuery = db.select(db.incomes)
-        ..where((tbl) => tbl.dateEarned.isBiggerThanValue(monthStart.subtract(const Duration(days: 1))))
-        ..where((tbl) => tbl.dateEarned.isSmallerThanValue(monthEnd.add(const Duration(days: 1))))
-        ..where((tbl) => tbl.status.equals(IncomeStatus.received.name));
+        ..where((tbl) => tbl.dateEarned
+            .isBiggerThanValue(monthStart.subtract(const Duration(days: 1))))
+        ..where((tbl) => tbl.dateEarned
+            .isSmallerThanValue(monthEnd.add(const Duration(days: 1))))
+        ..where((tbl) => tbl.status.equals(IncomeStatus.received.name))
+        ..where((tbl) => entityId == null
+            ? tbl.entityId.isNull()
+            : tbl.entityId.equals(entityId));
 
       final incomeList = await incomeQuery.get();
-      final totalIncome = incomeList.fold<double>(0, (sum, item) => sum + item.amount);
+      final totalIncome =
+          incomeList.fold<double>(0, (sum, item) => sum + _baseAmount(item));
 
       // Get expenses for this month
       final expenseQuery = db.select(db.expenses)
-        ..where((tbl) => tbl.dateSpent.isBiggerThanValue(monthStart.subtract(const Duration(days: 1))))
-        ..where((tbl) => tbl.dateSpent.isSmallerThanValue(monthEnd.add(const Duration(days: 1))));
+        ..where((tbl) => tbl.dateSpent
+            .isBiggerThanValue(monthStart.subtract(const Duration(days: 1))))
+        ..where((tbl) => tbl.dateSpent
+            .isSmallerThanValue(monthEnd.add(const Duration(days: 1))))
+        ..where((tbl) => entityId == null
+            ? tbl.entityId.isNull()
+            : tbl.entityId.equals(entityId));
 
       final expenseList = await expenseQuery.get();
-      final totalExpenses = expenseList.fold<double>(0, (sum, item) => sum + item.amount);
+      final totalExpenses =
+          expenseList.fold<double>(0, (sum, item) => sum + _baseAmount(item));
 
       // Calculate expense breakdown by category
       final expenseBreakdownMap = <String, double>{};
       for (final expense in expenseList) {
         expenseBreakdownMap[expense.category] =
-            (expenseBreakdownMap[expense.category] ?? 0) + expense.amount;
+            (expenseBreakdownMap[expense.category] ?? 0) + _baseAmount(expense);
       }
 
       final expenseBreakdown = expenseBreakdownMap.entries.map((entry) {
         return ExpenseBreakdownItem(
           category: entry.key,
           amount: entry.value,
-          percentage: totalExpenses > 0 ? (entry.value / totalExpenses * 100) : 0,
+          percentage:
+              totalExpenses > 0 ? (entry.value / totalExpenses * 100) : 0,
         );
       }).toList()
         ..sort((a, b) => b.amount.compareTo(a.amount));
@@ -228,7 +257,8 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
       // Calculate income breakdown by type
       final incomeBreakdownMap = <String, double>{};
       for (final income in incomeList) {
-        incomeBreakdownMap[income.type] = (incomeBreakdownMap[income.type] ?? 0) + income.amount;
+        incomeBreakdownMap[income.type] =
+            (incomeBreakdownMap[income.type] ?? 0) + _baseAmount(income);
       }
 
       final incomeBreakdown = incomeBreakdownMap.entries.map((entry) {
@@ -242,30 +272,50 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
 
       // Get savings at end of month (current balance as snapshot)
       final savingsQuery = db.select(db.savingsAccounts)
-        ..where((tbl) => tbl.isActive.equals(true));
+        ..where((tbl) =>
+            tbl.isActive.equals(true) &
+            (entityId == null
+                ? tbl.entityId.isNull()
+                : tbl.entityId.equals(entityId)));
 
       final savingsList = await savingsQuery.get();
-      final savingsAmount = savingsList.fold<double>(0, (sum, item) => sum + item.currentBalance);
+      final savingsAmount =
+          savingsList.fold<double>(0, (sum, item) => sum + item.currentBalance);
 
       // Get active investments
       final investmentQuery = db.select(db.investments)
-        ..where((tbl) => tbl.status.equals(InvestmentStatus.active.name));
+        ..where((tbl) =>
+            tbl.status.equals(InvestmentStatus.active.name) &
+            (entityId == null
+                ? tbl.entityId.isNull()
+                : tbl.entityId.equals(entityId)));
 
       final investmentList = await investmentQuery.get();
-      final investmentValue = investmentList.fold<double>(0, (sum, item) => sum + item.currentValue);
+      final investmentValue = investmentList.fold<double>(
+          0, (sum, item) => sum + item.currentValue);
 
       // Get debt data (active debts)
       final creditorQuery = db.select(db.creditors)
-        ..where((tbl) => tbl.status.equals(DebtStatus.active.name));
+        ..where((tbl) =>
+            tbl.status.equals(DebtStatus.active.name) &
+            (entityId == null
+                ? tbl.entityId.isNull()
+                : tbl.entityId.equals(entityId)));
 
       final creditors = await creditorQuery.get();
-      final debtOwed = creditors.fold<double>(0, (sum, item) => sum + (item.amountOwed - item.amountPaid));
+      final debtOwed = creditors.fold<double>(
+          0, (sum, item) => sum + (item.amountOwed - item.amountPaid));
 
       final debtorQuery = db.select(db.debtors)
-        ..where((tbl) => tbl.status.equals(DebtStatus.active.name));
+        ..where((tbl) =>
+            tbl.status.equals(DebtStatus.active.name) &
+            (entityId == null
+                ? tbl.entityId.isNull()
+                : tbl.entityId.equals(entityId)));
 
       final debtors = await debtorQuery.get();
-      final debtOwedToYou = debtors.fold<double>(0, (sum, item) => sum + (item.amountOwed - item.amountRepaid));
+      final debtOwedToYou = debtors.fold<double>(
+          0, (sum, item) => sum + (item.amountOwed - item.amountRepaid));
 
       summaries.add(MonthlySummary(
         year: monthStart.year,
@@ -285,12 +335,18 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
     }
 
     // Calculate totals across all months in range
-    final totalIncome = summaries.fold<double>(0, (sum, s) => sum + s.totalIncome);
-    final totalExpenses = summaries.fold<double>(0, (sum, s) => sum + s.totalExpenses);
-    final avgMonthlyIncome = summaries.isNotEmpty ? totalIncome / summaries.length.toDouble() : 0.0;
-    final avgMonthlyExpenses = summaries.isNotEmpty ? totalExpenses / summaries.length.toDouble() : 0.0;
+    final totalIncome =
+        summaries.fold<double>(0, (sum, s) => sum + s.totalIncome);
+    final totalExpenses =
+        summaries.fold<double>(0, (sum, s) => sum + s.totalExpenses);
+    final avgMonthlyIncome =
+        summaries.isNotEmpty ? totalIncome / summaries.length.toDouble() : 0.0;
+    final avgMonthlyExpenses = summaries.isNotEmpty
+        ? totalExpenses / summaries.length.toDouble()
+        : 0.0;
     final avgSavingsRate = summaries.isNotEmpty
-        ? summaries.fold<double>(0, (sum, s) => sum + s.savingsRate) / summaries.length.toDouble()
+        ? summaries.fold<double>(0, (sum, s) => sum + s.savingsRate) /
+            summaries.length.toDouble()
         : 0.0;
 
     // Find best and worst months
@@ -326,9 +382,7 @@ class MonthlyReportsNotifier extends _$MonthlyReportsNotifier {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() async {
-      return await _fetchReportsData();
-    });
+    state = await AsyncValue.guard(_fetchReportsData);
   }
 }
 

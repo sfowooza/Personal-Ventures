@@ -161,7 +161,8 @@ class OdooService {
     if (response.statusCode == 200) {
       final result = jsonDecode(response.body);
       if (result['error'] != null) {
-        throw Exception('Odoo error: ${result['error']['data']['message'] ?? result['error']}');
+        throw Exception(
+            'Odoo error: ${result['error']['data']['message'] ?? result['error']}');
       }
       return result['result'];
     }
@@ -179,7 +180,9 @@ class OdooService {
       model: model,
       method: 'search',
       args: [
-        [['local_id', '=', localId.toString()]],
+        [
+          ['local_id', '=', localId.toString()]
+        ],
       ],
     ) as List<dynamic>;
 
@@ -238,11 +241,13 @@ class OdooService {
           localId: income.id,
           vals: {
             'name': income.description,
-            'amount': income.amount,
+            'amount': income.baseAmount ?? income.amount,
             'category': income.type,
             'entity_id': income.entityId ?? false,
             'date': _toOdooDate(income.dateEarned),
-            'expected_date': income.expectedDate != null ? _toOdooDate(income.expectedDate!) : false,
+            'expected_date': income.expectedDate != null
+                ? _toOdooDate(income.expectedDate!)
+                : false,
             'status': income.status,
             'income_stream_name': income.incomeStreamName ?? '',
             'medium': income.medium,
@@ -280,7 +285,7 @@ class OdooService {
           localId: expense.id,
           vals: {
             'name': expense.description,
-            'amount': expense.amount,
+            'amount': expense.baseAmount ?? expense.amount,
             'category': expense.category,
             'entity_id': expense.entityId ?? false,
             'subcategory': expense.subcategory ?? '',
@@ -326,7 +331,9 @@ class OdooService {
             'category': inv.type,
             'entity_id': inv.entityId ?? false,
             'purchase_date': _toOdooDate(inv.startDate),
-            'maturity_date': inv.maturityDate != null ? _toOdooDate(inv.maturityDate!) : false,
+            'maturity_date': inv.maturityDate != null
+                ? _toOdooDate(inv.maturityDate!)
+                : false,
             'current_value': inv.currentValue,
             'expected_return': inv.expectedReturn ?? 0.0,
             'risk_level': inv.riskLevel,
@@ -372,7 +379,8 @@ class OdooService {
             'interest_rate': s.interestRate ?? 0.0,
             'interest_frequency': s.interestFrequency ?? '',
             'opening_date': _toOdooDate(s.openingDate),
-            'target_date': s.maturityDate != null ? _toOdooDate(s.maturityDate!) : false,
+            'target_date':
+                s.maturityDate != null ? _toOdooDate(s.maturityDate!) : false,
             'status': s.status,
             'is_active': s.isActive,
             'notes': s.notes ?? '',
@@ -449,7 +457,8 @@ class OdooService {
             'amount': d.amountOwed,
             'amount_repaid': d.amountRepaid,
             'lent_date': _toOdooDate(d.lentDate),
-            'due_date': d.repaymentDate != null ? _toOdooDate(d.repaymentDate!) : false,
+            'due_date':
+                d.repaymentDate != null ? _toOdooDate(d.repaymentDate!) : false,
             'interest_rate': d.interestRate ?? 0.0,
             'interest_type': d.interestType ?? '',
             'payment_frequency': d.paymentFrequency ?? '',
@@ -498,11 +507,28 @@ class OdooService {
         method: 'search_read',
         args: [
           [],
-          ['local_id', 'name', 'amount', 'category', 'date', 'expected_date',
-           'status', 'income_stream_name', 'medium', 'account_reference',
-           'transaction_reference', 'notes', 'tags', 'receipt_paths',
-           'is_recurring', 'recurring_day', 'recurring_period',
-           'entity_id', 'created_at', 'updated_at'],
+          [
+            'local_id',
+            'name',
+            'amount',
+            'category',
+            'date',
+            'expected_date',
+            'status',
+            'income_stream_name',
+            'medium',
+            'account_reference',
+            'transaction_reference',
+            'notes',
+            'tags',
+            'receipt_paths',
+            'is_recurring',
+            'recurring_day',
+            'recurring_period',
+            'entity_id',
+            'created_at',
+            'updated_at'
+          ],
         ],
       ) as List<dynamic>;
 
@@ -539,21 +565,23 @@ class OdooService {
             ));
           } else {
             await db.into(db.incomes).insert(IncomesCompanion.insert(
-              entityId: r['entity_id'] != null && r['entity_id'] != false
-                  ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
-                  : const Value.absent(),
-              dateEarned: r['date'] != null && r['date'] is! bool ? DateTime.parse(r['date']) : DateTime.now(),
-              amount: _safeDouble(r['amount']),
-              description: _safeStr(r['name']),
-              type: _safeStr(r['category'], 'other'),
-              status: _safeStr(r['status'], 'received'),
-              medium: _safeStr(r['medium'], 'cash'),
-              tags: _splitTags(r['tags']),
-              isRecurring: r['is_recurring'] ?? false,
-              receiptPaths: _splitTags(r['receipt_paths']),
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ));
+                  entityId: r['entity_id'] != null && r['entity_id'] != false
+                      ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
+                      : const Value.absent(),
+                  dateEarned: r['date'] != null && r['date'] is! bool
+                      ? DateTime.parse(r['date'])
+                      : DateTime.now(),
+                  amount: _safeDouble(r['amount']),
+                  description: _safeStr(r['name']),
+                  type: _safeStr(r['category'], 'other'),
+                  status: _safeStr(r['status'], 'received'),
+                  medium: _safeStr(r['medium'], 'cash'),
+                  tags: _splitTags(r['tags']),
+                  isRecurring: r['is_recurring'] ?? false,
+                  receiptPaths: _splitTags(r['receipt_paths']),
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
+                ));
           }
           count++;
         }
@@ -572,10 +600,28 @@ class OdooService {
         method: 'search_read',
         args: [
           [],
-          ['local_id', 'name', 'amount', 'category', 'subcategory', 'date',
-           'method', 'vendor', 'location', 'is_planned', 'budget_id',
-           'notes', 'tags', 'receipt_paths', 'is_recurring',
-           'recurring_day', 'recurring_period', 'entity_id', 'created_at', 'updated_at'],
+          [
+            'local_id',
+            'name',
+            'amount',
+            'category',
+            'subcategory',
+            'date',
+            'method',
+            'vendor',
+            'location',
+            'is_planned',
+            'budget_id',
+            'notes',
+            'tags',
+            'receipt_paths',
+            'is_recurring',
+            'recurring_day',
+            'recurring_period',
+            'entity_id',
+            'created_at',
+            'updated_at'
+          ],
         ],
       ) as List<dynamic>;
 
@@ -612,21 +658,23 @@ class OdooService {
             ));
           } else {
             await db.into(db.expenses).insert(ExpensesCompanion.insert(
-              entityId: r['entity_id'] != null && r['entity_id'] != false
-                  ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
-                  : const Value.absent(),
-              dateSpent: r['date'] != null && r['date'] is! bool ? DateTime.parse(r['date']) : DateTime.now(),
-              amount: _safeDouble(r['amount']),
-              description: _safeStr(r['name']),
-              category: _safeStr(r['category'], 'other'),
-              method: _safeStr(r['method'], 'cash'),
-              isPlanned: r['is_planned'] ?? false,
-              tags: _splitTags(r['tags']),
-              isRecurring: r['is_recurring'] ?? false,
-              receiptPaths: _splitTags(r['receipt_paths']),
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ));
+                  entityId: r['entity_id'] != null && r['entity_id'] != false
+                      ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
+                      : const Value.absent(),
+                  dateSpent: r['date'] != null && r['date'] is! bool
+                      ? DateTime.parse(r['date'])
+                      : DateTime.now(),
+                  amount: _safeDouble(r['amount']),
+                  description: _safeStr(r['name']),
+                  category: _safeStr(r['category'], 'other'),
+                  method: _safeStr(r['method'], 'cash'),
+                  isPlanned: r['is_planned'] ?? false,
+                  tags: _splitTags(r['tags']),
+                  isRecurring: r['is_recurring'] ?? false,
+                  receiptPaths: _splitTags(r['receipt_paths']),
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
+                ));
           }
           count++;
         }
@@ -645,11 +693,27 @@ class OdooService {
         method: 'search_read',
         args: [
           [],
-          ['local_id', 'name', 'amount', 'category', 'purchase_date',
-           'maturity_date', 'current_value', 'expected_return', 'risk_level',
-           'status', 'institution', 'account_number', 'interest_rate',
-           'interest_frequency', 'documents', 'notes',
-           'entity_id', 'created_at', 'updated_at'],
+          [
+            'local_id',
+            'name',
+            'amount',
+            'category',
+            'purchase_date',
+            'maturity_date',
+            'current_value',
+            'expected_return',
+            'risk_level',
+            'status',
+            'institution',
+            'account_number',
+            'interest_rate',
+            'interest_frequency',
+            'documents',
+            'notes',
+            'entity_id',
+            'created_at',
+            'updated_at'
+          ],
         ],
       ) as List<dynamic>;
 
@@ -680,20 +744,23 @@ class OdooService {
             ));
           } else {
             await db.into(db.investments).insert(InvestmentsCompanion.insert(
-              entityId: r['entity_id'] != null && r['entity_id'] != false
-                  ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
-                  : const Value.absent(),
-              name: _safeStr(r['name']),
-              type: _safeStr(r['category'], 'other'),
-              startDate: r['purchase_date'] != null && r['purchase_date'] is! bool ? DateTime.parse(r['purchase_date']) : DateTime.now(),
-              initialInvestment: _safeDouble(r['amount']),
-              currentValue: _safeDouble(r['current_value']),
-              riskLevel: _safeStr(r['risk_level'], 'medium'),
-              status: _safeStr(r['status'], 'active'),
-              documents: _splitTags(r['documents']),
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ));
+                  entityId: r['entity_id'] != null && r['entity_id'] != false
+                      ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
+                      : const Value.absent(),
+                  name: _safeStr(r['name']),
+                  type: _safeStr(r['category'], 'other'),
+                  startDate:
+                      r['purchase_date'] != null && r['purchase_date'] is! bool
+                          ? DateTime.parse(r['purchase_date'])
+                          : DateTime.now(),
+                  initialInvestment: _safeDouble(r['amount']),
+                  currentValue: _safeDouble(r['current_value']),
+                  riskLevel: _safeStr(r['risk_level'], 'medium'),
+                  status: _safeStr(r['status'], 'active'),
+                  documents: _splitTags(r['documents']),
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
+                ));
           }
           count++;
         }
@@ -712,10 +779,25 @@ class OdooService {
         method: 'search_read',
         args: [
           [],
-          ['local_id', 'name', 'type', 'account_number', 'institution',
-           'target_amount', 'current_amount', 'interest_rate',
-           'interest_frequency', 'opening_date', 'target_date',
-           'status', 'is_active', 'notes', 'entity_id', 'created_at', 'updated_at'],
+          [
+            'local_id',
+            'name',
+            'type',
+            'account_number',
+            'institution',
+            'target_amount',
+            'current_amount',
+            'interest_rate',
+            'interest_frequency',
+            'opening_date',
+            'target_date',
+            'status',
+            'is_active',
+            'notes',
+            'entity_id',
+            'created_at',
+            'updated_at'
+          ],
         ],
       ) as List<dynamic>;
 
@@ -744,19 +826,24 @@ class OdooService {
               updatedAt: Value(DateTime.now()),
             ));
           } else {
-            await db.into(db.savingsAccounts).insert(SavingsAccountsCompanion.insert(
-              entityId: r['entity_id'] != null && r['entity_id'] != false
-                  ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
-                  : const Value.absent(),
-              accountName: _safeStr(r['name']),
-              type: _safeStr(r['type'], 'other'),
-              currentBalance: _safeDouble(r['current_amount']),
-              targetAmount: _safeDouble(r['target_amount']),
-              openingDate: r['opening_date'] != null && r['opening_date'] is! bool ? DateTime.parse(r['opening_date']) : DateTime.now(),
-              isActive: r['is_active'] ?? true,
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ));
+            await db
+                .into(db.savingsAccounts)
+                .insert(SavingsAccountsCompanion.insert(
+                  entityId: r['entity_id'] != null && r['entity_id'] != false
+                      ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
+                      : const Value.absent(),
+                  accountName: _safeStr(r['name']),
+                  type: _safeStr(r['type'], 'other'),
+                  currentBalance: _safeDouble(r['current_amount']),
+                  targetAmount: _safeDouble(r['target_amount']),
+                  openingDate:
+                      r['opening_date'] != null && r['opening_date'] is! bool
+                          ? DateTime.parse(r['opening_date'])
+                          : DateTime.now(),
+                  isActive: r['is_active'] ?? true,
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
+                ));
           }
           count++;
         }
@@ -775,10 +862,26 @@ class OdooService {
         method: 'search_read',
         args: [
           [],
-          ['local_id', 'name', 'contact_info', 'description', 'amount',
-           'amount_paid', 'borrow_date', 'due_date', 'interest_rate',
-           'interest_type', 'payment_frequency', 'installment_amount',
-           'status', 'documents', 'notes', 'entity_id', 'created_at', 'updated_at'],
+          [
+            'local_id',
+            'name',
+            'contact_info',
+            'description',
+            'amount',
+            'amount_paid',
+            'borrow_date',
+            'due_date',
+            'interest_rate',
+            'interest_type',
+            'payment_frequency',
+            'installment_amount',
+            'status',
+            'documents',
+            'notes',
+            'entity_id',
+            'created_at',
+            'updated_at'
+          ],
         ],
       ) as List<dynamic>;
 
@@ -794,8 +897,7 @@ class OdooService {
               .getSingleOrNull();
 
           if (existing != null) {
-            await (db.update(db.creditors)
-                  ..where((t) => t.id.equals(localId)))
+            await (db.update(db.creditors)..where((t) => t.id.equals(localId)))
                 .write(CreditorsCompanion(
               entityId: r['entity_id'] != null && r['entity_id'] != false
                   ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
@@ -809,18 +911,21 @@ class OdooService {
             ));
           } else {
             await db.into(db.creditors).insert(CreditorsCompanion.insert(
-              entityId: r['entity_id'] != null && r['entity_id'] != false
-                  ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
-                  : const Value.absent(),
-              name: _safeStr(r['name']),
-              amountOwed: _safeDouble(r['amount']),
-              amountPaid: _safeDouble(r['amount_paid']),
-              borrowDate: r['borrow_date'] != null && r['borrow_date'] is! bool ? DateTime.parse(r['borrow_date']) : DateTime.now(),
-              status: _safeStr(r['status'], 'active'),
-              documents: _splitTags(r['documents']),
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ));
+                  entityId: r['entity_id'] != null && r['entity_id'] != false
+                      ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
+                      : const Value.absent(),
+                  name: _safeStr(r['name']),
+                  amountOwed: _safeDouble(r['amount']),
+                  amountPaid: _safeDouble(r['amount_paid']),
+                  borrowDate:
+                      r['borrow_date'] != null && r['borrow_date'] is! bool
+                          ? DateTime.parse(r['borrow_date'])
+                          : DateTime.now(),
+                  status: _safeStr(r['status'], 'active'),
+                  documents: _splitTags(r['documents']),
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
+                ));
           }
           count++;
         }
@@ -839,11 +944,27 @@ class OdooService {
         method: 'search_read',
         args: [
           [],
-          ['local_id', 'name', 'contact_info', 'collateral', 'description',
-           'amount', 'amount_repaid', 'lent_date', 'due_date',
-           'interest_rate', 'interest_type', 'payment_frequency',
-           'installment_amount', 'status', 'documents', 'notes',
-           'entity_id', 'created_at', 'updated_at'],
+          [
+            'local_id',
+            'name',
+            'contact_info',
+            'collateral',
+            'description',
+            'amount',
+            'amount_repaid',
+            'lent_date',
+            'due_date',
+            'interest_rate',
+            'interest_type',
+            'payment_frequency',
+            'installment_amount',
+            'status',
+            'documents',
+            'notes',
+            'entity_id',
+            'created_at',
+            'updated_at'
+          ],
         ],
       ) as List<dynamic>;
 
@@ -873,18 +994,20 @@ class OdooService {
             ));
           } else {
             await db.into(db.debtors).insert(DebtorsCompanion.insert(
-              entityId: r['entity_id'] != null && r['entity_id'] != false
-                  ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
-                  : const Value.absent(),
-              name: _safeStr(r['name']),
-              amountOwed: _safeDouble(r['amount']),
-              amountRepaid: _safeDouble(r['amount_repaid']),
-              lentDate: r['lent_date'] != null && r['lent_date'] is! bool ? DateTime.parse(r['lent_date']) : DateTime.now(),
-              status: _safeStr(r['status'], 'active'),
-              documents: _splitTags(r['documents']),
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ));
+                  entityId: r['entity_id'] != null && r['entity_id'] != false
+                      ? Value(int.tryParse(r['entity_id'].toString()) ?? 0)
+                      : const Value.absent(),
+                  name: _safeStr(r['name']),
+                  amountOwed: _safeDouble(r['amount']),
+                  amountRepaid: _safeDouble(r['amount_repaid']),
+                  lentDate: r['lent_date'] != null && r['lent_date'] is! bool
+                      ? DateTime.parse(r['lent_date'])
+                      : DateTime.now(),
+                  status: _safeStr(r['status'], 'active'),
+                  documents: _splitTags(r['documents']),
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
+                ));
           }
           count++;
         }
@@ -942,12 +1065,27 @@ class OdooService {
         model: 'inome.business',
         method: 'search_read',
         args: [
-          [['user_email', '=', _username ?? '']],
           [
-            'name', 'type', 'description', 'revenue', 'expenses',
-            'profit', 'location', 'contact_info', 'registration_number',
-            'tax_id', 'status', 'notes', 'tags', 'documents',
-            'created_at', 'updated_at', 'local_id',
+            ['user_email', '=', _username ?? '']
+          ],
+          [
+            'name',
+            'type',
+            'description',
+            'revenue',
+            'expenses',
+            'profit',
+            'location',
+            'contact_info',
+            'registration_number',
+            'tax_id',
+            'status',
+            'notes',
+            'tags',
+            'documents',
+            'created_at',
+            'updated_at',
+            'local_id',
           ],
         ],
       );
@@ -969,63 +1107,63 @@ class OdooService {
 
           if (existing != null) {
             await db.update(db.businesses).replace(BusinessData(
-              id: existing.id,
-              name: _safeStr(r['name']),
-              type: _safeStr(r['type'], 'other'),
-              description: _safeStr(r['description']),
-              revenue: _safeDouble(r['revenue']),
-              expenses: _safeDouble(r['expenses']),
-              profit: _safeDouble(r['profit']),
-              location: _safeStr(r['location']),
-              contactInfo: _safeStr(r['contact_info']),
-              registrationNumber: _safeStr(r['registration_number']),
-              taxId: _safeStr(r['tax_id']),
-              status: _safeStr(r['status'], 'active'),
-              notes: _safeStr(r['notes']),
-              tags: _splitTags(r['tags']),
-              documents: _splitTags(r['documents']),
-              createdAt: existing.createdAt,
-              updatedAt: DateTime.now(),
-            ));
+                  id: existing.id,
+                  name: _safeStr(r['name']),
+                  type: _safeStr(r['type'], 'other'),
+                  description: _safeStr(r['description']),
+                  revenue: _safeDouble(r['revenue']),
+                  expenses: _safeDouble(r['expenses']),
+                  profit: _safeDouble(r['profit']),
+                  location: _safeStr(r['location']),
+                  contactInfo: _safeStr(r['contact_info']),
+                  registrationNumber: _safeStr(r['registration_number']),
+                  taxId: _safeStr(r['tax_id']),
+                  status: _safeStr(r['status'], 'active'),
+                  notes: _safeStr(r['notes']),
+                  tags: _splitTags(r['tags']),
+                  documents: _splitTags(r['documents']),
+                  createdAt: existing.createdAt,
+                  updatedAt: DateTime.now(),
+                ));
           } else {
             await db.into(db.businesses).insert(BusinessesCompanion.insert(
-              name: _safeStr(r['name']),
-              type: _safeStr(r['type'], 'other'),
-              description: Value(_safeStr(r['description'])),
-              revenue: Value(_safeDouble(r['revenue'])),
-              expenses: Value(_safeDouble(r['expenses'])),
-              profit: Value(_safeDouble(r['profit'])),
-              location: Value(_safeStr(r['location'])),
-              contactInfo: Value(_safeStr(r['contact_info'])),
-              registrationNumber: Value(_safeStr(r['registration_number'])),
-              taxId: Value(_safeStr(r['tax_id'])),
-              status: Value(_safeStr(r['status'], 'active')),
-              notes: Value(_safeStr(r['notes'])),
-              tags: _splitTags(r['tags']),
-              documents: _splitTags(r['documents']),
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ));
+                  name: _safeStr(r['name']),
+                  type: _safeStr(r['type'], 'other'),
+                  description: Value(_safeStr(r['description'])),
+                  revenue: Value(_safeDouble(r['revenue'])),
+                  expenses: Value(_safeDouble(r['expenses'])),
+                  profit: Value(_safeDouble(r['profit'])),
+                  location: Value(_safeStr(r['location'])),
+                  contactInfo: Value(_safeStr(r['contact_info'])),
+                  registrationNumber: Value(_safeStr(r['registration_number'])),
+                  taxId: Value(_safeStr(r['tax_id'])),
+                  status: Value(_safeStr(r['status'], 'active')),
+                  notes: Value(_safeStr(r['notes'])),
+                  tags: _splitTags(r['tags']),
+                  documents: _splitTags(r['documents']),
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
+                ));
           }
         } else {
           await db.into(db.businesses).insert(BusinessesCompanion.insert(
-            name: _safeStr(r['name']),
-            type: _safeStr(r['type'], 'other'),
-            description: Value(_safeStr(r['description'])),
-            revenue: Value(_safeDouble(r['revenue'])),
-            expenses: Value(_safeDouble(r['expenses'])),
-            profit: Value(_safeDouble(r['profit'])),
-            location: Value(_safeStr(r['location'])),
-            contactInfo: Value(_safeStr(r['contact_info'])),
-            registrationNumber: Value(_safeStr(r['registration_number'])),
-            taxId: Value(_safeStr(r['tax_id'])),
-            status: Value(_safeStr(r['status'], 'active')),
-            notes: Value(_safeStr(r['notes'])),
-            tags: _splitTags(r['tags']),
-            documents: _splitTags(r['documents']),
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now(),
-          ));
+                name: _safeStr(r['name']),
+                type: _safeStr(r['type'], 'other'),
+                description: Value(_safeStr(r['description'])),
+                revenue: Value(_safeDouble(r['revenue'])),
+                expenses: Value(_safeDouble(r['expenses'])),
+                profit: Value(_safeDouble(r['profit'])),
+                location: Value(_safeStr(r['location'])),
+                contactInfo: Value(_safeStr(r['contact_info'])),
+                registrationNumber: Value(_safeStr(r['registration_number'])),
+                taxId: Value(_safeStr(r['tax_id'])),
+                status: Value(_safeStr(r['status'], 'active')),
+                notes: Value(_safeStr(r['notes'])),
+                tags: _splitTags(r['tags']),
+                documents: _splitTags(r['documents']),
+                createdAt: DateTime.now(),
+                updatedAt: DateTime.now(),
+              ));
         }
         count++;
       }
@@ -1090,12 +1228,15 @@ class OdooService {
         model: 'inome.business',
         method: 'search',
         args: [
-          [['local_id', '=', businessId.toString()]],
+          [
+            ['local_id', '=', businessId.toString()]
+          ],
         ],
       ) as List<dynamic>;
 
       if (existingIds.isEmpty) {
-        SecureLogger.debug('Business $businessId not found on Odoo, skipping delete');
+        SecureLogger.debug(
+            'Business $businessId not found on Odoo, skipping delete');
         return true; // Nothing to delete — not an error
       }
 
@@ -1104,15 +1245,21 @@ class OdooService {
       // Unlink all linked records on Odoo (set entity_id=False, business_id=False)
       // This prevents orphaned entity_id references on the Odoo side
       for (final model in [
-        'inome.income', 'inome.expense', 'inome.investment',
-        'inome.savings', 'inome.creditor', 'inome.debtor',
+        'inome.income',
+        'inome.expense',
+        'inome.investment',
+        'inome.savings',
+        'inome.creditor',
+        'inome.debtor',
       ]) {
         try {
           final linkedIds = await _execute(
             model: model,
             method: 'search',
             args: [
-              [['entity_id', '=', businessId]],
+              [
+                ['entity_id', '=', businessId]
+              ],
             ],
           ) as List<dynamic>;
           if (linkedIds.isNotEmpty) {
@@ -1126,7 +1273,8 @@ class OdooService {
             );
           }
         } catch (e) {
-          SecureLogger.warning('Failed to unlink $model records for business $businessId: $e');
+          SecureLogger.warning(
+              'Failed to unlink $model records for business $businessId: $e');
         }
       }
 
@@ -1165,11 +1313,13 @@ class OdooService {
             localId: income.id,
             vals: {
               'name': income.description,
-              'amount': income.amount,
+              'amount': income.baseAmount ?? income.amount,
               'category': income.type,
               'entity_id': income.entityId ?? false,
               'date': _toOdooDate(income.dateEarned),
-              'expected_date': income.expectedDate != null ? _toOdooDate(income.expectedDate!) : false,
+              'expected_date': income.expectedDate != null
+                  ? _toOdooDate(income.expectedDate!)
+                  : false,
               'status': income.status,
               'income_stream_name': income.incomeStreamName ?? '',
               'medium': income.medium,
@@ -1188,7 +1338,9 @@ class OdooService {
           );
           incomeCount++;
         } catch (e) {
-          SecureLogger.error('Error pushing income ${income.id} for business $entityId', error: e);
+          SecureLogger.error(
+              'Error pushing income ${income.id} for business $entityId',
+              error: e);
         }
       }
       results['incomes'] = incomeCount;
@@ -1205,7 +1357,7 @@ class OdooService {
             localId: expense.id,
             vals: {
               'name': expense.description,
-              'amount': expense.amount,
+              'amount': expense.baseAmount ?? expense.amount,
               'category': expense.category,
               'entity_id': expense.entityId ?? false,
               'subcategory': expense.subcategory ?? '',
@@ -1228,7 +1380,9 @@ class OdooService {
           );
           expenseCount++;
         } catch (e) {
-          SecureLogger.error('Error pushing expense ${expense.id} for business $entityId', error: e);
+          SecureLogger.error(
+              'Error pushing expense ${expense.id} for business $entityId',
+              error: e);
         }
       }
       results['expenses'] = expenseCount;
@@ -1266,7 +1420,9 @@ class OdooService {
           );
           creditorCount++;
         } catch (e) {
-          SecureLogger.error('Error pushing creditor ${c.id} for business $entityId', error: e);
+          SecureLogger.error(
+              'Error pushing creditor ${c.id} for business $entityId',
+              error: e);
         }
       }
       results['creditors'] = creditorCount;
@@ -1290,7 +1446,9 @@ class OdooService {
               'amount': d.amountOwed,
               'amount_repaid': d.amountRepaid,
               'lent_date': _toOdooDate(d.lentDate),
-              'due_date': d.repaymentDate != null ? _toOdooDate(d.repaymentDate!) : false,
+              'due_date': d.repaymentDate != null
+                  ? _toOdooDate(d.repaymentDate!)
+                  : false,
               'interest_rate': d.interestRate ?? 0.0,
               'interest_type': d.interestType ?? '',
               'payment_frequency': d.paymentFrequency ?? '',
@@ -1305,7 +1463,9 @@ class OdooService {
           );
           debtorCount++;
         } catch (e) {
-          SecureLogger.error('Error pushing debtor ${d.id} for business $entityId', error: e);
+          SecureLogger.error(
+              'Error pushing debtor ${d.id} for business $entityId',
+              error: e);
         }
       }
       results['debtors'] = debtorCount;
@@ -1326,7 +1486,9 @@ class OdooService {
               'category': inv.type,
               'entity_id': inv.entityId ?? false,
               'purchase_date': _toOdooDate(inv.startDate),
-              'maturity_date': inv.maturityDate != null ? _toOdooDate(inv.maturityDate!) : false,
+              'maturity_date': inv.maturityDate != null
+                  ? _toOdooDate(inv.maturityDate!)
+                  : false,
               'current_value': inv.currentValue,
               'expected_return': inv.expectedReturn ?? 0.0,
               'risk_level': inv.riskLevel,
@@ -1344,7 +1506,9 @@ class OdooService {
           );
           investmentCount++;
         } catch (e) {
-          SecureLogger.error('Error pushing investment ${inv.id} for business $entityId', error: e);
+          SecureLogger.error(
+              'Error pushing investment ${inv.id} for business $entityId',
+              error: e);
         }
       }
       results['investments'] = investmentCount;
@@ -1370,7 +1534,8 @@ class OdooService {
               'interest_rate': s.interestRate ?? 0.0,
               'interest_frequency': s.interestFrequency ?? '',
               'opening_date': _toOdooDate(s.openingDate),
-              'target_date': s.maturityDate != null ? _toOdooDate(s.maturityDate!) : false,
+              'target_date':
+                  s.maturityDate != null ? _toOdooDate(s.maturityDate!) : false,
               'status': s.status,
               'is_active': s.isActive,
               'notes': s.notes ?? '',
@@ -1381,15 +1546,20 @@ class OdooService {
           );
           savingsCount++;
         } catch (e) {
-          SecureLogger.error('Error pushing savings ${s.id} for business $entityId', error: e);
+          SecureLogger.error(
+              'Error pushing savings ${s.id} for business $entityId',
+              error: e);
         }
       }
       results['savings'] = savingsCount;
 
-      SecureLogger.debug('Pushed business transactions for entity $entityId: $results');
+      SecureLogger.debug(
+          'Pushed business transactions for entity $entityId: $results');
       return results;
     } catch (e) {
-      SecureLogger.error('Error pushing business transactions for entity $entityId', error: e);
+      SecureLogger.error(
+          'Error pushing business transactions for entity $entityId',
+          error: e);
       return results;
     }
   }
@@ -1409,11 +1579,13 @@ class OdooService {
         localId: income.id,
         vals: {
           'name': income.description,
-          'amount': income.amount,
+          'amount': income.baseAmount ?? income.amount,
           'category': income.type,
           'entity_id': income.entityId ?? false,
           'date': _toOdooDate(income.dateEarned),
-          'expected_date': income.expectedDate != null ? _toOdooDate(income.expectedDate!) : false,
+          'expected_date': income.expectedDate != null
+              ? _toOdooDate(income.expectedDate!)
+              : false,
           'status': income.status,
           'income_stream_name': income.incomeStreamName ?? '',
           'medium': income.medium,
@@ -1453,7 +1625,7 @@ class OdooService {
         localId: expense.id,
         vals: {
           'name': expense.description,
-          'amount': expense.amount,
+          'amount': expense.baseAmount ?? expense.amount,
           'category': expense.category,
           'entity_id': expense.entityId ?? false,
           'subcategory': expense.subcategory ?? '',
@@ -1501,7 +1673,8 @@ class OdooService {
           'category': inv.type,
           'entity_id': inv.entityId ?? false,
           'purchase_date': _toOdooDate(inv.startDate),
-          'maturity_date': inv.maturityDate != null ? _toOdooDate(inv.maturityDate!) : false,
+          'maturity_date':
+              inv.maturityDate != null ? _toOdooDate(inv.maturityDate!) : false,
           'current_value': inv.currentValue,
           'expected_return': inv.expectedReturn ?? 0.0,
           'risk_level': inv.riskLevel,
@@ -1549,7 +1722,8 @@ class OdooService {
           'interest_rate': s.interestRate ?? 0.0,
           'interest_frequency': s.interestFrequency ?? '',
           'opening_date': _toOdooDate(s.openingDate),
-          'target_date': s.maturityDate != null ? _toOdooDate(s.maturityDate!) : false,
+          'target_date':
+              s.maturityDate != null ? _toOdooDate(s.maturityDate!) : false,
           'status': s.status,
           'is_active': s.isActive,
           'notes': s.notes ?? '',
@@ -1630,7 +1804,8 @@ class OdooService {
           'amount': d.amountOwed,
           'amount_repaid': d.amountRepaid,
           'lent_date': _toOdooDate(d.lentDate),
-          'due_date': d.repaymentDate != null ? _toOdooDate(d.repaymentDate!) : false,
+          'due_date':
+              d.repaymentDate != null ? _toOdooDate(d.repaymentDate!) : false,
           'interest_rate': d.interestRate ?? 0.0,
           'interest_type': d.interestType ?? '',
           'payment_frequency': d.paymentFrequency ?? '',
@@ -1754,17 +1929,19 @@ class OdooService {
       final lastSync = await getLastSyncTime();
       final sinceStr = lastSync?.toUtc().toIso8601String() ?? '';
 
-      final response = await http.post(
-        Uri.parse('$_baseUrl/inome/sync/check'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'db': _database,
-          'login': _username,
-          'password': _apiKey,
-          'since': sinceStr,
-          'user_email': _username,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .post(
+            Uri.parse('$_baseUrl/inome/sync/check'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'db': _database,
+              'login': _username,
+              'password': _apiKey,
+              'since': sinceStr,
+              'user_email': _username,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -1866,7 +2043,8 @@ class OdooService {
       SecureLogger.debug('Incremental pull complete: $results');
       return results;
     } catch (e) {
-      SecureLogger.error('Error pulling changes, falling back to full pull', error: e);
+      SecureLogger.error('Error pulling changes, falling back to full pull',
+          error: e);
       return pullAllFromOdoo();
     }
   }

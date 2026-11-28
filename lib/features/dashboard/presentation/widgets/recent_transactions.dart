@@ -46,135 +46,149 @@ class RecentTransactions extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-          // Header — fade-in on load
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        theme.colorScheme.primaryContainer,
-                        theme.colorScheme.primaryContainer.withOpacity(0.7),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.receipt_long,
-                    size: 22,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                // Header — fade-in on load
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
                     children: [
-                      TextAnimator(
-                        'Recent Transactions',
-                        incomingEffect:
-                            WidgetTransitionEffects.incomingSlideInFromLeft(
-                          duration: const Duration(milliseconds: 500),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              theme.colorScheme.primaryContainer,
+                              theme.colorScheme.primaryContainer
+                                  .withOpacity(0.7),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        characterDelay: const Duration(milliseconds: 20),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.3,
-                            ),
+                        child: Icon(
+                          Icons.receipt_long,
+                          size: 22,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Latest activity',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextAnimator(
+                              'Recent Transactions',
+                              incomingEffect: WidgetTransitionEffects
+                                  .incomingSlideInFromLeft(
+                                duration: const Duration(milliseconds: 500),
+                              ),
+                              characterDelay: const Duration(milliseconds: 20),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
                             ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Latest activity',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          NavigatorExtension.pushSlideRight(
+                            context,
+                            const TransactionsScreen(),
+                          );
+                        },
+                        icon: const Icon(Icons.arrow_forward, size: 16),
+                        label: const Text('See all'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: theme.colorScheme.primary,
+                          textStyle:
+                              const TextStyle(fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ],
-                  ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 400.ms, curve: Curves.easeOutCubic)
+                      .slideX(
+                          begin: -0.3,
+                          end: 0,
+                          duration: 400.ms,
+                          curve: Curves.easeOutCubic),
                 ),
-                TextButton.icon(
-                  onPressed: () {
-                    NavigatorExtension.pushSlideRight(
-                      context,
-                      const TransactionsScreen(),
+
+                // Transaction list
+                dashboardAsync.when(
+                  data: (data) {
+                    if (data.recentTransactions.isEmpty) {
+                      return _buildEmptyState(theme, context);
+                    }
+
+                    return Column(
+                      children: [
+                        ...data.recentTransactions
+                            .take(5)
+                            .toList()
+                            .asMap()
+                            .entries
+                            .map((entry) {
+                          final index = entry.key;
+                          final transaction = entry.value;
+                          return _TransactionListItem(
+                            transaction: transaction,
+                            index: index,
+                          );
+                        }),
+                        const SizedBox(height: 8),
+                      ],
                     );
                   },
-                  icon: const Icon(Icons.arrow_forward, size: 16),
-                  label: const Text('See all'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.primary,
-                    textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                  loading: () => Padding(
+                    padding: const EdgeInsets.all(40),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  error: (_, __) => Padding(
+                    padding: const EdgeInsets.all(40),
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 48,
+                            color: theme.colorScheme.error,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Failed to load transactions',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.error,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
-            ).animate().fadeIn(duration: 400.ms, curve: Curves.easeOutCubic).slideX(begin: -0.3, end: 0, duration: 400.ms, curve: Curves.easeOutCubic),
-          ),
-
-          // Transaction list
-          dashboardAsync.when(
-            data: (data) {
-              if (data.recentTransactions.isEmpty) {
-                return _buildEmptyState(theme, context);
-              }
-
-              return Column(
-                children: [
-                  ...data.recentTransactions.take(5).toList().asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final transaction = entry.value;
-                    return _TransactionListItem(
-                      transaction: transaction,
-                      index: index,
-                    );
-                  }),
-                  const SizedBox(height: 8),
-                ],
-              );
-            },
-            loading: () => Padding(
-              padding: const EdgeInsets.all(40),
-              child: Center(
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    theme.colorScheme.primary,
-                  ),
-                ),
-              ),
-            ),
-            error: (_, __) => Padding(
-              padding: const EdgeInsets.all(40),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: theme.colorScheme.error,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Failed to load transactions',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.error,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ),
-        ],
+        ),
       ),
-    ),
-  ),
-),
-);
+    );
   }
 
   Widget _buildEmptyState(ThemeData theme, BuildContext context) {
@@ -192,8 +206,8 @@ class RecentTransactions extends ConsumerWidget {
             Text(
               'No transactions yet',
               style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
             TextButton.icon(
@@ -227,7 +241,8 @@ class _TransactionListItem extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Transaction'),
-        content: Text('Are you sure you want to delete "${transaction.description}"?'),
+        content: Text(
+            'Are you sure you want to delete "${transaction.description}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -248,9 +263,13 @@ class _TransactionListItem extends ConsumerWidget {
 
         // Delete from the appropriate table based on entityTable
         if (transaction.entityTable == 'incomes') {
-          await (db.delete(db.incomes)..where((tbl) => tbl.id.equals(transaction.id))).go();
+          await (db.delete(db.incomes)
+                ..where((tbl) => tbl.id.equals(transaction.id)))
+              .go();
         } else if (transaction.entityTable == 'expenses') {
-          await (db.delete(db.expenses)..where((tbl) => tbl.id.equals(transaction.id))).go();
+          await (db.delete(db.expenses)
+                ..where((tbl) => tbl.id.equals(transaction.id)))
+              .go();
         }
 
         // Refresh dashboard to update recent transactions
@@ -281,9 +300,8 @@ class _TransactionListItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isCredit = transaction.type == 'income';
-    final color = isCredit
-        ? theme.colorScheme.primary
-        : theme.colorScheme.error;
+    final color =
+        isCredit ? theme.colorScheme.primary : theme.colorScheme.error;
 
     // Staggered entrance animation per item
     final staggerDelay = Duration(milliseconds: 60 * index);
@@ -370,8 +388,8 @@ class _TransactionListItem extends ConsumerWidget {
                         child: Text(
                           transaction.description,
                           style: theme.textTheme.bodyLarge?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
+                            fontWeight: FontWeight.w600,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -390,11 +408,11 @@ class _TransactionListItem extends ConsumerWidget {
                         child: Text(
                           isCredit ? 'INCOME' : 'EXPENSE',
                           style: theme.textTheme.labelSmall?.copyWith(
-                                color: color,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.5,
-                                fontSize: 9,
-                              ),
+                            color: color,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                            fontSize: 9,
+                          ),
                         ),
                       ),
                     ],
@@ -414,9 +432,9 @@ class _TransactionListItem extends ConsumerWidget {
                       Text(
                         AppDateUtils.formatDisplay(transaction.date),
                         style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                            ),
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
 
@@ -445,10 +463,10 @@ class _TransactionListItem extends ConsumerWidget {
                             child: Text(
                               transaction.category!,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: color,
-                                    fontSize: 11,
-                                  ),
+                                fontWeight: FontWeight.w600,
+                                color: color,
+                                fontSize: 11,
+                              ),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
                             ),
@@ -466,7 +484,8 @@ class _TransactionListItem extends ConsumerWidget {
             // Amount — wrapped in Flexible to prevent overflow
             Flexible(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
@@ -481,12 +500,12 @@ class _TransactionListItem extends ConsumerWidget {
                   ),
                 ),
                 child: Text(
-                  '${isCredit ? '+' : '-'}${CurrencyFormatter.format(transaction.amount)}',
+                  '${isCredit ? '+' : '-'}${CurrencyFormatter.formatWithCode(transaction.amount, currencyCode: transaction.currencyCode)}',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
-                      ),
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                 ),
@@ -495,9 +514,11 @@ class _TransactionListItem extends ConsumerWidget {
           ],
         ),
       ),
-    ).animate(delay: staggerDelay)
-     .fadeIn(duration: 400.ms, curve: Curves.easeOutCubic)
-     .slideX(begin: -0.2, end: 0, duration: 400.ms, curve: Curves.easeOutCubic);
+    )
+        .animate(delay: staggerDelay)
+        .fadeIn(duration: 400.ms, curve: Curves.easeOutCubic)
+        .slideX(
+            begin: -0.2, end: 0, duration: 400.ms, curve: Curves.easeOutCubic);
   }
 
   IconData _getIconForTransaction(UnifiedTransaction transaction) {

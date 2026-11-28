@@ -40,9 +40,12 @@ class SearchResult {
     if (metadata['queryMatch'] != null) {
       final query = metadata['queryMatch'] as String;
       final titleMatch = title.toLowerCase().contains(query.toLowerCase());
-      final subtitleMatch = subtitle?.toLowerCase().contains(query.toLowerCase()) ?? false;
-      final notesMatch = notes?.toLowerCase().contains(query.toLowerCase()) ?? false;
-      final categoryMatch = category?.toLowerCase().contains(query.toLowerCase()) ?? false;
+      final subtitleMatch =
+          subtitle?.toLowerCase().contains(query.toLowerCase()) ?? false;
+      final notesMatch =
+          notes?.toLowerCase().contains(query.toLowerCase()) ?? false;
+      final categoryMatch =
+          category?.toLowerCase().contains(query.toLowerCase()) ?? false;
 
       if (titleMatch) score += 10;
       if (subtitleMatch) score += 5;
@@ -175,19 +178,24 @@ class SearchProvider extends ChangeNotifier {
       final allResults = <SearchResult>[];
 
       // Search based on scope
-      if (_filter.scope == SearchScope.all || _filter.scope == SearchScope.income) {
+      if (_filter.scope == SearchScope.all ||
+          _filter.scope == SearchScope.income) {
         allResults.addAll(await _searchIncome());
       }
-      if (_filter.scope == SearchScope.all || _filter.scope == SearchScope.expenses) {
+      if (_filter.scope == SearchScope.all ||
+          _filter.scope == SearchScope.expenses) {
         allResults.addAll(await _searchExpenses());
       }
-      if (_filter.scope == SearchScope.all || _filter.scope == SearchScope.investments) {
+      if (_filter.scope == SearchScope.all ||
+          _filter.scope == SearchScope.investments) {
         allResults.addAll(await _searchInvestments());
       }
-      if (_filter.scope == SearchScope.all || _filter.scope == SearchScope.savings) {
+      if (_filter.scope == SearchScope.all ||
+          _filter.scope == SearchScope.savings) {
         allResults.addAll(await _searchSavings());
       }
-      if (_filter.scope == SearchScope.all || _filter.scope == SearchScope.debts) {
+      if (_filter.scope == SearchScope.all ||
+          _filter.scope == SearchScope.debts) {
         allResults.addAll(await _searchDebts());
       }
 
@@ -252,22 +260,27 @@ class SearchProvider extends ChangeNotifier {
       if (!matches) continue;
 
       // Apply amount filter
-      if (_filter.minAmount != null && income.amount < _filter.minAmount!) continue;
-      if (_filter.maxAmount != null && income.amount > _filter.maxAmount!) continue;
+      if (_filter.minAmount != null &&
+          (income.baseAmount ?? income.amount) < _filter.minAmount!) continue;
+      if (_filter.maxAmount != null &&
+          (income.baseAmount ?? income.amount) > _filter.maxAmount!) continue;
 
       // Apply date filter
-      if (_filter.startDate != null && income.dateEarned.isBefore(_filter.startDate!)) continue;
-      if (_filter.endDate != null && income.dateEarned.isAfter(_filter.endDate!)) continue;
+      if (_filter.startDate != null &&
+          income.dateEarned.isBefore(_filter.startDate!)) continue;
+      if (_filter.endDate != null &&
+          income.dateEarned.isAfter(_filter.endDate!)) continue;
 
       // Apply category/type filter
-      if (_filter.categories.isNotEmpty && !_filter.categories.contains(income.type)) continue;
+      if (_filter.categories.isNotEmpty &&
+          !_filter.categories.contains(income.type)) continue;
 
       results.add(SearchResult(
         id: income.id.toString(),
         type: EntityType.income,
         title: income.description,
         subtitle: income.incomeStreamName,
-        amount: income.amount,
+        amount: income.baseAmount ?? income.amount,
         date: income.dateEarned,
         category: income.type,
         notes: income.notes,
@@ -294,22 +307,27 @@ class SearchProvider extends ChangeNotifier {
       if (!matches) continue;
 
       // Apply amount filter
-      if (_filter.minAmount != null && expense.amount < _filter.minAmount!) continue;
-      if (_filter.maxAmount != null && expense.amount > _filter.maxAmount!) continue;
+      if (_filter.minAmount != null &&
+          (expense.baseAmount ?? expense.amount) < _filter.minAmount!) continue;
+      if (_filter.maxAmount != null &&
+          (expense.baseAmount ?? expense.amount) > _filter.maxAmount!) continue;
 
       // Apply date filter
-      if (_filter.startDate != null && expense.dateSpent.isBefore(_filter.startDate!)) continue;
-      if (_filter.endDate != null && expense.dateSpent.isAfter(_filter.endDate!)) continue;
+      if (_filter.startDate != null &&
+          expense.dateSpent.isBefore(_filter.startDate!)) continue;
+      if (_filter.endDate != null &&
+          expense.dateSpent.isAfter(_filter.endDate!)) continue;
 
       // Apply category filter
-      if (_filter.categories.isNotEmpty && !_filter.categories.contains(expense.category)) continue;
+      if (_filter.categories.isNotEmpty &&
+          !_filter.categories.contains(expense.category)) continue;
 
       results.add(SearchResult(
         id: expense.id.toString(),
         type: EntityType.expense,
         title: expense.description,
         subtitle: expense.vendor,
-        amount: expense.amount,
+        amount: expense.baseAmount ?? expense.amount,
         date: expense.dateSpent,
         category: expense.category,
         notes: expense.notes,
@@ -335,15 +353,20 @@ class SearchProvider extends ChangeNotifier {
       if (!matches) continue;
 
       // Apply amount filter
-      if (_filter.minAmount != null && investment.initialInvestment < _filter.minAmount!) continue;
-      if (_filter.maxAmount != null && investment.initialInvestment > _filter.maxAmount!) continue;
+      if (_filter.minAmount != null &&
+          investment.initialInvestment < _filter.minAmount!) continue;
+      if (_filter.maxAmount != null &&
+          investment.initialInvestment > _filter.maxAmount!) continue;
 
       // Apply date filter
-      if (_filter.startDate != null && investment.startDate.isBefore(_filter.startDate!)) continue;
-      if (_filter.endDate != null && investment.startDate.isAfter(_filter.endDate!)) continue;
+      if (_filter.startDate != null &&
+          investment.startDate.isBefore(_filter.startDate!)) continue;
+      if (_filter.endDate != null &&
+          investment.startDate.isAfter(_filter.endDate!)) continue;
 
       // Apply category/type filter
-      if (_filter.categories.isNotEmpty && !_filter.categories.contains(investment.type)) continue;
+      if (_filter.categories.isNotEmpty &&
+          !_filter.categories.contains(investment.type)) continue;
 
       results.add(SearchResult(
         id: investment.id.toString(),
@@ -379,15 +402,20 @@ class SearchProvider extends ChangeNotifier {
       if (!matches) continue;
 
       // Apply amount filter
-      if (_filter.minAmount != null && saving.currentBalance < _filter.minAmount!) continue;
-      if (_filter.maxAmount != null && saving.currentBalance > _filter.maxAmount!) continue;
+      if (_filter.minAmount != null &&
+          saving.currentBalance < _filter.minAmount!) continue;
+      if (_filter.maxAmount != null &&
+          saving.currentBalance > _filter.maxAmount!) continue;
 
       // Apply date filter
-      if (_filter.startDate != null && saving.openingDate.isBefore(_filter.startDate!)) continue;
-      if (_filter.endDate != null && saving.openingDate.isAfter(_filter.endDate!)) continue;
+      if (_filter.startDate != null &&
+          saving.openingDate.isBefore(_filter.startDate!)) continue;
+      if (_filter.endDate != null &&
+          saving.openingDate.isAfter(_filter.endDate!)) continue;
 
       // Apply category/type filter
-      if (_filter.categories.isNotEmpty && !_filter.categories.contains(saving.type)) continue;
+      if (_filter.categories.isNotEmpty &&
+          !_filter.categories.contains(saving.type)) continue;
 
       results.add(SearchResult(
         id: saving.id.toString(),
@@ -421,12 +449,16 @@ class SearchProvider extends ChangeNotifier {
       if (!matches) continue;
 
       // Apply amount filter
-      if (_filter.minAmount != null && creditor.amountOwed < _filter.minAmount!) continue;
-      if (_filter.maxAmount != null && creditor.amountOwed > _filter.maxAmount!) continue;
+      if (_filter.minAmount != null && creditor.amountOwed < _filter.minAmount!)
+        continue;
+      if (_filter.maxAmount != null && creditor.amountOwed > _filter.maxAmount!)
+        continue;
 
       // Apply date filter
-      if (_filter.startDate != null && creditor.borrowDate.isBefore(_filter.startDate!)) continue;
-      if (_filter.endDate != null && creditor.borrowDate.isAfter(_filter.endDate!)) continue;
+      if (_filter.startDate != null &&
+          creditor.borrowDate.isBefore(_filter.startDate!)) continue;
+      if (_filter.endDate != null &&
+          creditor.borrowDate.isAfter(_filter.endDate!)) continue;
 
       results.add(SearchResult(
         id: 'creditor_${creditor.id}',
@@ -455,12 +487,16 @@ class SearchProvider extends ChangeNotifier {
       if (!matches) continue;
 
       // Apply amount filter
-      if (_filter.minAmount != null && debtor.amountOwed < _filter.minAmount!) continue;
-      if (_filter.maxAmount != null && debtor.amountOwed > _filter.maxAmount!) continue;
+      if (_filter.minAmount != null && debtor.amountOwed < _filter.minAmount!)
+        continue;
+      if (_filter.maxAmount != null && debtor.amountOwed > _filter.maxAmount!)
+        continue;
 
       // Apply date filter
-      if (_filter.startDate != null && debtor.lentDate.isBefore(_filter.startDate!)) continue;
-      if (_filter.endDate != null && debtor.lentDate.isAfter(_filter.endDate!)) continue;
+      if (_filter.startDate != null &&
+          debtor.lentDate.isBefore(_filter.startDate!)) continue;
+      if (_filter.endDate != null && debtor.lentDate.isAfter(_filter.endDate!))
+        continue;
 
       results.add(SearchResult(
         id: 'debtor_${debtor.id}',
@@ -514,11 +550,13 @@ class SearchProvider extends ChangeNotifier {
     _history.removeWhere((item) => item.query == query);
 
     // Add new search to beginning
-    _history.insert(0, SearchHistory(
-      query: query,
-      timestamp: DateTime.now(),
-      resultCount: resultCount,
-    ));
+    _history.insert(
+        0,
+        SearchHistory(
+          query: query,
+          timestamp: DateTime.now(),
+          resultCount: resultCount,
+        ));
 
     // Keep only last 20 searches
     if (_history.length > 20) {
@@ -610,7 +648,9 @@ class SearchProvider extends ChangeNotifier {
     switch (filterType) {
       case 'today':
         startDate = DateTime(now.year, now.month, now.day);
-        endDate = startDate.add(const Duration(days: 1)).subtract(const Duration(milliseconds: 1));
+        endDate = startDate
+            .add(const Duration(days: 1))
+            .subtract(const Duration(milliseconds: 1));
         break;
       case 'week':
         startDate = now.subtract(const Duration(days: 7));
@@ -618,11 +658,13 @@ class SearchProvider extends ChangeNotifier {
         break;
       case 'month':
         startDate = DateTime(now.year, now.month, 1);
-        endDate = DateTime(now.year, now.month + 1, 1).subtract(const Duration(milliseconds: 1));
+        endDate = DateTime(now.year, now.month + 1, 1)
+            .subtract(const Duration(milliseconds: 1));
         break;
       case 'year':
         startDate = DateTime(now.year, 1, 1);
-        endDate = DateTime(now.year + 1, 1, 1).subtract(const Duration(milliseconds: 1));
+        endDate = DateTime(now.year + 1, 1, 1)
+            .subtract(const Duration(milliseconds: 1));
         break;
     }
 

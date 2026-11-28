@@ -8,6 +8,7 @@ void main() {
   IncomeData income({
     required int id,
     required int amount,
+    double? baseAmount,
     int? accountId = 1,
     int? entityId,
   }) {
@@ -16,6 +17,7 @@ void main() {
       entityId: entityId,
       dateEarned: now,
       amount: amount.toDouble(),
+      baseAmount: baseAmount,
       description: 'Income $id',
       type: 'salary',
       status: 'received',
@@ -32,6 +34,7 @@ void main() {
   ExpenseData expense({
     required int id,
     required int amount,
+    double? baseAmount,
     int? accountId = 1,
     int? entityId,
   }) {
@@ -40,6 +43,7 @@ void main() {
       entityId: entityId,
       dateSpent: now,
       amount: amount.toDouble(),
+      baseAmount: baseAmount,
       description: 'Expense $id',
       category: 'other',
       method: 'cash',
@@ -161,6 +165,43 @@ void main() {
     );
     expect(personal, closeTo(1100, 0.001));
     expect(business, closeTo(1500, 0.001));
+  });
+
+  group('stored base amount', () {
+    test('uses baseAmount instead of the original foreign-currency amount', () {
+      final result = balance(
+        openingBalance: 0,
+        // USD 100 recorded with a 3650 rate = UGX 365,000.
+        incomes: [income(id: 1, amount: 100, baseAmount: 365000)],
+        // USD 20 expense = UGX 73,000.
+        expenses: [expense(id: 1, amount: 20, baseAmount: 73000)],
+      );
+      expect(result, closeTo(292000, 0.001));
+    });
+
+    test('legacy rows without a base amount fall back to the raw amount', () {
+      final result = balance(
+        openingBalance: 1000,
+        incomes: [income(id: 1, amount: 500)],
+        expenses: [expense(id: 1, amount: 200)],
+      );
+      expect(result, closeTo(1300, 0.001));
+    });
+
+    test('mixed legacy and foreign rows sum in one currency', () {
+      final result = balance(
+        openingBalance: 0,
+        incomes: [
+          income(id: 1, amount: 100000), // legacy UGX
+          income(id: 2, amount: 100, baseAmount: 365000), // USD 100
+        ],
+        expenses: [
+          expense(id: 1, amount: 50000), // legacy UGX
+          expense(id: 2, amount: 10, baseAmount: 36500), // USD 10
+        ],
+      );
+      expect(result, closeTo(378500, 0.001));
+    });
   });
 
   test('computeBalances derives a map for every account', () {

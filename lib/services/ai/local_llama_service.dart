@@ -79,13 +79,13 @@ class LocalLlamaService {
 
   /// Alternative model options with their URLs
   Map<String, String> get availableModels => {
-    'Stable LM 2 1B (Recommended, ~1GB)':
-        'https://huggingface.co/stabilityai/stablelm-2-1b-chat/resolve/main/stablelm-2-1b-chat.Q8_0.gguf',
-    'Phi-3 Mini 4K (~2GB)':
-        'https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q8.gguf',
-    'Gemma 2 2B (~1.6GB)':
-        'https://huggingface.co/google/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q8_0.gguf',
-  };
+        'Stable LM 2 1B (Recommended, ~1GB)':
+            'https://huggingface.co/stabilityai/stablelm-2-1b-chat/resolve/main/stablelm-2-1b-chat.Q8_0.gguf',
+        'Phi-3 Mini 4K (~2GB)':
+            'https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q8.gguf',
+        'Gemma 2 2B (~1.6GB)':
+            'https://huggingface.co/google/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q8_0.gguf',
+      };
 
   /// Generate financial advice
   Stream<String> generateFinancialAdvice({
@@ -120,7 +120,8 @@ Based on general financial principles:
 Would you like more specific guidance on building your emergency fund?''';
     }
 
-    if (lowerQuestion.contains('invest') || lowerQuestion.contains('investment')) {
+    if (lowerQuestion.contains('invest') ||
+        lowerQuestion.contains('investment')) {
       return '''**Investment Guidance**
 
 Here are some key principles to consider:
@@ -134,7 +135,9 @@ Here are some key principles to consider:
 Note: This is general educational content, not personalized financial advice.''';
     }
 
-    if (lowerQuestion.contains('debt') || lowerQuestion.contains('loan') || lowerQuestion.contains('credit')) {
+    if (lowerQuestion.contains('debt') ||
+        lowerQuestion.contains('loan') ||
+        lowerQuestion.contains('credit')) {
       return '''**Debt Management Strategy**
 
 Two popular approaches:
@@ -211,46 +214,61 @@ IMPORTANT: You are providing general financial education, not professional finan
 
       // Income
       final incomes = await db.select(db.incomes).get();
-      final currentMonthIncomes = incomes.where((i) =>
-          i.dateEarned.year == currentMonth.year &&
-          i.dateEarned.month == currentMonth.month).toList();
-      final totalIncome = currentMonthIncomes.fold<double>(0, (sum, i) => sum + i.amount);
+      final currentMonthIncomes = incomes
+          .where((i) =>
+              i.dateEarned.year == currentMonth.year &&
+              i.dateEarned.month == currentMonth.month)
+          .toList();
+      final totalIncome = currentMonthIncomes.fold<double>(
+          0, (sum, i) => sum + (i.baseAmount ?? i.amount));
 
       // Expenses
       final expenses = await db.select(db.expenses).get();
-      final currentMonthExpenses = expenses.where((e) =>
-          e.dateSpent.year == currentMonth.year &&
-          e.dateSpent.month == currentMonth.month).toList();
-      final totalExpenses = currentMonthExpenses.fold<double>(0, (sum, e) => sum + e.amount);
+      final currentMonthExpenses = expenses
+          .where((e) =>
+              e.dateSpent.year == currentMonth.year &&
+              e.dateSpent.month == currentMonth.month)
+          .toList();
+      final totalExpenses = currentMonthExpenses.fold<double>(
+          0, (sum, e) => sum + (e.baseAmount ?? e.amount));
 
       // Savings
       final savings = await db.select(db.savingsAccounts).get();
-      final totalSavings = savings.fold<double>(0, (sum, s) => sum + s.currentBalance);
+      final totalSavings =
+          savings.fold<double>(0, (sum, s) => sum + s.currentBalance);
 
       // Investments
       final investments = await db.select(db.investments).get();
-      final totalInvested = investments.fold<double>(0, (sum, i) => sum + i.initialInvestment);
+      final totalInvested =
+          investments.fold<double>(0, (sum, i) => sum + i.initialInvestment);
 
       // Debts
       final creditors = await db.select(db.creditors).get();
-      final totalDebt = creditors.fold<double>(0, (sum, c) => sum + (c.amountOwed - c.amountPaid));
+      final totalDebt = creditors.fold<double>(
+          0, (sum, c) => sum + (c.amountOwed - c.amountPaid));
 
       buffer.writeln('=== USER FINANCIAL SNAPSHOT ===');
       buffer.writeln('');
 
       if (totalIncome > 0) {
-        buffer.writeln('Monthly Income: ${CurrencyFormatter.format(totalIncome)}');
+        buffer.writeln(
+            'Monthly Income: ${CurrencyFormatter.format(totalIncome)}');
       }
       if (totalExpenses > 0) {
-        buffer.writeln('Monthly Expenses: ${CurrencyFormatter.format(totalExpenses)}');
-        final savingsRate = totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome * 100) : 0.0;
+        buffer.writeln(
+            'Monthly Expenses: ${CurrencyFormatter.format(totalExpenses)}');
+        final savingsRate = totalIncome > 0
+            ? ((totalIncome - totalExpenses) / totalIncome * 100)
+            : 0.0;
         buffer.writeln('Savings Rate: ${savingsRate.toStringAsFixed(1)}%');
       }
       if (totalSavings > 0) {
-        buffer.writeln('Total Savings: ${CurrencyFormatter.format(totalSavings)}');
+        buffer.writeln(
+            'Total Savings: ${CurrencyFormatter.format(totalSavings)}');
       }
       if (totalInvested > 0) {
-        buffer.writeln('Total Investments: ${CurrencyFormatter.format(totalInvested)}');
+        buffer.writeln(
+            'Total Investments: ${CurrencyFormatter.format(totalInvested)}');
       }
       if (totalDebt > 0) {
         buffer.writeln('Total Debt: ${CurrencyFormatter.format(totalDebt)}');

@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../services/database/drift_service.dart';
 
 class TransactionItem extends ConsumerWidget {
@@ -16,6 +17,9 @@ class TransactionItem extends ConsumerWidget {
   final String category;
   final bool isIncoming;
 
+  /// Currency of [amount] as entered; shown on the row label.
+  final String currencyCode;
+
   const TransactionItem({
     super.key,
     required this.id,
@@ -25,6 +29,7 @@ class TransactionItem extends ConsumerWidget {
     required this.description,
     required this.category,
     required this.isIncoming,
+    this.currencyCode = 'UGX',
   });
 
   @override
@@ -94,8 +99,12 @@ class TransactionItem extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
-                          isIncoming ? Icons.arrow_downward : Icons.arrow_upward,
-                          color: isIncoming ? AppColors.secondaryGreen : AppColors.primaryRed,
+                          isIncoming
+                              ? Icons.arrow_downward
+                              : Icons.arrow_upward,
+                          color: isIncoming
+                              ? AppColors.secondaryGreen
+                              : AppColors.primaryRed,
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -158,10 +167,13 @@ class TransactionItem extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            _formatCurrency(amount),
+                            CurrencyFormatter.formatWithCode(amount,
+                                currencyCode: currencyCode),
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: isIncoming ? AppColors.secondaryGreen : AppColors.primaryRed,
+                              color: isIncoming
+                                  ? AppColors.secondaryGreen
+                                  : AppColors.primaryRed,
                             ),
                           ),
                           Text(
@@ -179,15 +191,9 @@ class TransactionItem extends ConsumerWidget {
             ),
           ),
         ),
-      ).animate().fadeIn(duration: 300.ms, curve: Curves.easeOutCubic).slideX(begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
+      ).animate().fadeIn(duration: 300.ms, curve: Curves.easeOutCubic).slideX(
+          begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
     );
-  }
-
-  String _formatCurrency(double amount) {
-    return 'UGX ${amount.toStringAsFixed(0).replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]},',
-        )}';
   }
 
   String _formatCategory(String category) {
@@ -202,8 +208,10 @@ class TransactionItem extends ConsumerWidget {
       }
     }
     final result = buffer.toString();
-    return result.split(' ')
-        .map((word) => word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
+    return result
+        .split(' ')
+        .map((word) =>
+            word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1))
         .join(' ');
   }
 
@@ -292,10 +300,13 @@ class TransactionItem extends ConsumerWidget {
 
             // Amount
             Text(
-              _formatCurrency(amount),
+              CurrencyFormatter.formatWithCode(amount,
+                  currencyCode: currencyCode),
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: isIncoming ? AppColors.secondaryGreen : AppColors.primaryRed,
+                    color: isIncoming
+                        ? AppColors.secondaryGreen
+                        : AppColors.primaryRed,
                   ),
             ),
             const SizedBox(height: 8),
@@ -312,7 +323,9 @@ class TransactionItem extends ConsumerWidget {
               child: Text(
                 isIncoming ? 'Income' : 'Expense',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: isIncoming ? AppColors.secondaryGreen : AppColors.primaryRed,
+                      color: isIncoming
+                          ? AppColors.secondaryGreen
+                          : AppColors.primaryRed,
                       fontWeight: FontWeight.bold,
                     ),
               ),

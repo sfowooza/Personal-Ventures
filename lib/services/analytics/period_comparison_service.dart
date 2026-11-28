@@ -29,10 +29,13 @@ class PeriodComparison {
 
   /// Income went up (good)
   bool get incomeImproved => incomeDelta > 0;
+
   /// Expenses went down (good)
   bool get expensesImproved => expenseDelta < 0;
+
   /// Savings rate went up (good)
   bool get savingsRateImproved => savingsRateDelta > 0;
+
   /// Net worth went up (good)
   bool get netWorthImproved => netWorthDelta > 0;
 
@@ -73,10 +76,14 @@ class PeriodComparisonService {
     late final double prevLiabilities;
 
     await Future.wait([
-      _sumIncome(db, currentStart, currentEnd, entityId).then((v) => curIncome = v),
-      _sumExpenses(db, currentStart, currentEnd, entityId).then((v) => curExpenses = v),
-      _sumIncome(db, previousStart, previousEnd, entityId).then((v) => prevIncome = v),
-      _sumExpenses(db, previousStart, previousEnd, entityId).then((v) => prevExpenses = v),
+      _sumIncome(db, currentStart, currentEnd, entityId)
+          .then((v) => curIncome = v),
+      _sumExpenses(db, currentStart, currentEnd, entityId)
+          .then((v) => curExpenses = v),
+      _sumIncome(db, previousStart, previousEnd, entityId)
+          .then((v) => prevIncome = v),
+      _sumExpenses(db, previousStart, previousEnd, entityId)
+          .then((v) => prevExpenses = v),
       _sumAssets(db, entityId).then((v) => curAssets = v),
       _sumLiabilities(db, entityId).then((v) => curLiabilities = v),
       // Assets and liabilities are point-in-time, so previous period
@@ -87,12 +94,10 @@ class PeriodComparisonService {
       Future.value(0.0).then((v) => prevLiabilities = v),
     ]);
 
-    final curSavingsRate = curIncome > 0
-        ? ((curIncome - curExpenses) / curIncome * 100)
-        : 0.0;
-    final prevSavingsRate = prevIncome > 0
-        ? ((prevIncome - prevExpenses) / prevIncome * 100)
-        : 0.0;
+    final curSavingsRate =
+        curIncome > 0 ? ((curIncome - curExpenses) / curIncome * 100) : 0.0;
+    final prevSavingsRate =
+        prevIncome > 0 ? ((prevIncome - prevExpenses) / prevIncome * 100) : 0.0;
 
     return PeriodComparison(
       currentIncome: curIncome,
@@ -112,16 +117,21 @@ class PeriodComparisonService {
     DateTime end,
     int? entityId,
   ) async {
+    final baseAmount = CustomExpression<double>(
+      'COALESCE(base_amount, amount)',
+    );
     final q = db.selectOnly(db.incomes)
-      ..addColumns([db.incomes.amount.sum()])
-      ..where(db.incomes.dateEarned.isBiggerThanValue(start.subtract(const Duration(days: 1))) &
-          db.incomes.dateEarned.isSmallerThanValue(end.add(const Duration(days: 1))) &
+      ..addColumns([baseAmount.sum()])
+      ..where(db.incomes.dateEarned
+              .isBiggerThanValue(start.subtract(const Duration(days: 1))) &
+          db.incomes.dateEarned
+              .isSmallerThanValue(end.add(const Duration(days: 1))) &
           db.incomes.status.equals(IncomeStatus.received.name) &
           (entityId == null
               ? db.incomes.entityId.isNull()
               : db.incomes.entityId.equals(entityId)));
     final row = await q.getSingle();
-    return row.read(db.incomes.amount.sum()) ?? 0;
+    return row.read(baseAmount.sum()) ?? 0;
   }
 
   static Future<double> _sumExpenses(
@@ -130,15 +140,20 @@ class PeriodComparisonService {
     DateTime end,
     int? entityId,
   ) async {
+    final baseAmount = CustomExpression<double>(
+      'COALESCE(base_amount, amount)',
+    );
     final q = db.selectOnly(db.expenses)
-      ..addColumns([db.expenses.amount.sum()])
-      ..where(db.expenses.dateSpent.isBiggerThanValue(start.subtract(const Duration(days: 1))) &
-          db.expenses.dateSpent.isSmallerThanValue(end.add(const Duration(days: 1))) &
+      ..addColumns([baseAmount.sum()])
+      ..where(db.expenses.dateSpent
+              .isBiggerThanValue(start.subtract(const Duration(days: 1))) &
+          db.expenses.dateSpent
+              .isSmallerThanValue(end.add(const Duration(days: 1))) &
           (entityId == null
               ? db.expenses.entityId.isNull()
               : db.expenses.entityId.equals(entityId)));
     final row = await q.getSingle();
-    return row.read(db.expenses.amount.sum()) ?? 0;
+    return row.read(baseAmount.sum()) ?? 0;
   }
 
   static Future<double> _sumAssets(AppDatabase db, int? entityId) async {

@@ -81,7 +81,8 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                 filled: true,
                 fillColor: theme.colorScheme.surfaceContainerHighest,
               ),
-              onChanged: (value) => setState(() => _searchQuery = value.toLowerCase()),
+              onChanged: (value) =>
+                  setState(() => _searchQuery = value.toLowerCase()),
             ),
           ),
 
@@ -99,7 +100,7 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
               final filteredExpenses = _filterAndSortExpenses(allExpenses);
               final totalExpense = filteredExpenses.fold<double>(
                 0,
-                (sum, e) => sum + e.amount,
+                (sum, e) => sum + (e.baseAmount ?? e.amount),
               );
               final count = filteredExpenses.length;
 
@@ -141,10 +142,10 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
           Expanded(
             child: StreamBuilder(
               stream: (db.select(db.expenses)
-                  ..where((tbl) => entityId == null
-                      ? tbl.entityId.isNull()
-                      : tbl.entityId.equals(entityId!)))
-                .watch(),
+                    ..where((tbl) => entityId == null
+                        ? tbl.entityId.isNull()
+                        : tbl.entityId.equals(entityId!)))
+                  .watch(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -162,7 +163,10 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                           Icons.money_off,
                           size: 64,
                           color: theme.colorScheme.outlineVariant,
-                        ).animate().fadeIn(duration: 500.ms).scale(begin: const Offset(0.9, 0.9)),
+                        )
+                            .animate()
+                            .fadeIn(duration: 500.ms)
+                            .scale(begin: const Offset(0.9, 0.9)),
                         const SizedBox(height: 16),
                         Text(
                           'No expenses recorded',
@@ -189,7 +193,10 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                         .animate(delay: (index * 80).ms)
                         .fadeIn(duration: AppTheme.normalAnimation)
                         .slideX(
-                            begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
+                            begin: -0.2,
+                            end: 0,
+                            duration: 300.ms,
+                            curve: Curves.easeOutCubic);
                   },
                 );
               },
@@ -228,7 +235,8 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
     }
 
     if (_filterCategory != null) {
-      filtered = filtered.where((e) => e.category == _filterCategory!.name).toList();
+      filtered =
+          filtered.where((e) => e.category == _filterCategory!.name).toList();
     }
 
     switch (_sortOption) {
@@ -239,10 +247,12 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
         filtered.sort((a, b) => a.dateSpent.compareTo(b.dateSpent));
         break;
       case ExpenseSortOption.amountDesc:
-        filtered.sort((a, b) => b.amount.compareTo(a.amount));
+        filtered.sort((a, b) =>
+            (b.baseAmount ?? b.amount).compareTo(a.baseAmount ?? a.amount));
         break;
       case ExpenseSortOption.amountAsc:
-        filtered.sort((a, b) => a.amount.compareTo(b.amount));
+        filtered.sort((a, b) =>
+            (a.baseAmount ?? a.amount).compareTo(b.baseAmount ?? b.amount));
         break;
       case ExpenseSortOption.category:
         filtered.sort((a, b) => a.category.compareTo(b.category));
@@ -318,7 +328,9 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
               ListTile(
                 leading: const Icon(Icons.filter_alt_off),
                 title: const Text('All Categories'),
-                trailing: _filterCategory == null ? const Icon(Icons.check, color: AppColors.incomeColor) : null,
+                trailing: _filterCategory == null
+                    ? const Icon(Icons.check, color: AppColors.incomeColor)
+                    : null,
                 onTap: () {
                   setState(() => _filterCategory = null);
                   Navigator.pop(context);
@@ -328,7 +340,9 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                 return ListTile(
                   leading: const Icon(Icons.category),
                   title: Text(category.displayName),
-                  trailing: _filterCategory == category ? const Icon(Icons.check, color: AppColors.incomeColor) : null,
+                  trailing: _filterCategory == category
+                      ? const Icon(Icons.check, color: AppColors.incomeColor)
+                      : null,
                   onTap: () {
                     setState(() => _filterCategory = category);
                     Navigator.pop(context);
@@ -414,7 +428,9 @@ class _SortTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       title: Text(label),
-      trailing: selected ? const Icon(Icons.check, color: AppColors.incomeColor) : null,
+      trailing: selected
+          ? const Icon(Icons.check, color: AppColors.incomeColor)
+          : null,
       onTap: onTap,
     );
   }
@@ -492,7 +508,8 @@ class _ExpenseCard extends ConsumerWidget {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (expense.vendor != null && expense.vendor!.isNotEmpty)
+                          if (expense.vendor != null &&
+                              expense.vendor!.isNotEmpty)
                             Text(
                               expense.vendor!,
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -515,7 +532,8 @@ class _ExpenseCard extends ConsumerWidget {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primaryContainer,
                         borderRadius: BorderRadius.circular(8),
@@ -530,7 +548,8 @@ class _ExpenseCard extends ConsumerWidget {
                     if (expense.isPlanned) ...[
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: AppColors.primaryBlue.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
@@ -629,7 +648,8 @@ class _ExpenseCard extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Expense'),
-        content: Text('Are you sure you want to delete "${expense.description}"?'),
+        content:
+            Text('Are you sure you want to delete "${expense.description}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -649,7 +669,8 @@ class _ExpenseCard extends ConsumerWidget {
 
     if (confirmed == true) {
       final db = DriftService.instance;
-      await (db.delete(db.expenses)..where((tbl) => tbl.id.equals(expense.id))).go();
+      await (db.delete(db.expenses)..where((tbl) => tbl.id.equals(expense.id)))
+          .go();
 
       await ref.read(stateRefreshServiceProvider).refreshAll(ref);
 

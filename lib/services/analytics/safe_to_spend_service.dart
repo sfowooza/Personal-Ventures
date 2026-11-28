@@ -139,7 +139,8 @@ class SafeToSpendService {
       if (nextDue != null &&
           nextDue.isAfter(now.subtract(const Duration(days: 1))) &&
           nextDue.isBefore(sevenDaysLater)) {
-        total += expense.amount;
+        // Bills are UGX totals; legacy rows fall back to their raw amount.
+        total += expense.baseAmount ?? expense.amount;
       }
     }
     return total;

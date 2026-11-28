@@ -100,7 +100,7 @@ class NotificationScheduler {
 
       final totalIncome = incomes.fold<double>(
         0,
-        (sum, income) => sum + income.amount,
+        (sum, income) => sum + (income.baseAmount ?? income.amount),
       );
 
       // Get today's expenses
@@ -114,7 +114,7 @@ class NotificationScheduler {
 
       final totalExpense = expenses.fold<double>(
         0,
-        (sum, expense) => sum + expense.amount,
+        (sum, expense) => sum + (expense.baseAmount ?? expense.amount),
       );
 
       // Schedule the daily summary
@@ -166,7 +166,7 @@ class NotificationScheduler {
 
       final totalIncome = incomes.fold<double>(
         0,
-        (sum, income) => sum + income.amount,
+        (sum, income) => sum + (income.baseAmount ?? income.amount),
       );
 
       // Get this week's expenses
@@ -180,7 +180,7 @@ class NotificationScheduler {
 
       final totalExpense = expenses.fold<double>(
         0,
-        (sum, expense) => sum + expense.amount,
+        (sum, expense) => sum + (expense.baseAmount ?? expense.amount),
       );
 
       // Schedule the weekly summary
@@ -239,7 +239,7 @@ class NotificationScheduler {
 
       final totalIncome = incomes.fold<double>(
         0,
-        (sum, income) => sum + income.amount,
+        (sum, income) => sum + (income.baseAmount ?? income.amount),
       );
 
       // Get this month's expenses
@@ -253,7 +253,7 @@ class NotificationScheduler {
 
       final totalExpense = expenses.fold<double>(
         0,
-        (sum, expense) => sum + expense.amount,
+        (sum, expense) => sum + (expense.baseAmount ?? expense.amount),
       );
 
       // Schedule the monthly summary
