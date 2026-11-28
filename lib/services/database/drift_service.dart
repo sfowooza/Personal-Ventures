@@ -13,7 +13,8 @@ class Incomes extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   IntColumn get userId => integer().nullable()(); // null = legacy/default user
-  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+  IntColumn get entityId =>
+      integer().nullable()(); // null=personal, businessId=business
 
   DateTimeColumn get dateEarned => dateTime()();
   DateTimeColumn get expectedDate => dateTime().nullable()();
@@ -29,13 +30,18 @@ class Incomes extends Table {
   TextColumn get transactionReference => text().nullable()();
 
   TextColumn get notes => text().nullable()();
-  TextColumn get tags => text().map(const TagConverter())(); // JSON encoded list
+  TextColumn get tags =>
+      text().map(const TagConverter())(); // JSON encoded list
 
   BoolColumn get isRecurring => boolean()();
   IntColumn get recurringDay => integer().nullable()();
-  TextColumn get recurringFrequency => text().nullable()(); // RecurringFrequency enum as string
+  TextColumn get recurringFrequency =>
+      text().nullable()(); // RecurringFrequency enum as string
 
-  TextColumn get receiptPaths => text().map(const TagConverter())(); // JSON encoded list
+  TextColumn get receiptPaths =>
+      text().map(const TagConverter())(); // JSON encoded list
+
+  IntColumn get accountId => integer().nullable()(); // linked wallet/account
 
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -47,7 +53,8 @@ class Expenses extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   IntColumn get userId => integer().nullable()(); // null = legacy/default user
-  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+  IntColumn get entityId =>
+      integer().nullable()(); // null=personal, businessId=business
 
   DateTimeColumn get dateSpent => dateTime()();
   RealColumn get amount => real()();
@@ -71,6 +78,8 @@ class Expenses extends Table {
 
   TextColumn get receiptPaths => text().map(const TagConverter())();
 
+  IntColumn get accountId => integer().nullable()(); // linked wallet/account
+
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 }
@@ -81,7 +90,8 @@ class Investments extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   IntColumn get userId => integer().nullable()(); // null = legacy/default user
-  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+  IntColumn get entityId =>
+      integer().nullable()(); // null=personal, businessId=business
 
   TextColumn get name => text()();
   TextColumn get type => text()(); // InvestmentType enum as string
@@ -98,7 +108,8 @@ class Investments extends Table {
   TextColumn get institution => text().nullable()();
   TextColumn get accountNumber => text().nullable()();
   RealColumn get interestRate => real().nullable()();
-  TextColumn get interestFrequency => text().nullable()(); // InterestFrequency enum as string
+  TextColumn get interestFrequency =>
+      text().nullable()(); // InterestFrequency enum as string
 
   TextColumn get notes => text().nullable()();
   TextColumn get documents => text().map(const TagConverter())();
@@ -113,7 +124,8 @@ class SavingsAccounts extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   IntColumn get userId => integer().nullable()(); // null = legacy/default user
-  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+  IntColumn get entityId =>
+      integer().nullable()(); // null=personal, businessId=business
 
   TextColumn get accountName => text()();
   TextColumn get type => text()(); // SavingsType enum as string
@@ -124,12 +136,14 @@ class SavingsAccounts extends Table {
   RealColumn get targetAmount => real()();
 
   RealColumn get interestRate => real().nullable()();
-  TextColumn get interestFrequency => text().nullable()(); // InterestFrequency enum as string
+  TextColumn get interestFrequency =>
+      text().nullable()(); // InterestFrequency enum as string
 
   DateTimeColumn get openingDate => dateTime()();
   DateTimeColumn get maturityDate => dateTime().nullable()();
 
-  TextColumn get status => text().withDefault(const Constant('active'))(); // SavingsStatus enum as string
+  TextColumn get status => text()
+      .withDefault(const Constant('active'))(); // SavingsStatus enum as string
   BoolColumn get isActive => boolean()();
   TextColumn get notes => text().nullable()();
 
@@ -143,7 +157,8 @@ class Creditors extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   IntColumn get userId => integer().nullable()(); // null = legacy/default user
-  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+  IntColumn get entityId =>
+      integer().nullable()(); // null=personal, businessId=business
 
   TextColumn get name => text()();
   TextColumn get contactInfo => text().nullable()();
@@ -156,8 +171,10 @@ class Creditors extends Table {
   DateTimeColumn get dueDate => dateTime().nullable()();
 
   RealColumn get interestRate => real().nullable()();
-  TextColumn get interestType => text().nullable()(); // InterestType enum as string
-  TextColumn get paymentFrequency => text().nullable()(); // PaymentFrequency enum as string
+  TextColumn get interestType =>
+      text().nullable()(); // InterestType enum as string
+  TextColumn get paymentFrequency =>
+      text().nullable()(); // PaymentFrequency enum as string
 
   RealColumn get installmentAmount => real().nullable()();
   TextColumn get status => text()(); // DebtStatus enum as string
@@ -175,7 +192,8 @@ class Debtors extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   IntColumn get userId => integer().nullable()(); // null = legacy/default user
-  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+  IntColumn get entityId =>
+      integer().nullable()(); // null=personal, businessId=business
 
   TextColumn get name => text()();
   TextColumn get contactInfo => text().nullable()();
@@ -226,7 +244,8 @@ class Businesses extends Table {
   IntColumn get userId => integer().nullable()(); // null = legacy/default user
 
   TextColumn get name => text()();
-  TextColumn get type => text()(); // BusinessType enum: retail, service, manufacturing, agriculture, other
+  TextColumn get type =>
+      text()(); // BusinessType enum: retail, service, manufacturing, agriculture, other
   TextColumn get description => text().nullable()();
 
   // Financial tracking
@@ -241,7 +260,8 @@ class Businesses extends Table {
   TextColumn get taxId => text().nullable()();
 
   // Status
-  TextColumn get status => text().withDefault(const Constant('active'))(); // BusinessStatus: active, inactive, closed
+  TextColumn get status => text().withDefault(
+      const Constant('active'))(); // BusinessStatus: active, inactive, closed
 
   // Metadata
   TextColumn get notes => text().nullable()();
@@ -290,7 +310,8 @@ class AIInsights extends Table {
   BoolColumn get isRead => boolean()();
   BoolColumn get isActioned => boolean()();
 
-  TextColumn get actions => text().map(const TagConverter())(); // JSON encoded list
+  TextColumn get actions =>
+      text().map(const TagConverter())(); // JSON encoded list
 
   DateTimeColumn get createdAt => dateTime()();
 }
@@ -353,7 +374,8 @@ class FinancialYears extends Table {
   DateTimeColumn get startDate => dateTime()(); // Year start date
   DateTimeColumn get endDate => dateTime()(); // Year end date
 
-  TextColumn get status => text()(); // FinancialYearStatus: active, closed, archived
+  TextColumn get status =>
+      text()(); // FinancialYearStatus: active, closed, archived
 
   // Financial summary for the year
   RealColumn get totalIncome => real().withDefault(const Constant(0))();
@@ -361,13 +383,17 @@ class FinancialYears extends Table {
   RealColumn get netProfit => real().withDefault(const Constant(0))();
 
   // Metadata
-  DateTimeColumn get closedAt => dateTime().nullable()(); // When the year was closed
+  DateTimeColumn get closedAt =>
+      dateTime().nullable()(); // When the year was closed
   TextColumn get closedBy => text().nullable()(); // User identifier or note
-  TextColumn get notes => text().nullable()(); // Any notes about the financial year
+  TextColumn get notes =>
+      text().nullable()(); // Any notes about the financial year
 
   // Encrypted data storage for closed years
-  TextColumn get encryptedData => text().nullable()(); // Encrypted JSON of all year data
-  TextColumn get dataChecksum => text().nullable()(); // For data integrity verification
+  TextColumn get encryptedData =>
+      text().nullable()(); // Encrypted JSON of all year data
+  TextColumn get dataChecksum =>
+      text().nullable()(); // For data integrity verification
 
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -379,15 +405,23 @@ class FinancialYears extends Table {
 class NetWorthHistory extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  DateTimeColumn get snapshotDate => dateTime()(); // The day this snapshot was taken
-  RealColumn get totalAssets => real().withDefault(const Constant(0))(); // savings + investments
-  RealColumn get totalLiabilities => real().withDefault(const Constant(0))(); // debts owed
-  RealColumn get netWorth => real().withDefault(const Constant(0))(); // assets - liabilities
-  RealColumn get totalIncome => real().withDefault(const Constant(0))(); // period income
-  RealColumn get totalExpenses => real().withDefault(const Constant(0))(); // period expenses
-  RealColumn get savingsRate => real().withDefault(const Constant(0))(); // % saved
+  DateTimeColumn get snapshotDate =>
+      dateTime()(); // The day this snapshot was taken
+  RealColumn get totalAssets =>
+      real().withDefault(const Constant(0))(); // savings + investments
+  RealColumn get totalLiabilities =>
+      real().withDefault(const Constant(0))(); // debts owed
+  RealColumn get netWorth =>
+      real().withDefault(const Constant(0))(); // assets - liabilities
+  RealColumn get totalIncome =>
+      real().withDefault(const Constant(0))(); // period income
+  RealColumn get totalExpenses =>
+      real().withDefault(const Constant(0))(); // period expenses
+  RealColumn get savingsRate =>
+      real().withDefault(const Constant(0))(); // % saved
 
-  IntColumn get entityId => integer().nullable()(); // null=personal, businessId=business
+  IntColumn get entityId =>
+      integer().nullable()(); // null=personal, businessId=business
   IntColumn get userId => integer().nullable()(); // for multi-user support
 
   DateTimeColumn get createdAt => dateTime()();
@@ -402,12 +436,62 @@ class TransactionRules extends Table {
   TextColumn get name => text()(); // Rule name, e.g., "MTN Airtime"
   TextColumn get ruleType => text()(); // 'income' or 'expense'
   TextColumn get conditions => text()(); // JSON: [{field, operator, value}]
-  TextColumn get actions => text()(); // JSON: {category, subcategory, tags, description}
-  IntColumn get priority => integer().withDefault(const Constant(0))(); // higher = first
+  TextColumn get actions =>
+      text()(); // JSON: {category, subcategory, tags, description}
+  IntColumn get priority =>
+      integer().withDefault(const Constant(0))(); // higher = first
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
 
-  IntColumn get matchCount => integer().withDefault(const Constant(0))(); // how many times matched
+  IntColumn get matchCount =>
+      integer().withDefault(const Constant(0))(); // how many times matched
   DateTimeColumn get lastMatchedAt => dateTime().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+/// Account / wallet table (cash, bank, mobile money, card, SACCO, ...).
+/// Balances are derived from linked incomes, expenses and transfers — the
+/// opening balance is the only stored amount.
+@DataClassName('AccountData')
+class Accounts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get userId => integer().nullable()(); // null = legacy/default user
+  IntColumn get entityId =>
+      integer().nullable()(); // null=personal, businessId=business
+
+  TextColumn get name => text()();
+  TextColumn get type =>
+      text()(); // cash, bank, MTN MoMo, Airtel Money, card, SACCO
+  TextColumn get accountNumber => text().nullable()();
+  TextColumn get institution => text().nullable()();
+  TextColumn get currencyCode => text().withDefault(const Constant('UGX'))();
+
+  RealColumn get openingBalance => real().withDefault(const Constant(0))();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  TextColumn get notes => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+/// Money moved between two accounts. A transfer never changes income or
+/// expense totals — it only moves money from [fromAccountId] to [toAccountId].
+@DataClassName('TransferData')
+class Transfers extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get userId => integer().nullable()(); // null = legacy/default user
+  IntColumn get entityId =>
+      integer().nullable()(); // null=personal, businessId=business
+
+  IntColumn get fromAccountId => integer()();
+  IntColumn get toAccountId => integer()();
+  RealColumn get amount => real()();
+  TextColumn get currencyCode => text().withDefault(const Constant('UGX'))();
+  DateTimeColumn get transferDate => dateTime()();
+  TextColumn get notes => text().nullable()();
 
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -430,12 +514,14 @@ class TransactionRules extends Table {
   FinancialYears,
   NetWorthHistory,
   TransactionRules,
+  Accounts,
+  Transfers,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(QueryExecutor e) : super(e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration {
@@ -469,6 +555,12 @@ class AppDatabase extends _$AppDatabase {
         if (from < 5) {
           await m.createTable(netWorthHistory);
           await m.createTable(transactionRules);
+        }
+        if (from < 6) {
+          // Schema v6 is applied by DriftService.initialize()'s raw-SQL
+          // bootstrap (see _createTablesIfNotExists / _addColumnIfNotExists).
+          // That runs before Drift opens the database, so repeating the
+          // CREATE TABLE / ADD COLUMN here would fail with duplicate column.
         }
       },
     );
@@ -537,8 +629,10 @@ class DriftService {
         // Add entity_id column to existing tables if not present (schema v3 migration)
         _addColumnIfNotExists(rawDatabase, 'incomes', 'entity_id', 'INTEGER');
         _addColumnIfNotExists(rawDatabase, 'expenses', 'entity_id', 'INTEGER');
-        _addColumnIfNotExists(rawDatabase, 'investments', 'entity_id', 'INTEGER');
-        _addColumnIfNotExists(rawDatabase, 'savings_accounts', 'entity_id', 'INTEGER');
+        _addColumnIfNotExists(
+            rawDatabase, 'investments', 'entity_id', 'INTEGER');
+        _addColumnIfNotExists(
+            rawDatabase, 'savings_accounts', 'entity_id', 'INTEGER');
         _addColumnIfNotExists(rawDatabase, 'creditors', 'entity_id', 'INTEGER');
         _addColumnIfNotExists(rawDatabase, 'debtors', 'entity_id', 'INTEGER');
 
@@ -549,10 +643,15 @@ class DriftService {
         _addColumnIfNotExists(rawDatabase, 'incomes', 'user_id', 'INTEGER');
         _addColumnIfNotExists(rawDatabase, 'expenses', 'user_id', 'INTEGER');
         _addColumnIfNotExists(rawDatabase, 'investments', 'user_id', 'INTEGER');
-        _addColumnIfNotExists(rawDatabase, 'savings_accounts', 'user_id', 'INTEGER');
+        _addColumnIfNotExists(
+            rawDatabase, 'savings_accounts', 'user_id', 'INTEGER');
         _addColumnIfNotExists(rawDatabase, 'creditors', 'user_id', 'INTEGER');
         _addColumnIfNotExists(rawDatabase, 'debtors', 'user_id', 'INTEGER');
         _addColumnIfNotExists(rawDatabase, 'businesses', 'user_id', 'INTEGER');
+
+        // Add account_id column to existing tables if not present (schema v6 migration)
+        _addColumnIfNotExists(rawDatabase, 'incomes', 'account_id', 'INTEGER');
+        _addColumnIfNotExists(rawDatabase, 'expenses', 'account_id', 'INTEGER');
       },
     );
 
@@ -560,7 +659,8 @@ class DriftService {
     _initialized = true;
   }
 
-  static void _addColumnIfNotExists(dynamic rawDatabase, String table, String column, String type) {
+  static void _addColumnIfNotExists(
+      dynamic rawDatabase, String table, String column, String type) {
     try {
       rawDatabase.execute('ALTER TABLE $table ADD COLUMN $column $type');
     } catch (_) {
@@ -734,6 +834,46 @@ class DriftService {
         )
       ''');
     } catch (_) {}
+
+    // Create accounts table (schema v6)
+    try {
+      rawDatabase.execute('''
+        CREATE TABLE IF NOT EXISTS accounts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER,
+          entity_id INTEGER,
+          name TEXT NOT NULL,
+          type TEXT NOT NULL,
+          account_number TEXT,
+          institution TEXT,
+          currency_code TEXT NOT NULL DEFAULT 'UGX',
+          opening_balance REAL NOT NULL DEFAULT 0,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          notes TEXT,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+    } catch (_) {}
+
+    // Create transfers table (schema v6) — never written to incomes/expenses
+    try {
+      rawDatabase.execute('''
+        CREATE TABLE IF NOT EXISTS transfers (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER,
+          entity_id INTEGER,
+          from_account_id INTEGER NOT NULL,
+          to_account_id INTEGER NOT NULL,
+          amount REAL NOT NULL,
+          currency_code TEXT NOT NULL DEFAULT 'UGX',
+          transfer_date INTEGER NOT NULL,
+          notes TEXT,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+    } catch (_) {}
   }
 
   static Future<void> close() async {
@@ -757,6 +897,8 @@ class DriftService {
       await _database!.delete(_database!.transactions).go();
       await _database!.delete(_database!.budgets).go();
       await _database!.delete(_database!.financialYears).go();
+      await _database!.delete(_database!.accounts).go();
+      await _database!.delete(_database!.transfers).go();
     });
   }
 
@@ -776,6 +918,8 @@ class DriftService {
       'transaction': await _database!.transactions.count().getSingle(),
       'budget': await _database!.budgets.count().getSingle(),
       'financialYear': await _database!.financialYears.count().getSingle(),
+      'account': await _database!.accounts.count().getSingle(),
+      'transfer': await _database!.transfers.count().getSingle(),
     };
   }
 }

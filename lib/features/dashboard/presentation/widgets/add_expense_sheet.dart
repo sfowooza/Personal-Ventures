@@ -13,6 +13,7 @@ import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/state/entity_context_provider.dart';
 import '../../../../services/budget_tracker_service.dart';
+import '../../../accounts/presentation/providers/accounts_provider.dart';
 
 import 'package:personal_ventures/core/utils/thousands_separator_formatter.dart';
 
@@ -36,6 +37,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
   DateTime _selectedDate = DateTime.now();
   ExpenseCategory _selectedCategory = ExpenseCategory.other;
   PaymentMethod _selectedMethod = PaymentMethod.cash;
+  int? _selectedAccountId;
   String? _selectedSubcategory;
   bool _isPlanned = false;
   bool _isRecurring = false;
@@ -105,6 +107,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
         (m) => m.name == expense.method,
         orElse: () => PaymentMethod.other,
       );
+      _selectedAccountId = expense.accountId;
       _selectedSubcategory = expense.subcategory;
       _isPlanned = expense.isPlanned;
       _isRecurring = expense.isRecurring;
@@ -166,6 +169,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                     ? null
                     : _notesController.text,
                 tags: [],
+                accountId: _selectedAccountId,
                 isPlanned: _isPlanned,
                 budgetId: widget.expenseToEdit!.budgetId,
                 isRecurring: _isRecurring,
@@ -206,6 +210,9 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
               ? const drift.Value.absent()
               : drift.Value(_notesController.text),
           tags: [],
+          accountId: _selectedAccountId != null
+              ? drift.Value(_selectedAccountId)
+              : const drift.Value.absent(),
           isPlanned: _isPlanned,
           isRecurring: _isRecurring,
           recurringDay: _isRecurring && _recurringDay != null
@@ -316,6 +323,8 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accounts =
+        ref.watch(selectableAccountsProvider).value ?? const <AccountData>[];
 
     return Padding(
       padding:
@@ -635,6 +644,21 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                     ],
                     const SizedBox(height: 16),
 
+                    // Linked account / wallet (optional)
+                    DropdownButtonFormField<int?>(
+                      value: _selectedAccountId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Account (Optional)',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.account_balance_wallet),
+                      ),
+                      items: _accountItems(accounts),
+                      onChanged: (value) =>
+                          setState(() => _selectedAccountId = value),
+                    ),
+                    const SizedBox(height: 16),
+
                     // Notes
                     TextFormField(
                       controller: _notesController,
@@ -760,6 +784,31 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
         ),
       ),
     );
+  }
+
+  /// Keeps the currently linked account selectable even if it was removed
+  /// from the accounts list, avoiding a DropdownButton value assertion.
+  List<DropdownMenuItem<int?>> _accountItems(List<AccountData> accounts) {
+    final items = <DropdownMenuItem<int?>>[
+      const DropdownMenuItem<int?>(value: null, child: Text('No account')),
+      ...accounts.map(
+        (account) => DropdownMenuItem<int?>(
+          value: account.id,
+          child: Text(
+            '${account.name} (${account.currencyCode})',
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    ];
+    if (_selectedAccountId != null &&
+        !accounts.any((account) => account.id == _selectedAccountId)) {
+      items.add(DropdownMenuItem<int?>(
+        value: _selectedAccountId,
+        child: Text('Account #$_selectedAccountId'),
+      ));
+    }
+    return items;
   }
 
   String _formatDate(DateTime date) {
