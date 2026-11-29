@@ -13,6 +13,7 @@ import '../../../../core/utils/date_utils.dart';
 import '../../../../core/theme/page_routes.dart';
 import '../providers/dashboard_provider.dart';
 import '../screens/transactions_screen.dart';
+import 'transaction_details_sheet.dart';
 
 class RecentTransactions extends ConsumerWidget {
   const RecentTransactions({super.key});
@@ -219,6 +220,19 @@ class _TransactionListItem extends ConsumerWidget {
     required this.index,
   });
 
+  /// Open the full detail sheet for this row (tap or swipe "Edit").
+  void _openDetails(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => TransactionDetailsSheet(
+        id: transaction.id,
+        entityTable: transaction.entityTable,
+      ),
+    );
+  }
+
   Future<void> _deleteTransaction(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -301,14 +315,7 @@ class _TransactionListItem extends ConsumerWidget {
         motion: const StretchMotion(),
         children: [
           SlidableAction(
-            onPressed: (_) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Edit feature coming soon'),
-                  backgroundColor: Colors.orange,
-                ),
-              );
-            },
+            onPressed: (_) => _openDetails(context),
             backgroundColor: theme.colorScheme.primaryContainer,
             foregroundColor: theme.colorScheme.primary,
             icon: Icons.edit,
@@ -325,167 +332,171 @@ class _TransactionListItem extends ConsumerWidget {
           ),
         ],
       ),
-      child: Container(
-        margin: const EdgeInsets.symmetric(
-            horizontal: AppTheme.spaceMd, vertical: AppTheme.spaceSm),
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppTheme.cardPadding, vertical: AppTheme.spaceMd),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.05),
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          border: Border.all(
-            color: color.withOpacity(0.15),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            // Icon
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-              ),
-              child: Icon(
-                _getIconForTransaction(transaction),
-                color: color,
-                size: 24,
-              ),
+      child: InkWell(
+        onTap: () => _openDetails(context),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        child: Container(
+          margin: const EdgeInsets.symmetric(
+              horizontal: AppTheme.spaceMd, vertical: AppTheme.spaceSm),
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.cardPadding, vertical: AppTheme.spaceMd),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.05),
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            border: Border.all(
+              color: color.withOpacity(0.15),
+              width: 1,
             ),
+          ),
+          child: Row(
+            children: [
+              // Icon
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                ),
+                child: Icon(
+                  _getIconForTransaction(transaction),
+                  color: color,
+                  size: 24,
+                ),
+              ),
 
-            const SizedBox(width: AppTheme.spaceMd),
+              const SizedBox(width: AppTheme.spaceMd),
 
-            // Details — Expanded prevents right overflow
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Main line: description + type badge
-                  Row(
-                    children: [
-                      // Description text (flexible — truncates on overflow)
-                      Flexible(
-                        child: Text(
-                          transaction.description,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: AppTheme.spaceSm),
-                      // Income / Expense badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: color.withOpacity(0.12),
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.radiusXs),
-                        ),
-                        child: Text(
-                          isCredit ? 'INCOME' : 'EXPENSE',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: color,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                            fontSize: 9,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-
-                  // Subtitle line: date + category
-                  Row(
-                    children: [
-                      // Date icon + formatted date
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: 12,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        AppDateUtils.formatDisplay(transaction.date),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-
-                      if (transaction.category != null) ...[
-                        const SizedBox(width: AppTheme.spaceSm),
-                        // Category chip
+              // Details — Expanded prevents right overflow
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Main line: description + type badge
+                    Row(
+                      children: [
+                        // Description text (flexible — truncates on overflow)
                         Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
+                          child: Text(
+                            transaction.description,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
                             ),
-                            decoration: BoxDecoration(
-                              color: color.withOpacity(0.12),
-                              borderRadius:
-                                  BorderRadius.circular(AppTheme.radiusXs),
-                              border: Border.all(
-                                color: color.withOpacity(0.2),
-                                width: 1,
-                              ),
-                            ),
-                            child: Text(
-                              transaction.category!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: color,
-                                fontSize: 11,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: AppTheme.spaceSm),
+                        // Income / Expense badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: color.withOpacity(0.12),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusXs),
+                          ),
+                          child: Text(
+                            isCredit ? 'INCOME' : 'EXPENSE',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: color,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
+                              fontSize: 9,
                             ),
                           ),
                         ),
                       ],
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: 6),
+
+                    // Subtitle line: date + category
+                    Row(
+                      children: [
+                        // Date icon + formatted date
+                        Icon(
+                          Icons.calendar_today_outlined,
+                          size: 12,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          AppDateUtils.formatDisplay(transaction.date),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+
+                        if (transaction.category != null) ...[
+                          const SizedBox(width: AppTheme.spaceSm),
+                          // Category chip
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: color.withOpacity(0.12),
+                                borderRadius:
+                                    BorderRadius.circular(AppTheme.radiusXs),
+                                border: Border.all(
+                                  color: color.withOpacity(0.2),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Text(
+                                transaction.category!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: color,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
 
-            const SizedBox(width: AppTheme.spaceMd),
+              const SizedBox(width: AppTheme.spaceMd),
 
-            // Amount — wrapped in Flexible to prevent overflow
-            Flexible(
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                  border: Border.all(
-                    color: color.withOpacity(0.3),
-                    width: 1,
+              // Amount — wrapped in Flexible to prevent overflow
+              Flexible(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                    border: Border.all(
+                      color: color.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    '${isCredit ? '+' : '-'}${CurrencyFormatter.formatWithCode(transaction.amount, currencyCode: transaction.currencyCode)}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
                   ),
                 ),
-                child: Text(
-                  '${isCredit ? '+' : '-'}${CurrencyFormatter.formatWithCode(transaction.amount, currencyCode: transaction.currencyCode)}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     )

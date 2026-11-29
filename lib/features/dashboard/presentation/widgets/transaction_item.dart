@@ -10,6 +10,7 @@ import '../../../../core/constants/colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../services/splits/split_allocation_service.dart';
+import 'transaction_details_sheet.dart';
 
 class TransactionItem extends ConsumerWidget {
   final int id;
@@ -100,7 +101,7 @@ class TransactionItem extends ConsumerWidget {
                 ),
               ),
               child: InkWell(
-                onTap: () => _showDetails(context, ref),
+                onTap: () => _showDetails(context),
                 borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 child: Padding(
                   padding: const EdgeInsets.all(AppTheme.cardPadding),
@@ -314,165 +315,16 @@ class TransactionItem extends ConsumerWidget {
     }
   }
 
-  void _showDetails(BuildContext context, WidgetRef ref) {
-    final splitCategories = _splitCategoryCount(ref);
-    showModalBottomSheet(
+  /// Open the shared full detail sheet. The Dismissible keeps swipe-to-delete;
+  /// a plain tap is safe to handle here.
+  void _showDetails(BuildContext context) {
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AppTheme.radiusLg)),
-        ),
-        padding: const EdgeInsets.all(AppTheme.screenPadding),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle bar
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 24),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-
-            // Amount
-            Text(
-              CurrencyFormatter.formatWithCode(amount,
-                  currencyCode: currencyCode),
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: isIncoming
-                        ? AppColors.secondaryGreen
-                        : AppColors.primaryRed,
-                  ),
-            ),
-            const SizedBox(height: AppTheme.spaceSm),
-
-            // Type badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(
-                color: isIncoming
-                    ? AppColors.secondaryGreen.withOpacity(0.1)
-                    : AppColors.primaryRed.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-              ),
-              child: Text(
-                isIncoming ? 'Income' : 'Expense',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: isIncoming
-                          ? AppColors.secondaryGreen
-                          : AppColors.primaryRed,
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-            ),
-            const SizedBox(height: AppTheme.screenPadding),
-
-            // Details
-            _DetailRow(
-              icon: Icons.description,
-              label: 'Description',
-              value: description,
-            ),
-            _DetailRow(
-              icon: Icons.category,
-              label: 'Category',
-              value: _formatCategory(category),
-            ),
-            if (!isIncoming && splitCategories > 0)
-              _DetailRow(
-                icon: Icons.call_split,
-                label: 'Split',
-                value: '$splitCategories categories',
-              ),
-            _DetailRow(
-              icon: Icons.calendar_today,
-              label: 'Date',
-              value: DateFormat('MMMM d, yyyy').format(date),
-            ),
-            _DetailRow(
-              icon: Icons.access_time,
-              label: 'Time',
-              value: DateFormat('HH:mm').format(date),
-            ),
-
-            const SizedBox(height: AppTheme.spaceXxl),
-
-            // Delete button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  Navigator.pop(context);
-                  final confirmed = await _showDeleteConfirmation(context);
-                  if (confirmed == true) {
-                    _deleteTransaction(context);
-                  }
-                },
-                icon: const Icon(Icons.delete),
-                label: const Text('Delete Transaction'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryRed,
-                  foregroundColor: AppColors.white,
-                  padding: const EdgeInsets.symmetric(
-                      vertical: AppTheme.cardPadding),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _DetailRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceSm),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 20,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: AppTheme.spaceMd),
-          Text(
-            '$label:',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-          ),
-          const SizedBox(width: AppTheme.spaceSm),
-          Expanded(
-            child: Text(
-              value,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-              textAlign: TextAlign.right,
-            ),
-          ),
-        ],
+      builder: (_) => TransactionDetailsSheet(
+        id: id,
+        entityTable: type == 'income' ? 'incomes' : 'expenses',
       ),
     );
   }
