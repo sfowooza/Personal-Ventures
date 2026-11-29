@@ -10,6 +10,8 @@ import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/animations/animation_utils.dart';
 import '../widgets/add_debtor_sheet.dart';
 import '../../../../core/state/entity_context_provider.dart';
 import '../../../../core/constants/colors.dart';
@@ -27,6 +29,7 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
     final theme = Theme.of(context);
     final db = DriftService.instance;
     final entityId = ref.watch(entityContextProvider);
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -62,20 +65,17 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
               );
               final overdueCount = debtors.where((d) {
                 if (d.repaymentDate == null) return false;
-                return DateTime.now().isAfter(d.repaymentDate!) && (d.amountOwed - d.amountRepaid) > 0;
+                return DateTime.now().isAfter(d.repaymentDate!) &&
+                    (d.amountOwed - d.amountRepaid) > 0;
               }).length;
 
-              return Container(
-                margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.all(20),
+              final summary = Container(
+                margin: const EdgeInsets.all(AppTheme.screenPadding),
+                padding: const EdgeInsets.all(AppTheme.spaceXl),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.primaryPurple,
-                      AppColors.primaryPurple.withOpacity(0.8),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.primaryPurple,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  boxShadow: AppTheme.shadowSubtle,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -98,7 +98,9 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
                     ),
                   ],
                 ),
-              )
+              );
+              if (reduceMotion) return summary;
+              return summary
                   .animate()
                   .fadeIn(duration: AppTheme.normalAnimation)
                   .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve);
@@ -109,10 +111,10 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
           Expanded(
             child: StreamBuilder(
               stream: (db.select(db.debtors)
-                  ..where((tbl) => entityId == null
-                      ? tbl.entityId.isNull()
-                      : tbl.entityId.equals(entityId!)))
-                .watch(),
+                    ..where((tbl) => entityId == null
+                        ? tbl.entityId.isNull()
+                        : tbl.entityId.equals(entityId!)))
+                  .watch(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -121,64 +123,86 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
                 final debtors = snapshot.data!;
 
                 if (debtors.isEmpty) {
+                  final icon = Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryPurple.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                    ),
+                    child: Icon(Icons.sentiment_satisfied,
+                        size: 34, color: AppColors.primaryPurple),
+                  );
+                  final title = Text('No one owes you',
+                      style: AppTextStyles.headline(context),
+                      textAlign: TextAlign.center);
+                  final hint = Text('Tap + to add a debtor',
+                      style: AppTextStyles.body(context).copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center);
                   return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.sentiment_satisfied,
-                          size: 64,
-                          color: theme.colorScheme.outlineVariant,
-                        )
-                            .animate()
-                            .fadeIn(duration: AppTheme.normalAnimation)
-                            .scale(
-                              begin: const Offset(0.8, 0.8),
-                              end: const Offset(1.0, 1.0),
-                              duration: AppTheme.slowAnimation,
-                              curve: AppTheme.easeOutCurve,
-                            ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No one owes you',
-                          style: theme.textTheme.titleMedium,
-                        )
-                            .animate(delay: 100.ms)
-                            .fadeIn(duration: AppTheme.normalAnimation)
-                            .slideY(
-                              begin: 0.2,
-                              end: 0,
-                              curve: AppTheme.easeOutCurve,
-                            ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Tap + to add a debtor',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                        )
-                            .animate(delay: 200.ms)
-                            .fadeIn(duration: AppTheme.normalAnimation)
-                            .slideY(
-                              begin: 0.2,
-                              end: 0,
-                              curve: AppTheme.easeOutCurve,
-                            ),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTheme.screenPadding),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (reduceMotion)
+                            icon
+                          else
+                            icon
+                                .animate()
+                                .fadeIn(duration: AppTheme.normalAnimation)
+                                .scale(
+                                  begin: const Offset(0.9, 0.9),
+                                  end: const Offset(1.0, 1.0),
+                                  duration: AppTheme.slowAnimation,
+                                  curve: AppTheme.easeOutCurve,
+                                ),
+                          const SizedBox(height: AppTheme.spaceXl),
+                          if (reduceMotion)
+                            title
+                          else
+                            title
+                                .animate(delay: 100.ms)
+                                .fadeIn(duration: AppTheme.normalAnimation)
+                                .slideY(
+                                    begin: 0.2,
+                                    end: 0,
+                                    curve: AppTheme.easeOutCurve),
+                          const SizedBox(height: AppTheme.spaceSm),
+                          if (reduceMotion)
+                            hint
+                          else
+                            hint
+                                .animate(delay: 200.ms)
+                                .fadeIn(duration: AppTheme.normalAnimation)
+                                .slideY(
+                                    begin: 0.2,
+                                    end: 0,
+                                    curve: AppTheme.easeOutCurve),
+                        ],
+                      ),
                     ),
                   );
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppTheme.screenPadding),
                   itemCount: debtors.length,
                   itemBuilder: (context, index) {
                     final debtor = debtors[index];
-                    return _DebtorCard(debtor: debtor, index: index)
+                    final card = _DebtorCard(debtor: debtor, index: index);
+                    if (reduceMotion) return card;
+                    return card
                         .animate(delay: (index * 80).ms)
                         .fadeIn(duration: 300.ms, curve: Curves.easeOutCubic)
                         .slideX(
-                            begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
+                            begin: -0.2,
+                            end: 0,
+                            duration: 300.ms,
+                            curve: Curves.easeOutCubic);
                   },
                 );
               },
@@ -186,21 +210,29 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddDebtorSheet(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Debtor'),
-        backgroundColor: AppColors.primaryPurple,
-        foregroundColor: Colors.white,
-      )
-          .animate()
-          .scale(
-            begin: const Offset(0.0, 0.0),
-            end: const Offset(1.0, 1.0),
-            duration: AppTheme.normalAnimation,
-            curve: AppTheme.easeOutCurve,
-          )
-          .fadeIn(duration: AppTheme.normalAnimation),
+      floatingActionButton: () {
+        final fab = FloatingActionButton.extended(
+          onPressed: () => _showAddDebtorSheet(context),
+          icon: const Icon(Icons.add),
+          label: const Text('Add Debtor'),
+          backgroundColor: AppColors.primaryPurple,
+          foregroundColor: Colors.white,
+          elevation: AppTheme.elevationLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          ),
+        );
+        if (reduceMotion) return fab;
+        return fab
+            .animate()
+            .scale(
+              begin: const Offset(0.9, 0.9),
+              end: const Offset(1.0, 1.0),
+              duration: AppTheme.normalAnimation,
+              curve: AppTheme.easeOutCurve,
+            )
+            .fadeIn(duration: AppTheme.normalAnimation);
+      }(),
     );
   }
 
@@ -218,12 +250,14 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
               onTap: () => Navigator.pop(context),
             ),
             ListTile(
-              leading: const Icon(Icons.warning, color: AppColors.primaryOrange),
+              leading:
+                  const Icon(Icons.warning, color: AppColors.primaryOrange),
               title: const Text('Overdue Only'),
               onTap: () => Navigator.pop(context),
             ),
             ListTile(
-              leading: const Icon(Icons.check_circle, color: AppColors.secondaryGreen),
+              leading: const Icon(Icons.check_circle,
+                  color: AppColors.secondaryGreen),
               title: const Text('Fully Repaid'),
               onTap: () => Navigator.pop(context),
             ),
@@ -261,21 +295,19 @@ class _SummaryItem extends StatelessWidget {
     return Column(
       children: [
         Icon(icon, color: color ?? Colors.white, size: 24),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppTheme.spaceXs),
         Text(
           label,
-          style: const TextStyle(
+          style: AppTextStyles.label(context).copyWith(
             color: Colors.white70,
-            fontSize: 12,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(
+          style: AppTextStyles.body(context).copyWith(
             color: Colors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 16,
           ),
         ),
       ],
@@ -314,7 +346,8 @@ class _DebtorCard extends ConsumerWidget {
 
     if (confirmed == true) {
       final db = DriftService.instance;
-      await (db.delete(db.debtors)..where((tbl) => tbl.id.equals(debtor.id))).go();
+      await (db.delete(db.debtors)..where((tbl) => tbl.id.equals(debtor.id)))
+          .go();
 
       // Refresh dashboard to update totals
       await ref.read(stateRefreshServiceProvider).refreshDashboard(ref);
@@ -334,206 +367,225 @@ class _DebtorCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final remaining = debtor.amountOwed - debtor.amountRepaid;
-    final progress = debtor.amountOwed > 0
-        ? debtor.amountRepaid / debtor.amountOwed
-        : 0.0;
+    final progress =
+        debtor.amountOwed > 0 ? debtor.amountRepaid / debtor.amountOwed : 0.0;
     final isOverdue = debtor.repaymentDate != null &&
         DateTime.now().isAfter(debtor.repaymentDate!) &&
         remaining > 0;
     final isPaidOff = remaining <= 0;
+    final reduceMotion = useReducedMotion(context);
 
-    return Slidable(
-      key: Key(debtor.id.toString()),
-      endActionPane: ActionPane(
-        motion: const ScrollMotion(),
-        children: [
-          SlidableAction(
-            onPressed: (_) => _editDebtor(context, debtor),
-            backgroundColor: AppColors.primaryPurple,
-            foregroundColor: Colors.white,
-            icon: Icons.edit,
-            label: 'Edit',
-          ),
-          SlidableAction(
-            onPressed: (_) => _deleteDebtor(context, ref),
-            backgroundColor: AppColors.primaryRed,
-            foregroundColor: Colors.white,
-            icon: Icons.delete,
-            label: 'Delete',
-          ),
-        ],
-      ),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isOverdue
-                ? AppColors.primaryOrange
-                : theme.colorScheme.outlineVariant.withOpacity(0.3),
-            width: isOverdue ? 2 : 1,
-          ),
+    return () {
+      final card = Slidable(
+        key: Key(debtor.id.toString()),
+        endActionPane: ActionPane(
+          motion: const ScrollMotion(),
+          children: [
+            SlidableAction(
+              onPressed: (_) => _editDebtor(context, debtor),
+              backgroundColor: AppColors.primaryPurple,
+              foregroundColor: Colors.white,
+              icon: Icons.edit,
+              label: 'Edit',
+            ),
+            SlidableAction(
+              onPressed: (_) => _deleteDebtor(context, ref),
+              backgroundColor: AppColors.primaryRed,
+              foregroundColor: Colors.white,
+              icon: Icons.delete,
+              label: 'Delete',
+            ),
+          ],
         ),
-        child: InkWell(
-          onTap: () => _showDebtorDetails(context, debtor),
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: isPaidOff
-                            ? AppColors.secondaryGreen.withOpacity(0.1)
-                            : isOverdue
-                                ? AppColors.primaryOrange.withOpacity(0.1)
-                                : AppColors.primaryPurple.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: AppTheme.spaceMd),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            border: Border.all(
+              color: isOverdue
+                  ? AppColors.primaryOrange
+                  : theme.colorScheme.outlineVariant.withOpacity(0.3),
+              width: isOverdue ? 2 : 1,
+            ),
+          ),
+          child: InkWell(
+            onTap: () => _showDebtorDetails(context, debtor),
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            child: Padding(
+              padding: const EdgeInsets.all(AppTheme.spaceLg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: isPaidOff
+                              ? AppColors.secondaryGreen.withOpacity(0.1)
+                              : isOverdue
+                                  ? AppColors.primaryOrange.withOpacity(0.1)
+                                  : AppColors.primaryPurple.withOpacity(0.1),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSm),
+                        ),
+                        child: Icon(
+                          isPaidOff ? Icons.check_circle : Icons.person,
+                          color: isPaidOff
+                              ? AppColors.secondaryGreen
+                              : isOverdue
+                                  ? AppColors.primaryOrange
+                                  : AppColors.primaryPurple,
+                        ),
                       ),
-                      child: Icon(
-                        isPaidOff ? Icons.check_circle : Icons.person,
-                        color: isPaidOff
-                            ? AppColors.secondaryGreen
-                            : isOverdue
-                                ? AppColors.primaryOrange
-                                : AppColors.primaryPurple,
+                      const SizedBox(width: AppTheme.spaceLg),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              debtor.name,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (debtor.description != null &&
+                                debtor.description!.isNotEmpty)
+                              Text(
+                                debtor.description!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            debtor.name,
+                            CurrencyFormatter.format(remaining),
                             style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                          ),
-                          if (debtor.description != null && debtor.description!.isNotEmpty)
-                            Text(
-                              debtor.description!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.secondaryGreen,
                             ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          CurrencyFormatter.format(remaining),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.secondaryGreen,
-                              ),
-                        ),
-                        Text(
-                          'of ${CurrencyFormatter.format(debtor.amountOwed)}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // Progress Bar
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${(progress * 100).toInt()}% Repaid',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        if (debtor.repaymentDate != null)
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.event,
-                                size: 14,
-                                color: isOverdue ? AppColors.primaryOrange : theme.colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                DateFormat('MMM d, yyyy').format(debtor.repaymentDate!),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                      color: isOverdue ? AppColors.primaryOrange : null,
-                                      fontWeight: isOverdue ? FontWeight.bold : null,
-                                    ),
-                              ),
-                            ],
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: progress.clamp(0.0, 1.0),
-                        backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                        valueColor: const AlwaysStoppedAnimation(AppColors.primaryPurple),
-                        minHeight: 6,
-                      ),
-                    )
-                        .animate(delay: (index * 80 + 200).ms)
-                        .fadeIn(duration: AppTheme.normalAnimation)
-                        .scaleX(
-                          begin: 0.0,
-                          end: 1.0,
-                          duration: AppTheme.slowAnimation,
-                          curve: AppTheme.easeOutCurve,
-                          alignment: Alignment.centerLeft,
-                        ),
-                    if (debtor.collateral != null && debtor.collateral!.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.inventory_2,
-                            size: 14,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              'Collateral: ${debtor.collateral}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          Text(
+                            'of ${CurrencyFormatter.format(debtor.amountOwed)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
                       ),
                     ],
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: AppTheme.spaceMd),
+
+                  // Progress Bar
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${(progress * 100).toInt()}% Repaid',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          if (debtor.repaymentDate != null)
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.event,
+                                  size: 14,
+                                  color: isOverdue
+                                      ? AppColors.primaryOrange
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: AppTheme.spaceXs),
+                                Text(
+                                  DateFormat('MMM d, yyyy')
+                                      .format(debtor.repaymentDate!),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: isOverdue
+                                        ? AppColors.primaryOrange
+                                        : null,
+                                    fontWeight:
+                                        isOverdue ? FontWeight.bold : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppTheme.spaceSm),
+                      () {
+                        final bar = ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: progress.clamp(0.0, 1.0),
+                            backgroundColor:
+                                theme.colorScheme.surfaceContainerHighest,
+                            valueColor: const AlwaysStoppedAnimation(
+                                AppColors.primaryPurple),
+                            minHeight: 6,
+                          ),
+                        );
+                        if (reduceMotion) return bar;
+                        return bar
+                            .animate(delay: (index * 80 + 200).ms)
+                            .fadeIn(duration: AppTheme.normalAnimation)
+                            .scaleX(
+                              begin: 0.0,
+                              end: 1.0,
+                              duration: AppTheme.slowAnimation,
+                              curve: AppTheme.easeOutCurve,
+                              alignment: Alignment.centerLeft,
+                            );
+                      }(),
+                      if (debtor.collateral != null &&
+                          debtor.collateral!.isNotEmpty) ...[
+                        const SizedBox(height: AppTheme.spaceSm),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.inventory_2,
+                              size: 14,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: AppTheme.spaceXs),
+                            Expanded(
+                              child: Text(
+                                'Collateral: ${debtor.collateral}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    )
-        .animate(delay: (index * 80).ms)
-        .fadeIn(duration: AppTheme.normalAnimation)
-        .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve);
+      );
+      if (reduceMotion) return card;
+      return card
+          .animate(delay: (index * 80).ms)
+          .fadeIn(duration: AppTheme.normalAnimation)
+          .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve);
+    }();
   }
 
   void _editDebtor(BuildContext context, DebtorData debtor) {
@@ -561,7 +613,8 @@ class _DebtorDetailsSheet extends ConsumerStatefulWidget {
   const _DebtorDetailsSheet({required this.debtor});
 
   @override
-  ConsumerState<_DebtorDetailsSheet> createState() => _DebtorDetailsSheetState();
+  ConsumerState<_DebtorDetailsSheet> createState() =>
+      _DebtorDetailsSheetState();
 }
 
 class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
@@ -591,7 +644,8 @@ class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
       height: MediaQuery.of(context).size.height * 0.7,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppTheme.radiusLg)),
       ),
       child: Column(
         children: [
@@ -604,10 +658,9 @@ class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppTheme.spaceXl),
               children: [
                 Row(
                   children: [
@@ -616,7 +669,7 @@ class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
                       height: 64,
                       decoration: BoxDecoration(
                         color: AppColors.primaryPurple.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                       ),
                       child: const Icon(
                         Icons.person,
@@ -624,7 +677,7 @@ class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
                         color: AppColors.primaryPurple,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: AppTheme.spaceLg),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -632,40 +685,40 @@ class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
                           Text(
                             widget.debtor.name,
                             style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           if (widget.debtor.description != null)
                             Text(
                               widget.debtor.description!,
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                         ],
                       ),
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 24),
-
+                const SizedBox(height: AppTheme.spaceXl),
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppTheme.spaceLg),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   ),
                   child: Column(
                     children: [
                       _DetailRow(
                         label: 'Total Owed',
-                        value: CurrencyFormatter.format(widget.debtor.amountOwed),
+                        value:
+                            CurrencyFormatter.format(widget.debtor.amountOwed),
                       ),
                       const Divider(height: 16),
                       _DetailRow(
                         label: 'Amount Repaid',
-                        value: CurrencyFormatter.format(widget.debtor.amountRepaid),
+                        value: CurrencyFormatter.format(
+                            widget.debtor.amountRepaid),
                         valueColor: AppColors.secondaryGreen,
                       ),
                       const Divider(height: 16),
@@ -678,82 +731,81 @@ class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
                     ],
                   ),
                 ),
-
-                const SizedBox(height: 16),
-
+                const SizedBox(height: AppTheme.spaceLg),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Repayment Progress', style: theme.textTheme.titleSmall),
-                        Text('${(progress * 100).toInt()}%', style: theme.textTheme.titleSmall),
+                        Text('Repayment Progress',
+                            style: theme.textTheme.titleSmall),
+                        Text('${(progress * 100).toInt()}%',
+                            style: theme.textTheme.titleSmall),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppTheme.spaceSm),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
                         value: progress.clamp(0.0, 1.0),
-                        backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                        valueColor: const AlwaysStoppedAnimation(AppColors.primaryPurple),
+                        backgroundColor:
+                            theme.colorScheme.surfaceContainerHighest,
+                        valueColor: const AlwaysStoppedAnimation(
+                            AppColors.primaryPurple),
                         minHeight: 10,
                       ),
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 24),
-
+                const SizedBox(height: AppTheme.spaceXl),
                 if (widget.debtor.repaymentDate != null) ...[
                   _DetailTile(
                     icon: Icons.event,
                     label: 'Repayment Date',
-                    value: DateFormat('MMMM d, yyyy').format(widget.debtor.repaymentDate!),
-                    valueColor: DateTime.now().isAfter(widget.debtor.repaymentDate!) && remaining > 0
-                        ? AppColors.primaryOrange
-                        : null,
+                    value: DateFormat('MMMM d, yyyy')
+                        .format(widget.debtor.repaymentDate!),
+                    valueColor:
+                        DateTime.now().isAfter(widget.debtor.repaymentDate!) &&
+                                remaining > 0
+                            ? AppColors.primaryOrange
+                            : null,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                 ],
-
                 if (widget.debtor.contactInfo != null) ...[
                   _DetailTile(
                     icon: Icons.phone,
                     label: 'Contact',
                     value: widget.debtor.contactInfo!,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                 ],
-
-                if (widget.debtor.collateral != null && widget.debtor.collateral!.isNotEmpty) ...[
+                if (widget.debtor.collateral != null &&
+                    widget.debtor.collateral!.isNotEmpty) ...[
                   _DetailTile(
                     icon: Icons.inventory_2,
                     label: 'Collateral',
                     value: widget.debtor.collateral!,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                 ],
-
                 if (widget.debtor.notes != null) ...[
                   _DetailTile(
                     icon: Icons.note,
                     label: 'Notes',
                     value: widget.debtor.notes!,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                 ],
-
-                const SizedBox(height: 24),
-
+                const SizedBox(height: AppTheme.spaceXl),
                 Text(
                   'Record Repayment',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppTheme.spaceLg),
                 Row(
                   children: [
                     Expanded(
@@ -766,16 +818,14 @@ class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: AppTheme.spaceLg),
                     ElevatedButton(
                       onPressed: () => _recordRepayment(context),
                       child: const Text('Record'),
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 16),
-
+                const SizedBox(height: AppTheme.spaceLg),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -810,23 +860,23 @@ class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
     final newRepaid = widget.debtor.amountRepaid + amount;
 
     await db.update(db.debtors).replace(
-      DebtorData(
-        id: widget.debtor.id,
-        name: widget.debtor.name,
-        amountOwed: widget.debtor.amountOwed,
-        amountRepaid: newRepaid,
-        lentDate: widget.debtor.lentDate,
-        repaymentDate: widget.debtor.repaymentDate,
-        contactInfo: widget.debtor.contactInfo,
-        collateral: widget.debtor.collateral,
-        description: widget.debtor.description,
-        notes: widget.debtor.notes,
-        documents: widget.debtor.documents,
-        status: newRepaid >= widget.debtor.amountOwed ? 'paid' : 'active',
-        createdAt: widget.debtor.createdAt,
-        updatedAt: DateTime.now(),
-      ),
-    );
+          DebtorData(
+            id: widget.debtor.id,
+            name: widget.debtor.name,
+            amountOwed: widget.debtor.amountOwed,
+            amountRepaid: newRepaid,
+            lentDate: widget.debtor.lentDate,
+            repaymentDate: widget.debtor.repaymentDate,
+            contactInfo: widget.debtor.contactInfo,
+            collateral: widget.debtor.collateral,
+            description: widget.debtor.description,
+            notes: widget.debtor.notes,
+            documents: widget.debtor.documents,
+            status: newRepaid >= widget.debtor.amountOwed ? 'paid' : 'active',
+            createdAt: widget.debtor.createdAt,
+            updatedAt: DateTime.now(),
+          ),
+        );
 
     final odoo = OdooService.instance;
     if (odoo.isAuthenticated) {
@@ -838,7 +888,9 @@ class _DebtorDetailsSheetState extends ConsumerState<_DebtorDetailsSheet> {
     if (context.mounted) {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Repayment of ${CurrencyFormatter.format(amount)} recorded')),
+        SnackBar(
+            content: Text(
+                'Repayment of ${CurrencyFormatter.format(amount)} recorded')),
       );
     }
   }
@@ -907,14 +959,14 @@ class _DetailTile extends StatelessWidget {
           size: 20,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppTheme.spaceMd),
         Text(
           '$label:',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppTheme.spaceSm),
         Expanded(
           child: Text(
             value,

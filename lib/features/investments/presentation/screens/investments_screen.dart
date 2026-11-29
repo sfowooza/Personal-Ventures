@@ -6,6 +6,9 @@ import 'package:fl_chart/fl_chart.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/enums.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/animations/animation_utils.dart';
 import '../providers/investments_provider.dart';
 
 class InvestmentsScreen extends ConsumerStatefulWidget {
@@ -49,6 +52,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final investmentsState = ref.watch(investmentsNotifierProvider);
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       body: CustomScrollView(
@@ -63,9 +67,8 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
               titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
               title: Text(
                 'Investments',
-                style: TextStyle(
+                style: AppTextStyles.headline(context).copyWith(
                   color: AppColors.white,
-                  fontWeight: FontWeight.bold,
                   shadows: [
                     Shadow(
                       offset: const Offset(0, 2),
@@ -79,24 +82,29 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                 fit: StackFit.expand,
                 children: [
                   // Animated Gradient Background
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppColors.investmentColor,
-                          AppColors.investmentColor.withOpacity(0.7),
-                          AppColors.primaryBlueDark,
-                        ],
+                  () {
+                    final header = Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppColors.investmentColor,
+                            AppColors.investmentColor.withOpacity(0.7),
+                            AppColors.primaryBlueDark,
+                          ],
+                        ),
                       ),
-                    ),
-                  ).animate(onPlay: (controller) => controller.repeat())
-                      .shimmer(
-                        duration: 3000.ms,
-                        color: AppColors.white.withOpacity(0.3),
-                        angle: 45,
-                      ),
+                    );
+                    if (reduceMotion) return header;
+                    return header
+                        .animate(onPlay: (controller) => controller.repeat())
+                        .shimmer(
+                          duration: 3000.ms,
+                          color: AppColors.white.withOpacity(0.3),
+                          angle: 45,
+                        );
+                  }(),
 
                   // Decorative circles
                   Positioned(
@@ -109,7 +117,9 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                         shape: BoxShape.circle,
                         color: AppColors.white.withOpacity(0.1),
                       ),
-                    ).animate().scale(duration: 800.ms, curve: Curves.elasticOut),
+                    )
+                        .animate()
+                        .scale(duration: 800.ms, curve: Curves.elasticOut),
                   ),
                   Positioned(
                     bottom: 50,
@@ -121,7 +131,10 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                         shape: BoxShape.circle,
                         color: AppColors.white.withOpacity(0.1),
                       ),
-                    ).animate().scale(delay: 200.ms, duration: 800.ms, curve: Curves.elasticOut),
+                    ).animate().scale(
+                        delay: 200.ms,
+                        duration: 800.ms,
+                        curve: Curves.elasticOut),
                   ),
 
                   // Total Value Display
@@ -132,10 +145,13 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                     child: Column(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppTheme.spaceLg,
+                              vertical: AppTheme.spaceSm),
                           decoration: BoxDecoration(
                             color: AppColors.white.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLg),
                             border: Border.all(
                               color: AppColors.white.withOpacity(0.3),
                               width: 1,
@@ -143,14 +159,13 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                           ),
                           child: Text(
                             'Total Value',
-                            style: TextStyle(
+                            style: AppTextStyles.body(context).copyWith(
                               color: AppColors.white.withOpacity(0.9),
-                              fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                         ).animate().fadeIn(delay: 200.ms).slideY(begin: -0.3),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppTheme.spaceLg),
                         if (investmentsState.isLoading)
                           const SizedBox(
                             width: 40,
@@ -166,13 +181,13 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                CurrencyFormatter.format(investmentsState.totalValue),
-                                style: TextStyle(
+                                CurrencyFormatter.format(
+                                    investmentsState.totalValue),
+                                style: AppTextStyles.display(context).copyWith(
                                   color: investmentsState.totalProfit >= 0
                                       ? AppColors.white
                                       : AppColors.primaryRedLight,
                                   fontSize: 42,
-                                  fontWeight: FontWeight.bold,
                                   shadows: [
                                     Shadow(
                                       offset: const Offset(0, 4),
@@ -186,9 +201,11 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                               ).animate().fadeIn(delay: 300.ms).scale(),
                             ],
                           ),
-                        if (!investmentsState.isLoading && investmentsState.investments.isNotEmpty)
+                        if (!investmentsState.isLoading &&
+                            investmentsState.investments.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(top: 12),
+                            padding:
+                                const EdgeInsets.only(top: AppTheme.spaceMd),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -199,21 +216,19 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                                   color: AppColors.white.withOpacity(0.9),
                                   size: 20,
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppTheme.spaceSm),
                                 Text(
                                   '${investmentsState.totalProfit >= 0 ? '+' : ''}${CurrencyFormatter.format(investmentsState.totalProfit)}',
-                                  style: TextStyle(
+                                  style: AppTextStyles.body(context).copyWith(
                                     color: AppColors.white.withOpacity(0.9),
-                                    fontSize: 16,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: AppTheme.spaceXs),
                                 Text(
                                   '(${investmentsState.profitPercentage.toStringAsFixed(1)}%)',
-                                  style: TextStyle(
+                                  style: AppTextStyles.body(context).copyWith(
                                     color: AppColors.white.withOpacity(0.7),
-                                    fontSize: 14,
                                   ),
                                 ),
                               ],
@@ -236,9 +251,12 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                   children: [
                     CircularProgressIndicator(
                       color: AppColors.investmentColor,
-                    ).animate().scale(duration: 1000.ms, curve: Curves.easeInOut).then()
+                    )
+                        .animate()
+                        .scale(duration: 1000.ms, curve: Curves.easeInOut)
+                        .then()
                         .shimmer(duration: 1500.ms),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppTheme.spaceXl),
                     Text(
                       'Loading your investments...',
                       style: theme.textTheme.bodyLarge,
@@ -258,7 +276,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                       size: 64,
                       color: theme.colorScheme.error,
                     ).animate().shake(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppTheme.spaceLg),
                     Text(
                       'Error: ${investmentsState.error}',
                       style: theme.textTheme.bodyLarge?.copyWith(
@@ -292,40 +310,34 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                         size: 64,
                         color: AppColors.investmentColor,
                       ),
-                    ).animate().scale(duration: 600.ms, curve: Curves.elasticOut)
-                        .then().animate(onPlay: (controller) => controller.repeat())
-                        .shimmer(duration: 2000.ms, color: AppColors.white.withOpacity(0.3)),
-                    const SizedBox(height: 24),
+                    )
+                        .animate()
+                        .scale(duration: 600.ms, curve: Curves.elasticOut)
+                        .then()
+                        .animate(onPlay: (controller) => controller.repeat())
+                        .shimmer(
+                            duration: 2000.ms,
+                            color: AppColors.white.withOpacity(0.3)),
+                    const SizedBox(height: AppTheme.spaceXl),
                     Text(
                       'No investments yet',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ).animate().fadeIn(delay: 200.ms),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppTheme.spaceMd),
                     Text(
                       'Start building your investment portfolio',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ).animate().fadeIn(delay: 300.ms),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: AppTheme.spaceXxl),
                     Container(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppColors.investmentColor,
-                            AppColors.investmentColor.withOpacity(0.8),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.investmentColor.withOpacity(0.3),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        color: AppColors.investmentColor,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                        boxShadow: AppTheme.shadowSubtle,
                       ),
                       child: ElevatedButton.icon(
                         onPressed: () => _showAddInvestmentDialog(context),
@@ -356,7 +368,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                     // Investment Streams Tabs with Animated Chips
                     _buildStreamTabs(theme, investmentsState),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: AppTheme.spaceXxl),
 
                     // Investment List Header
                     Row(
@@ -375,7 +387,8 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.investmentColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLg),
                           ),
                           child: Text(
                             '${investmentsState.investments.length} Total',
@@ -388,10 +401,13 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                       ],
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppTheme.spaceLg),
 
                     // Investment Cards
-                    ...investmentsState.investments.asMap().entries.map((entry) {
+                    ...investmentsState.investments
+                        .asMap()
+                        .entries
+                        .map((entry) {
                       final index = entry.key;
                       final investment = entry.value;
                       return _buildInvestmentCard(
@@ -416,20 +432,9 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
             scale: _fabController.value,
             child: Container(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    AppColors.investmentColor,
-                    AppColors.primaryBlueDark,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.investmentColor.withOpacity(0.4),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                color: AppColors.investmentColor,
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                boxShadow: AppTheme.shadowSubtle,
               ),
               child: FloatingActionButton.extended(
                 onPressed: () => _showAddInvestmentDialog(context),
@@ -455,7 +460,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
             fontWeight: FontWeight.bold,
           ),
         ).animate().fadeIn(),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppTheme.spaceMd),
 
         // Animated Stream chips
         Wrap(
@@ -469,13 +474,8 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    _getTypeColor(type).withOpacity(0.15),
-                    _getTypeColor(type).withOpacity(0.05),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(20),
+                color: _getTypeColor(type).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                 border: Border.all(
                   color: _getTypeColor(type).withOpacity(0.5),
                 ),
@@ -495,21 +495,25 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                       size: 12,
                       color: _getTypeColor(type),
                     ),
-                  ).animate()
-                      .scale(delay: (index * 50).ms, duration: 400.ms, curve: Curves.elasticOut)
+                  )
+                      .animate()
+                      .scale(
+                          delay: (index * 50).ms,
+                          duration: 400.ms,
+                          curve: Curves.elasticOut)
                       .then()
                       .shimmer(
                         duration: 2000.ms,
                         color: _getTypeColor(type).withOpacity(0.3),
                       ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppTheme.spaceSm),
                   Text(
                     type.displayName,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppTheme.spaceXs),
                   Text(
                     '• ${CurrencyFormatter.formatCompact(value)}',
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -519,7 +523,8 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                   ),
                 ],
               ),
-            ).animate()
+            )
+                .animate()
                 .fadeIn(delay: (index * 50 + 100).ms)
                 .slideX(begin: -0.2);
           }).toList(),
@@ -545,40 +550,30 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
         : 0.0;
     final typeColor = _getTypeColor(type);
 
-    return Hero(
+    final hero = Hero(
       tag: 'investment_${investment.id}',
       child: GestureDetector(
-        onTap: () => _showInvestmentDetails(context, investment, type, typeColor),
+        onTap: () =>
+            _showInvestmentDetails(context, investment, type, typeColor),
         child: Container(
-          margin: const EdgeInsets.only(bottom: 16),
+          margin: const EdgeInsets.only(bottom: AppTheme.spaceLg),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                theme.colorScheme.surface,
-                typeColor.withOpacity(0.05),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(20),
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
             border: Border.all(
               color: typeColor.withOpacity(0.3),
               width: 1,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: typeColor.withOpacity(0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            boxShadow: AppTheme.shadowSubtle,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
             child: Banner(
               location: BannerLocation.topStart,
-              message: '${profit >= 0 ? '+' : ''}${profitPercentage.toStringAsFixed(1)}%',
-              color: profit >= 0 ? AppColors.secondaryGreen : AppColors.primaryRed,
+              message:
+                  '${profit >= 0 ? '+' : ''}${profitPercentage.toStringAsFixed(1)}%',
+              color:
+                  profit >= 0 ? AppColors.secondaryGreen : AppColors.primaryRed,
               child: Container(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -588,33 +583,35 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                     Row(
                       children: [
                         // Icon with Glow Effect
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                typeColor.withOpacity(0.2),
-                                typeColor.withOpacity(0.1),
-                              ],
+                        () {
+                          final tile = Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: typeColor.withOpacity(0.1),
+                              borderRadius:
+                                  BorderRadius.circular(AppTheme.radiusMd),
                             ),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(
-                            _getTypeIcon(type),
-                            color: typeColor,
-                            size: 28,
-                          ),
-                        ).animate()
-                            .scale(delay: (index * 100).ms, duration: 400.ms, curve: Curves.elasticOut)
-                            .then()
-                            .shimmer(
-                              duration: 2000.ms,
-                              color: typeColor.withOpacity(0.3),
+                            child: Icon(
+                              _getTypeIcon(type),
+                              color: typeColor,
+                              size: 28,
                             ),
-                        const SizedBox(width: 16),
+                          );
+                          if (useReducedMotion(context)) return tile;
+                          return tile
+                              .animate()
+                              .scale(
+                                  delay: (index * 100).ms,
+                                  duration: 400.ms,
+                                  curve: Curves.elasticOut)
+                              .then()
+                              .shimmer(
+                                duration: 2000.ms,
+                                color: typeColor.withOpacity(0.3),
+                              );
+                        }(),
+                        const SizedBox(width: AppTheme.spaceLg),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -637,7 +634,9 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
-                                ).animate().fadeIn(delay: (index * 100 + 200).ms),
+                                )
+                                    .animate()
+                                    .fadeIn(delay: (index * 100 + 200).ms),
                             ],
                           ),
                         ),
@@ -651,23 +650,36 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                                 color: AppColors.investmentColor,
                                 fontWeight: FontWeight.bold,
                               ),
-                            ).animate().fadeIn(delay: (index * 100 + 250).ms).scale(),
+                            )
+                                .animate()
+                                .fadeIn(delay: (index * 100 + 250).ms)
+                                .scale(),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  profit >= 0 ? Icons.arrow_upward : Icons.arrow_downward,
+                                  profit >= 0
+                                      ? Icons.arrow_upward
+                                      : Icons.arrow_downward,
                                   size: 14,
-                                  color: profit >= 0 ? AppColors.primaryGreen : AppColors.expenseColor,
-                                ).animate().fadeIn(delay: (index * 100 + 300).ms),
+                                  color: profit >= 0
+                                      ? AppColors.primaryGreen
+                                      : AppColors.expenseColor,
+                                )
+                                    .animate()
+                                    .fadeIn(delay: (index * 100 + 300).ms),
                                 const SizedBox(width: 2),
                                 Text(
                                   '${profit >= 0 ? '+' : ''}${profitPercentage.toStringAsFixed(1)}%',
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: profit >= 0 ? AppColors.primaryGreen : AppColors.expenseColor,
+                                    color: profit >= 0
+                                        ? AppColors.primaryGreen
+                                        : AppColors.expenseColor,
                                     fontWeight: FontWeight.bold,
                                   ),
-                                ).animate().fadeIn(delay: (index * 100 + 320).ms),
+                                )
+                                    .animate()
+                                    .fadeIn(delay: (index * 100 + 320).ms),
                               ],
                             ),
                           ],
@@ -678,7 +690,8 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                     const SizedBox(height: 20),
 
                     // Progress Bar
-                    if (investment.expectedReturn != null && investment.expectedReturn > 0)
+                    if (investment.expectedReturn != null &&
+                        investment.expectedReturn > 0)
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -701,17 +714,24 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                               ).animate().fadeIn(delay: (index * 100 + 370).ms),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppTheme.spaceMd),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(10),
                             child: LinearProgressIndicator(
-                              value: (investment.currentValue / investment.expectedReturn).clamp(0, 1),
-                              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                              valueColor: AlwaysStoppedAnimation<Color>(typeColor),
+                              value: (investment.currentValue /
+                                      investment.expectedReturn)
+                                  .clamp(0, 1),
+                              backgroundColor:
+                                  theme.colorScheme.surfaceContainerHighest,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(typeColor),
                               minHeight: 10,
-                            ).animate().fadeIn(delay: (index * 100 + 400).ms)
+                            )
+                                .animate()
+                                .fadeIn(delay: (index * 100 + 400).ms)
                                 .then()
-                                .animate(onPlay: (controller) => controller.repeat())
+                                .animate(
+                                    onPlay: (controller) => controller.repeat())
                                 .shimmer(
                                   duration: 2000.ms,
                                   color: AppColors.white.withOpacity(0.5),
@@ -729,7 +749,8 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                           child: _buildDetailItem(
                             theme,
                             'Invested',
-                            CurrencyFormatter.formatCompact(investment.initialInvestment),
+                            CurrencyFormatter.formatCompact(
+                                investment.initialInvestment),
                             index,
                             500,
                           ),
@@ -744,7 +765,8 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
                             theme,
                             'Expected',
                             investment.expectedReturn != null
-                                ? CurrencyFormatter.formatCompact(investment.expectedReturn)
+                                ? CurrencyFormatter.formatCompact(
+                                    investment.expectedReturn)
                                 : 'N/A',
                             index,
                             550,
@@ -769,12 +791,15 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
 
                     if (investment.maturityDate != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.only(top: AppTheme.spaceMd),
                         child: Row(
                           children: [
-                            Icon(Icons.event, size: 16, color: theme.colorScheme.onSurfaceVariant)
-                                .animate().fadeIn(delay: (index * 100 + 650).ms),
-                            const SizedBox(width: 4),
+                            Icon(Icons.event,
+                                    size: 16,
+                                    color: theme.colorScheme.onSurfaceVariant)
+                                .animate()
+                                .fadeIn(delay: (index * 100 + 650).ms),
+                            const SizedBox(width: AppTheme.spaceXs),
                             Text(
                               'Matures: ${investment.maturityDate.year}-${investment.maturityDate.month.toString().padLeft(2, '0')}-${investment.maturityDate.day.toString().padLeft(2, '0')}',
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -787,36 +812,42 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
 
                     const SizedBox(height: 20),
 
-                    // Action Buttons
-                    Row(
+                    // Action Buttons — Wrap keeps narrow screens overflow-free.
+                    Wrap(
+                      spacing: AppTheme.spaceMd,
+                      runSpacing: AppTheme.spaceSm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 108),
                           child: _ActionButton(
                             icon: Icons.add_circle_outline,
                             label: 'Contribute',
                             color: typeColor,
-                            onTap: () => _showContributionDialog(context, investment),
+                            onTap: () =>
+                                _showContributionDialog(context, investment),
                             index: index,
                             delay: 700,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 88),
                           child: _ActionButton(
                             icon: Icons.update,
                             label: 'Update',
                             color: AppColors.investmentColor,
-                            onTap: () => _showUpdateValueDialog(context, investment),
+                            onTap: () =>
+                                _showUpdateValueDialog(context, investment),
                             index: index,
                             delay: 750,
                           ),
                         ),
-                        const SizedBox(width: 12),
                         _ActionButton(
                           icon: Icons.edit_outlined,
                           label: '',
                           color: theme.colorScheme.onSurfaceVariant,
-                          onTap: () => _showEditInvestmentDialog(context, investment),
+                          onTap: () =>
+                              _showEditInvestmentDialog(context, investment),
                           index: index,
                           delay: 800,
                           isSmall: true,
@@ -829,10 +860,16 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen>
             ),
           ),
         ),
-      ).animate().fadeIn(delay: (index * 80).ms).slideY(begin: 0.1).then()
-        .animate(onPlay: (controller) => controller.repeat(reverse: true))
-        .shimmer(duration: 3000.ms, color: typeColor.withOpacity(0.1)),
+      ),
     );
+    if (useReducedMotion(context)) return hero;
+    return hero
+        .animate()
+        .fadeIn(delay: (index * 80).ms)
+        .slideY(begin: 0.1)
+        .then()
+        .animate(onPlay: (controller) => controller.repeat(reverse: true))
+        .shimmer(duration: 3000.ms, color: typeColor.withOpacity(0.1));
   }
 
   Widget _buildDetailItem(
@@ -1002,7 +1039,7 @@ class _ActionButton extends StatelessWidget {
       return Container(
         decoration: BoxDecoration(
           color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         ),
         child: IconButton(
           onPressed: onTap,
@@ -1014,13 +1051,8 @@ class _ActionButton extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            color.withOpacity(0.15),
-            color.withOpacity(0.05),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12),
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         border: Border.all(
           color: color.withOpacity(0.3),
         ),
@@ -1062,19 +1094,13 @@ class _InvestmentDetailsSheet extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.colorScheme.surface,
-            typeColor.withOpacity(0.05),
-          ],
-        ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        color: theme.colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppTheme.radiusLg)),
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppTheme.spaceXl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1090,7 +1116,7 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                 ),
               ).animate().scale(),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceXl),
 
               // Header
               Row(
@@ -1099,13 +1125,8 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          typeColor.withOpacity(0.2),
-                          typeColor.withOpacity(0.1),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
+                      color: typeColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                     ),
                     child: Icon(
                       _getTypeIcon(type),
@@ -1113,7 +1134,7 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                       size: 32,
                     ),
                   ).animate().scale(),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppTheme.spaceLg),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1137,19 +1158,15 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceXl),
 
               // Value Card
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(AppTheme.spaceXl),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.investmentColor,
-                      AppColors.investmentColor.withOpacity(0.7),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.investmentColor,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  boxShadow: AppTheme.shadowSubtle,
                 ),
                 child: Column(
                   children: [
@@ -1159,7 +1176,7 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                         color: AppColors.white.withOpacity(0.9),
                       ),
                     ).animate().fadeIn(delay: 200.ms),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppTheme.spaceSm),
                     Text(
                       CurrencyFormatter.format(investment.currentValue),
                       style: theme.textTheme.headlineMedium?.copyWith(
@@ -1167,7 +1184,7 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ).animate().fadeIn(delay: 250.ms).scale(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppTheme.spaceLg),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -1180,11 +1197,13 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                         Row(
                           children: [
                             Icon(
-                              profit >= 0 ? Icons.trending_up : Icons.trending_down,
+                              profit >= 0
+                                  ? Icons.trending_up
+                                  : Icons.trending_down,
                               color: AppColors.white,
                               size: 16,
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: AppTheme.spaceXs),
                             Text(
                               '${profit >= 0 ? '+' : ''}${profitPercentage.toStringAsFixed(1)}%',
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -1200,66 +1219,67 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                 ),
               ).animate().fadeIn(delay: 200.ms).slideY(),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceXl),
 
               // Details
               if (investment.accountNumber != null ||
                   investment.expectedReturn != null ||
                   investment.interestRate != null ||
                   investment.maturityDate != null ||
-                  investment.notes != null)
-                ...[
-                  Text(
-                    'Details',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ).animate().fadeIn(delay: 350.ms),
-                  const SizedBox(height: 12),
-                  if (investment.accountNumber != null)
-                    _DetailRow(
-                      icon: Icons.account_balance,
-                      label: 'Account Number',
-                      value: investment.accountNumber!,
-                      delay: 400,
-                    ),
-                  if (investment.expectedReturn != null)
-                    _DetailRow(
-                      icon: Icons.flag,
-                      label: 'Expected Return',
-                      value: CurrencyFormatter.format(investment.expectedReturn),
-                      delay: 450,
-                    ),
-                  if (investment.interestRate != null)
-                    _DetailRow(
-                      icon: Icons.percent,
-                      label: 'Interest Rate',
-                      value: '${investment.interestRate}%',
-                      delay: 500,
-                    ),
-                  if (investment.maturityDate != null)
-                    _DetailRow(
-                      icon: Icons.calendar_today,
-                      label: 'Maturity Date',
-                      value: '${investment.maturityDate.year}-${investment.maturityDate.month.toString().padLeft(2, '0')}-${investment.maturityDate.day.toString().padLeft(2, '0')}',
-                      delay: 550,
-                    ),
-                  if (investment.notes != null)
-                    _DetailRow(
-                      icon: Icons.note,
-                      label: 'Notes',
-                      value: investment.notes!,
-                      delay: 600,
-                    ),
-                  const SizedBox(height: 24),
-                ],
+                  investment.notes != null) ...[
+                Text(
+                  'Details',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ).animate().fadeIn(delay: 350.ms),
+                const SizedBox(height: AppTheme.spaceMd),
+                if (investment.accountNumber != null)
+                  _DetailRow(
+                    icon: Icons.account_balance,
+                    label: 'Account Number',
+                    value: investment.accountNumber!,
+                    delay: 400,
+                  ),
+                if (investment.expectedReturn != null)
+                  _DetailRow(
+                    icon: Icons.flag,
+                    label: 'Expected Return',
+                    value: CurrencyFormatter.format(investment.expectedReturn),
+                    delay: 450,
+                  ),
+                if (investment.interestRate != null)
+                  _DetailRow(
+                    icon: Icons.percent,
+                    label: 'Interest Rate',
+                    value: '${investment.interestRate}%',
+                    delay: 500,
+                  ),
+                if (investment.maturityDate != null)
+                  _DetailRow(
+                    icon: Icons.calendar_today,
+                    label: 'Maturity Date',
+                    value:
+                        '${investment.maturityDate.year}-${investment.maturityDate.month.toString().padLeft(2, '0')}-${investment.maturityDate.day.toString().padLeft(2, '0')}',
+                    delay: 550,
+                  ),
+                if (investment.notes != null)
+                  _DetailRow(
+                    icon: Icons.note,
+                    label: 'Notes',
+                    value: investment.notes!,
+                    delay: 600,
+                  ),
+                const SizedBox(height: AppTheme.spaceXl),
+              ],
 
               // Actions
               Row(
                 children: [
                   Expanded(
-                    child: SizedBox(
-                      height: 56,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                          minHeight: AppTheme.buttonHeight),
                       child: OutlinedButton.icon(
                         onPressed: () {
                           Navigator.pop(context);
@@ -1270,10 +1290,11 @@ class _InvestmentDetailsSheet extends StatelessWidget {
                       ),
                     ),
                   ).animate().fadeIn(delay: 650.ms).slideX(begin: -0.2),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppTheme.spaceLg),
                   Expanded(
-                    child: SizedBox(
-                      height: 56,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                          minHeight: AppTheme.buttonHeight),
                       child: FilledButton.icon(
                         onPressed: () {
                           Navigator.pop(context);
@@ -1347,12 +1368,13 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: AppTheme.spaceMd),
       child: Row(
         children: [
           Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant)
-              .animate().fadeIn(delay: delay.ms),
-          const SizedBox(width: 12),
+              .animate()
+              .fadeIn(delay: delay.ms),
+          const SizedBox(width: AppTheme.spaceMd),
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -1379,7 +1401,8 @@ class AddInvestmentDialog extends ConsumerStatefulWidget {
   const AddInvestmentDialog({super.key, this.investment});
 
   @override
-  ConsumerState<AddInvestmentDialog> createState() => _AddInvestmentDialogState();
+  ConsumerState<AddInvestmentDialog> createState() =>
+      _AddInvestmentDialogState();
 }
 
 class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
@@ -1411,9 +1434,12 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
       _nameController.text = widget.investment.name;
       _accountNumberController.text = widget.investment.accountNumber ?? '';
       _institutionController.text = widget.investment.institution ?? '';
-      _initialInvestmentController.text = widget.investment.initialInvestment.toString();
-      _expectedReturnController.text = widget.investment.expectedReturn?.toString() ?? '';
-      _interestRateController.text = widget.investment.interestRate?.toString() ?? '';
+      _initialInvestmentController.text =
+          widget.investment.initialInvestment.toString();
+      _expectedReturnController.text =
+          widget.investment.expectedReturn?.toString() ?? '';
+      _interestRateController.text =
+          widget.investment.interestRate?.toString() ?? '';
       _notesController.text = widget.investment.notes ?? '';
       _selectedType = InvestmentType.values.firstWhere(
         (e) => e.name == widget.investment.type,
@@ -1450,7 +1476,8 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
         curve: Curves.easeOutBack,
       ),
       child: Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusXl)),
         child: Container(
           width: MediaQuery.of(context).size.width * 0.9,
           constraints: const BoxConstraints(maxHeight: 700),
@@ -1463,9 +1490,9 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                 theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
               ],
             ),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(AppTheme.radiusXl),
           ),
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppTheme.spaceXl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1480,22 +1507,20 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.investmentColor,
-                              AppColors.investmentColor.withOpacity(0.7),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(14),
+                          color: AppColors.investmentColor,
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSm),
                         ),
                         child: const Icon(
                           Icons.show_chart,
                           color: AppColors.white,
                         ),
                       ).animate().scale(),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppTheme.spaceLg),
                       Text(
-                        widget.investment == null ? 'Add Investment' : 'Edit Investment',
+                        widget.investment == null
+                            ? 'Add Investment'
+                            : 'Edit Investment',
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -1508,7 +1533,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                   ).animate().fadeIn(delay: 150.ms).scale(),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceXl),
 
               Expanded(
                 child: Form(
@@ -1525,7 +1550,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                         helperText: 'This name groups your investments',
                         validator: (v) => v!.isEmpty ? 'Required' : null,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       // Type Selector with Chips
                       Text(
@@ -1534,14 +1559,15 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                           fontWeight: FontWeight.w500,
                         ),
                       ).animate().fadeIn(delay: 250.ms),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppTheme.spaceMd),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: InvestmentType.values.map((type) {
                           final isSelected = _selectedType == type;
                           return InkWell(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLg),
                             onTap: () => setState(() => _selectedType = type),
                             child: AnimatedContainer(
                               duration: 200.ms,
@@ -1554,14 +1580,16 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                                     ? LinearGradient(
                                         colors: [
                                           AppColors.investmentColor,
-                                          AppColors.investmentColor.withOpacity(0.8),
+                                          AppColors.investmentColor
+                                              .withOpacity(0.8),
                                         ],
                                       )
                                     : null,
                                 color: isSelected
                                     ? null
                                     : theme.colorScheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius:
+                                    BorderRadius.circular(AppTheme.radiusLg),
                                 border: Border.all(
                                   color: isSelected
                                       ? AppColors.investmentColor
@@ -1576,7 +1604,8 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                                   Text(
                                     type.displayName,
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      color: isSelected ? AppColors.white : null,
+                                      color:
+                                          isSelected ? AppColors.white : null,
                                       fontWeight: isSelected
                                           ? FontWeight.bold
                                           : FontWeight.normal,
@@ -1585,12 +1614,19 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                                 ],
                               ),
                             ),
-                          ).animate()
-                              .fadeIn(delay: (250 + InvestmentType.values.toList().indexOf(type) * 20).ms)
+                          )
+                              .animate()
+                              .fadeIn(
+                                  delay: (250 +
+                                          InvestmentType.values
+                                                  .toList()
+                                                  .indexOf(type) *
+                                              20)
+                                      .ms)
                               .scale();
                         }).toList(),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       _buildAnimatedTextField(
                         _institutionController,
@@ -1599,7 +1635,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                         450,
                         helperText: 'e.g., Bank Name, SACCO, Broker',
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       // Initial Investment - Full Row
                       _buildAnimatedTextField(
@@ -1612,7 +1648,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                         prefixText: 'UGX ',
                         validator: (v) => v!.isEmpty ? 'Required' : null,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       // Expected Return - Full Row
                       _buildAnimatedTextField(
@@ -1621,10 +1657,11 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                         Icons.trending_up,
                         550,
                         keyboardType: TextInputType.number,
-                        helperText: 'Expected amount in Ugandan Shillings (UGX)',
+                        helperText:
+                            'Expected amount in Ugandan Shillings (UGX)',
                         prefixText: 'UGX ',
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       // Risk Level
                       Text(
@@ -1633,14 +1670,15 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                           fontWeight: FontWeight.w500,
                         ),
                       ).animate().fadeIn(delay: 600.ms),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppTheme.spaceMd),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: RiskLevel.values.map((risk) {
                           final isSelected = _selectedRisk == risk;
                           return InkWell(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLg),
                             onTap: () => setState(() => _selectedRisk = risk),
                             child: AnimatedContainer(
                               duration: 200.ms,
@@ -1660,7 +1698,8 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                                 color: isSelected
                                     ? null
                                     : theme.colorScheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius:
+                                    BorderRadius.circular(AppTheme.radiusLg),
                                 border: Border.all(
                                   color: isSelected
                                       ? _getRiskColor(risk)
@@ -1676,20 +1715,28 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                                       : FontWeight.normal,
                                 ),
                               ),
-                            ).animate()
-                                .fadeIn(delay: (600 + RiskLevel.values.toList().indexOf(risk) * 30).ms)
+                            )
+                                .animate()
+                                .fadeIn(
+                                    delay: (600 +
+                                            RiskLevel.values
+                                                    .toList()
+                                                    .indexOf(risk) *
+                                                30)
+                                        .ms)
                                 .scale(),
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       // Maturity Date
                       Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(AppTheme.spaceLg),
                         decoration: BoxDecoration(
                           color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusMd),
                         ),
                         child: ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -1723,7 +1770,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                           },
                         ),
                       ).animate().fadeIn(delay: 700.ms),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       // Interest Rate - Full Row
                       _buildAnimatedTextField(
@@ -1732,9 +1779,10 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                         Icons.percent,
                         750,
                         keyboardType: TextInputType.number,
-                        helperText: 'Annual interest rate as percentage (e.g., 5.5 for 5.5%)',
+                        helperText:
+                            'Annual interest rate as percentage (e.g., 5.5 for 5.5%)',
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       // Account Number - Full Row
                       _buildAnimatedTextField(
@@ -1744,7 +1792,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                         800,
                         helperText: 'Optional account number',
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       _buildAnimatedTextField(
                         _notesController,
@@ -1757,7 +1805,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLg),
 
               Row(
                 children: [
@@ -1767,13 +1815,14 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusMd),
                         ),
                       ),
                       child: const Text('Cancel'),
                     ),
                   ).animate().fadeIn(delay: 900.ms),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppTheme.spaceLg),
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
@@ -1783,7 +1832,7 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                             AppColors.primaryBlueDark,
                           ],
                         ),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                       ),
                       child: ElevatedButton(
                         onPressed: _save,
@@ -1792,7 +1841,8 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
                           shadowColor: Colors.transparent,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusMd),
                           ),
                         ),
                         child: const Text('Save'),
@@ -1882,18 +1932,30 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final success = await ref.read(investmentsNotifierProvider.notifier).addInvestment(
-      streamName: _nameController.text,
-      type: _selectedType,
-      initialInvestment: double.tryParse(_initialInvestmentController.text.replaceAll(',', '')) ?? 0.0,
-      institution: _institutionController.text.isEmpty ? null : _institutionController.text,
-      riskLevel: _selectedRisk,
-      maturityDate: _maturityDate,
-      expectedReturn: _expectedReturnController.text.isEmpty ? null : double.tryParse(_expectedReturnController.text),
-      accountNumber: _accountNumberController.text.isEmpty ? null : _accountNumberController.text,
-      interestRate: _interestRateController.text.isEmpty ? null : double.tryParse(_interestRateController.text),
-      notes: _notesController.text.isEmpty ? null : _notesController.text,
-    );
+    final success = await ref
+        .read(investmentsNotifierProvider.notifier)
+        .addInvestment(
+          streamName: _nameController.text,
+          type: _selectedType,
+          initialInvestment: double.tryParse(
+                  _initialInvestmentController.text.replaceAll(',', '')) ??
+              0.0,
+          institution: _institutionController.text.isEmpty
+              ? null
+              : _institutionController.text,
+          riskLevel: _selectedRisk,
+          maturityDate: _maturityDate,
+          expectedReturn: _expectedReturnController.text.isEmpty
+              ? null
+              : double.tryParse(_expectedReturnController.text),
+          accountNumber: _accountNumberController.text.isEmpty
+              ? null
+              : _accountNumberController.text,
+          interestRate: _interestRateController.text.isEmpty
+              ? null
+              : double.tryParse(_interestRateController.text),
+          notes: _notesController.text.isEmpty ? null : _notesController.text,
+        );
 
     if (success && mounted) {
       Navigator.pop(context);
@@ -1902,13 +1964,14 @@ class _AddInvestmentDialogState extends ConsumerState<AddInvestmentDialog>
           content: const Row(
             children: [
               Icon(Icons.check_circle, color: AppColors.white),
-              SizedBox(width: 12),
+              SizedBox(width: AppTheme.spaceMd),
               Text('Investment saved successfully'),
             ],
           ),
           backgroundColor: AppColors.investmentColor,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.radiusSm)),
         ),
       );
     }
@@ -1954,24 +2017,20 @@ class _UpdateValueDialogState extends ConsumerState<UpdateValueDialog>
     return ScaleTransition(
       scale: CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
       child: AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusXl)),
         title: Row(
           children: [
             Container(
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.investmentColor,
-                    AppColors.investmentColor.withOpacity(0.7),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(14),
+                color: AppColors.investmentColor,
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               ),
               child: const Icon(Icons.update, color: AppColors.white),
             ).animate().scale(),
-            const SizedBox(width: 16),
+            const SizedBox(width: AppTheme.spaceLg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2002,7 +2061,7 @@ class _UpdateValueDialogState extends ConsumerState<UpdateValueDialog>
             prefixText: 'UGX ',
             helperText: 'Amount in Ugandan Shillings',
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
             ),
             filled: true,
           ),
@@ -2017,7 +2076,8 @@ class _UpdateValueDialogState extends ConsumerState<UpdateValueDialog>
               if (_valueController.text.isEmpty) return;
               final newValue = double.tryParse(_valueController.text);
               if (newValue == null) return;
-              final success = await ref.read(investmentsNotifierProvider.notifier)
+              final success = await ref
+                  .read(investmentsNotifierProvider.notifier)
                   .updateCurrentValue(widget.investment.id, newValue);
               if (mounted) {
                 if (success) {
@@ -2026,15 +2086,17 @@ class _UpdateValueDialogState extends ConsumerState<UpdateValueDialog>
                     SnackBar(
                       content: Row(
                         children: [
-                          const Icon(Icons.check_circle, color: AppColors.white),
-                          const SizedBox(width: 12),
-                          Text('Updated to ${CurrencyFormatter.format(newValue)}'),
+                          const Icon(Icons.check_circle,
+                              color: AppColors.white),
+                          const SizedBox(width: AppTheme.spaceMd),
+                          Text(
+                              'Updated to ${CurrencyFormatter.format(newValue)}'),
                         ],
                       ),
                       backgroundColor: AppColors.investmentColor,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                       ),
                     ),
                   );
@@ -2095,24 +2157,20 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
     return ScaleTransition(
       scale: CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
       child: AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusXl)),
         title: Row(
           children: [
             Container(
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.investmentColor,
-                    AppColors.investmentColor.withOpacity(0.7),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(14),
+                color: AppColors.investmentColor,
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               ),
               child: const Icon(Icons.add, color: AppColors.white),
             ).animate().scale(),
-            const SizedBox(width: 16),
+            const SizedBox(width: AppTheme.spaceLg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2146,18 +2204,18 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                 prefixText: 'UGX ',
                 helperText: 'Amount in Ugandan Shillings',
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                 ),
                 filled: true,
               ),
             ).animate().fadeIn(delay: 200.ms),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceLg),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: _quickAmounts.map((amount) {
                 return InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                   onTap: () {
                     setState(() {
                       _amountController.text = amount.toString();
@@ -2175,7 +2233,7 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                           AppColors.investmentColor.withOpacity(0.1),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                       border: Border.all(
                         color: AppColors.investmentColor.withOpacity(0.5),
                       ),
@@ -2187,12 +2245,13 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                         color: AppColors.investmentColor,
                       ),
                     ),
-                  ).animate()
-                      .fadeIn(delay: (250 + _quickAmounts.indexOf(amount) * 50).ms)
+                  )
+                      .animate()
+                      .fadeIn(
+                          delay: (250 + _quickAmounts.indexOf(amount) * 50).ms)
                       .scale(),
                 );
               }).toList(),
-
             ),
           ],
         ),
@@ -2214,14 +2273,14 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                     content: Row(
                       children: [
                         const Icon(Icons.check_circle, color: AppColors.white),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppTheme.spaceMd),
                         Text('Added ${CurrencyFormatter.format(amount)}'),
                       ],
                     ),
                     backgroundColor: AppColors.investmentColor,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                     ),
                   ),
                 );

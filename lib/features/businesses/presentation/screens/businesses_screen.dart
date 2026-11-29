@@ -5,9 +5,12 @@ import 'package:intl/intl.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/constants/colors.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/animations/animation_utils.dart';
 import '../../../../core/state/entity_context_provider.dart';
 import '../../../dashboard/presentation/screens/transactions_screen.dart';
 import 'package:drift/drift.dart' as drift;
@@ -25,6 +28,7 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final db = DriftService.instance;
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -57,17 +61,13 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
               final activeCount =
                   businesses.where((b) => b.status == 'active').length;
 
-              return Container(
-                margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.all(20),
+              final summary = Container(
+                margin: const EdgeInsets.all(AppTheme.screenPadding),
+                padding: const EdgeInsets.all(AppTheme.spaceXl),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.primary,
-                      theme.colorScheme.primary.withOpacity(0.8),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: theme.colorScheme.primary,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  boxShadow: AppTheme.shadowSubtle,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -89,7 +89,9 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
                     ),
                   ],
                 ),
-              )
+              );
+              if (reduceMotion) return summary;
+              return summary
                   .animate()
                   .fadeIn(duration: AppTheme.normalAnimation)
                   .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve);
@@ -108,56 +110,73 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
                 final businesses = snapshot.data!;
 
                 if (businesses.isEmpty) {
+                  final icon = Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                    ),
+                    child: Icon(Icons.business_outlined,
+                        size: 34, color: theme.colorScheme.primary),
+                  );
+                  final title = Text('No businesses tracked yet',
+                      style: AppTextStyles.headline(context),
+                      textAlign: TextAlign.center);
+                  final hint = Text('Tap + to add a business',
+                      style: AppTextStyles.body(context).copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center);
                   return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.business_outlined,
-                          size: 64,
-                          color: theme.colorScheme.outlineVariant,
-                        )
-                            .animate()
-                            .fadeIn(duration: AppTheme.normalAnimation)
-                            .scale(
-                              begin: const Offset(0.8, 0.8),
-                              end: const Offset(1.0, 1.0),
-                              duration: AppTheme.slowAnimation,
-                              curve: AppTheme.easeOutCurve,
-                            ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No businesses tracked yet',
-                          style: theme.textTheme.titleMedium,
-                        )
-                            .animate(delay: 100.ms)
-                            .fadeIn(duration: AppTheme.normalAnimation)
-                            .slideY(
-                              begin: 0.2,
-                              end: 0,
-                              curve: AppTheme.easeOutCurve,
-                            ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Tap + to add a business',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        )
-                            .animate(delay: 200.ms)
-                            .fadeIn(duration: AppTheme.normalAnimation)
-                            .slideY(
-                              begin: 0.2,
-                              end: 0,
-                              curve: AppTheme.easeOutCurve,
-                            ),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTheme.screenPadding),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (reduceMotion)
+                            icon
+                          else
+                            icon
+                                .animate()
+                                .fadeIn(duration: AppTheme.normalAnimation)
+                                .scale(
+                                  begin: const Offset(0.9, 0.9),
+                                  end: const Offset(1.0, 1.0),
+                                  duration: AppTheme.slowAnimation,
+                                  curve: AppTheme.easeOutCurve,
+                                ),
+                          const SizedBox(height: AppTheme.spaceXl),
+                          if (reduceMotion)
+                            title
+                          else
+                            title
+                                .animate(delay: 100.ms)
+                                .fadeIn(duration: AppTheme.normalAnimation)
+                                .slideY(
+                                    begin: 0.2,
+                                    end: 0,
+                                    curve: AppTheme.easeOutCurve),
+                          const SizedBox(height: AppTheme.spaceSm),
+                          if (reduceMotion)
+                            hint
+                          else
+                            hint
+                                .animate(delay: 200.ms)
+                                .fadeIn(duration: AppTheme.normalAnimation)
+                                .slideY(
+                                    begin: 0.2,
+                                    end: 0,
+                                    curve: AppTheme.easeOutCurve),
+                        ],
+                      ),
                     ),
                   );
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppTheme.screenPadding),
                   itemCount: businesses.length,
                   itemBuilder: (context, index) {
                     final business = businesses[index];
@@ -169,21 +188,29 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddBusinessSheet(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Business'),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: theme.colorScheme.onPrimary,
-      )
-          .animate()
-          .scale(
-            begin: const Offset(0.0, 0.0),
-            end: const Offset(1.0, 1.0),
-            duration: AppTheme.normalAnimation,
-            curve: AppTheme.easeOutCurve,
-          )
-          .fadeIn(duration: AppTheme.normalAnimation),
+      floatingActionButton: () {
+        final fab = FloatingActionButton.extended(
+          onPressed: () => _showAddBusinessSheet(context),
+          icon: const Icon(Icons.add),
+          label: const Text('Add Business'),
+          backgroundColor: theme.colorScheme.primary,
+          foregroundColor: theme.colorScheme.onPrimary,
+          elevation: AppTheme.elevationLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          ),
+        );
+        if (reduceMotion) return fab;
+        return fab
+            .animate()
+            .scale(
+              begin: const Offset(0.9, 0.9),
+              end: const Offset(1.0, 1.0),
+              duration: AppTheme.normalAnimation,
+              curve: AppTheme.easeOutCurve,
+            )
+            .fadeIn(duration: AppTheme.normalAnimation);
+      }(),
     );
   }
 
@@ -249,21 +276,19 @@ class _SummaryItem extends StatelessWidget {
     return Column(
       children: [
         Icon(icon, color: color ?? Colors.white, size: 24),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppTheme.spaceXs),
         Text(
           label,
-          style: const TextStyle(
+          style: AppTextStyles.label(context).copyWith(
             color: Colors.white70,
-            fontSize: 12,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(
+          style: AppTextStyles.body(context).copyWith(
             color: Colors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 16,
           ),
         ),
       ],
@@ -285,161 +310,176 @@ class _BusinessCard extends ConsumerWidget {
     final isClosed = business.status == 'closed';
 
     final statusColor = isActive
-        ? Colors.green
+        ? AppColors.secondaryGreen
         : isClosed
-            ? Colors.red
-            : Colors.orange;
+            ? AppColors.primaryRed
+            : AppColors.primaryOrange;
+    final reduceMotion = useReducedMotion(context);
 
-    return Slidable(
-      key: Key(business.id.toString()),
-      endActionPane: ActionPane(
-        motion: const ScrollMotion(),
-        children: [
-          SlidableAction(
-            onPressed: (_) => _editBusiness(context, business),
-            backgroundColor: theme.colorScheme.primary,
-            foregroundColor: theme.colorScheme.onPrimary,
-            icon: Icons.edit,
-            label: 'Edit',
-          ),
-          SlidableAction(
-            onPressed: (_) => _deleteBusiness(context, ref),
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
-            icon: Icons.delete,
-            label: 'Delete',
-          ),
-        ],
-      ),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isClosed
-                ? Colors.red.withOpacity(0.3)
-                : theme.colorScheme.outlineVariant.withOpacity(0.3),
-            width: 1,
-          ),
+    return () {
+      final card = Slidable(
+        key: Key(business.id.toString()),
+        endActionPane: ActionPane(
+          motion: const ScrollMotion(),
+          children: [
+            SlidableAction(
+              onPressed: (_) => _editBusiness(context, business),
+              backgroundColor: theme.colorScheme.primary,
+              foregroundColor: theme.colorScheme.onPrimary,
+              icon: Icons.edit,
+              label: 'Edit',
+            ),
+            SlidableAction(
+              onPressed: (_) => _deleteBusiness(context, ref),
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              icon: Icons.delete,
+              label: 'Delete',
+            ),
+          ],
         ),
-        child: InkWell(
-          onTap: () => _showBusinessDetails(context, business),
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: AppTheme.spaceMd),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            border: Border.all(
+              color: isClosed
+                  ? Colors.red.withOpacity(0.3)
+                  : theme.colorScheme.outlineVariant.withOpacity(0.3),
+              width: 1,
+            ),
+          ),
+          child: InkWell(
+            onTap: () => _showBusinessDetails(context, business),
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            child: Padding(
+              padding: const EdgeInsets.all(AppTheme.spaceLg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer,
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSm),
+                        ),
+                        child: Icon(
+                          Icons.business,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.business,
-                        color: theme.colorScheme.primary,
+                      const SizedBox(width: AppTheme.spaceLg),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              business.name,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (business.description != null &&
+                                business.description!.isNotEmpty)
+                              Text(
+                                business.description!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            business.name,
-                            style: theme.textTheme.titleMedium?.copyWith(
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: statusColor.withOpacity(0.1),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusLg),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTheme.spaceSm,
+                            vertical: AppTheme.spaceXs,
+                          ),
+                          child: Text(
+                            business.status,
+                            style: AppTextStyles.label(context).copyWith(
+                              color: statusColor,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (business.description != null &&
-                              business.description!.isNotEmpty)
-                            Text(
-                              business.description!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: statusColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        business.status,
-                        style: TextStyle(
-                          color: statusColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _FinancialPill(
-                      label: 'Revenue',
-                      value: CurrencyFormatter.format(business.revenue),
-                      color: Colors.green,
-                    ),
-                    _FinancialPill(
-                      label: 'Expenses',
-                      value: CurrencyFormatter.format(business.expenses),
-                      color: Colors.red,
-                    ),
-                    _FinancialPill(
-                      label: 'Profit',
-                      value: CurrencyFormatter.format(profit),
-                      color: profit >= 0 ? Colors.green : Colors.red,
-                    ),
-                  ],
-                ),
-                if (business.location != null &&
-                    business.location!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        business.location!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
+                  const SizedBox(height: AppTheme.spaceMd),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _FinancialPill(
+                        label: 'Revenue',
+                        value: CurrencyFormatter.format(business.revenue),
+                        color: Colors.green,
+                      ),
+                      _FinancialPill(
+                        label: 'Expenses',
+                        value: CurrencyFormatter.format(business.expenses),
+                        color: Colors.red,
+                      ),
+                      _FinancialPill(
+                        label: 'Profit',
+                        value: CurrencyFormatter.format(profit),
+                        color: profit >= 0 ? Colors.green : Colors.red,
+                      ),
+                    ],
+                  ),
+                  if (business.location != null &&
+                      business.location!.isNotEmpty) ...[
+                    const SizedBox(height: AppTheme.spaceSm),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on,
+                          size: 14,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: AppTheme.spaceXs),
+                        Text(
+                          business.location!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    )
-        .animate(delay: (index * 80).ms)
-        .fadeIn(duration: AppTheme.normalAnimation)
-        .slideX(
-            begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
+      );
+      if (reduceMotion) return card;
+      return card
+          .animate(delay: (index * 80).ms)
+          .fadeIn(duration: AppTheme.normalAnimation)
+          .slideX(
+              begin: -0.2,
+              end: 0,
+              duration: 300.ms,
+              curve: Curves.easeOutCubic);
+    }();
   }
 
   void _editBusiness(BuildContext context, BusinessData business) {
@@ -657,16 +697,15 @@ class _FinancialPill extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(
-            fontSize: 11,
+          style: AppTextStyles.label(context).copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: TextStyle(
-            fontSize: 14,
+          style: AppTextStyles.body(context).copyWith(
             fontWeight: FontWeight.bold,
             color: color,
           ),
@@ -690,7 +729,8 @@ class _BusinessDetailsSheet extends ConsumerWidget {
       height: MediaQuery.of(context).size.height * 0.7,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppTheme.radiusLg)),
       ),
       child: Column(
         children: [
@@ -705,7 +745,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppTheme.spaceXl),
               children: [
                 Row(
                   children: [
@@ -714,7 +754,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                       height: 64,
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                       ),
                       child: Icon(
                         Icons.business,
@@ -722,7 +762,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                         color: theme.colorScheme.primary,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: AppTheme.spaceLg),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -745,7 +785,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppTheme.spaceLg),
                 OutlinedButton.icon(
                   onPressed: () {
                     // Reuse the existing edit path — do not rewrite the form.
@@ -760,7 +800,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                   icon: const Icon(Icons.edit),
                   label: const Text('Edit profile'),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppTheme.spaceSm),
                 ElevatedButton.icon(
                   onPressed: () {
                     final navigator = Navigator.of(context);
@@ -777,12 +817,12 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                   icon: const Icon(Icons.receipt_long),
                   label: const Text('View business transactions'),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppTheme.spaceXl),
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppTheme.spaceLg),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   ),
                   child: Column(
                     children: [
@@ -807,15 +847,15 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppTheme.spaceLg),
                 _buildLinkedRecordsSection(context, business.id),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppTheme.spaceLg),
                 _DetailTile(
                   icon: Icons.category,
                   label: 'Type',
                   value: business.type,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppTheme.spaceSm),
                 _DetailTile(
                   icon: Icons.info,
                   label: 'Status',
@@ -823,7 +863,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                 ),
                 if (business.location != null &&
                     business.location!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                   _DetailTile(
                     icon: Icons.location_on,
                     label: 'Location',
@@ -832,7 +872,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                 ],
                 if (business.contactInfo != null &&
                     business.contactInfo!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                   _DetailTile(
                     icon: Icons.phone,
                     label: 'Contact',
@@ -841,7 +881,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                 ],
                 if (business.registrationNumber != null &&
                     business.registrationNumber!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                   _DetailTile(
                     icon: Icons.app_registration,
                     label: 'Registration No.',
@@ -849,7 +889,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                   ),
                 ],
                 if (business.taxId != null && business.taxId!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                   _DetailTile(
                     icon: Icons.receipt,
                     label: 'Tax ID',
@@ -857,14 +897,14 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                   ),
                 ],
                 if (business.notes != null && business.notes!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                   _DetailTile(
                     icon: Icons.note,
                     label: 'Notes',
                     value: business.notes!,
                   ),
                 ],
-                const SizedBox(height: 8),
+                const SizedBox(height: AppTheme.spaceSm),
                 _DetailTile(
                   icon: Icons.calendar_today,
                   label: 'Created',
@@ -886,7 +926,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
         Row(
           children: [
             Icon(Icons.link, size: 18, color: theme.colorScheme.primary),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppTheme.spaceSm),
             Text(
               'Linked records',
               style: theme.textTheme.titleSmall?.copyWith(
@@ -895,7 +935,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTheme.spaceSm),
         FutureBuilder<_LinkedRecordsSummary>(
           future: _loadLinkedRecordsSummary(businessId),
           builder: (context, snapshot) {
@@ -921,10 +961,10 @@ class _BusinessDetailsSheet extends ConsumerWidget {
               );
             }
             return Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppTheme.spaceLg),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               ),
               child: Column(
                 children: [
@@ -967,7 +1007,7 @@ class _BusinessDetailsSheet extends ConsumerWidget {
                     value: CurrencyFormatter.format(summary.expenseTotal),
                     valueColor: Colors.red,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                   Text(
                     'Derived from linked transactions — separate from the manual figures above.',
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -1031,15 +1071,15 @@ class _DetailTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppTheme.spaceMd),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusXs),
       ),
       child: Row(
         children: [
           Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppTheme.spaceMd),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1219,7 +1259,7 @@ class _LinkedRecordsDeleteDialogState
               '"${widget.businessName}" has ${widget.linkedCount} linked record(s). '
               'Choose where to move them before deleting this business.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceLg),
             FutureBuilder<List<BusinessData>>(
               future: _businessesFuture,
               builder: (context, snapshot) {

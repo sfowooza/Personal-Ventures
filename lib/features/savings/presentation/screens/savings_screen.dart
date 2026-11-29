@@ -6,6 +6,9 @@ import 'package:fl_chart/fl_chart.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/enums.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/animations/animation_utils.dart';
 import '../providers/savings_provider.dart';
 
 class SavingsScreen extends ConsumerStatefulWidget {
@@ -49,6 +52,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final savingsState = ref.watch(savingsNotifierProvider);
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       body: CustomScrollView(
@@ -63,9 +67,8 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
               titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
               title: Text(
                 'Savings',
-                style: TextStyle(
+                style: AppTextStyles.headline(context).copyWith(
                   color: Colors.white,
-                  fontWeight: FontWeight.bold,
                   shadows: [
                     Shadow(
                       offset: const Offset(0, 2),
@@ -79,24 +82,29 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                 fit: StackFit.expand,
                 children: [
                   // Animated Gradient Background
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppColors.savingsColor,
-                          AppColors.savingsColor.withOpacity(0.7),
-                          AppColors.secondaryGreen,
-                        ],
+                  () {
+                    final header = Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppColors.savingsColor,
+                            AppColors.savingsColor.withOpacity(0.7),
+                            AppColors.secondaryGreen,
+                          ],
+                        ),
                       ),
-                    ),
-                  ).animate(onPlay: (controller) => controller.repeat())
-                      .shimmer(
-                        duration: 3000.ms,
-                        color: Colors.white.withOpacity(0.3),
-                        angle: 45,
-                      ),
+                    );
+                    if (reduceMotion) return header;
+                    return header
+                        .animate(onPlay: (controller) => controller.repeat())
+                        .shimmer(
+                          duration: 3000.ms,
+                          color: Colors.white.withOpacity(0.3),
+                          angle: 45,
+                        );
+                  }(),
 
                   // Decorative circles
                   Positioned(
@@ -109,7 +117,9 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                         shape: BoxShape.circle,
                         color: Colors.white.withOpacity(0.1),
                       ),
-                    ).animate().scale(duration: 800.ms, curve: Curves.elasticOut),
+                    )
+                        .animate()
+                        .scale(duration: 800.ms, curve: Curves.elasticOut),
                   ),
                   Positioned(
                     bottom: 50,
@@ -121,7 +131,10 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                         shape: BoxShape.circle,
                         color: Colors.white.withOpacity(0.1),
                       ),
-                    ).animate().scale(delay: 200.ms, duration: 800.ms, curve: Curves.elasticOut),
+                    ).animate().scale(
+                        delay: 200.ms,
+                        duration: 800.ms,
+                        curve: Curves.elasticOut),
                   ),
 
                   // Total Balance Display
@@ -132,10 +145,13 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                     child: Column(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppTheme.spaceLg,
+                              vertical: AppTheme.spaceSm),
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLg),
                             border: Border.all(
                               color: Colors.white.withOpacity(0.3),
                               width: 1,
@@ -143,14 +159,13 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                           ),
                           child: Text(
                             'Total Savings',
-                            style: TextStyle(
+                            style: AppTextStyles.body(context).copyWith(
                               color: Colors.white.withOpacity(0.9),
-                              fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                         ).animate().fadeIn(delay: 200.ms).slideY(begin: -0.3),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppTheme.spaceLg),
                         if (savingsState.isLoading)
                           const SizedBox(
                             width: 40,
@@ -166,14 +181,14 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                CurrencyFormatter.format(savingsState.totalBalance),
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                CurrencyFormatter.format(
+                                    savingsState.totalBalance),
+                                style: AppTextStyles.display(context).copyWith(
                                   fontSize: 42,
-                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
                                   shadows: [
                                     Shadow(
-                                      offset: Offset(0, 4),
+                                      offset: const Offset(0, 4),
                                       blurRadius: 8,
                                       color: Color(0x40000000),
                                     ),
@@ -182,9 +197,11 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                               ).animate().fadeIn(delay: 300.ms).scale(),
                             ],
                           ),
-                        if (!savingsState.isLoading && savingsState.savings.isNotEmpty)
+                        if (!savingsState.isLoading &&
+                            savingsState.savings.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(top: 12),
+                            padding:
+                                const EdgeInsets.only(top: AppTheme.spaceMd),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -193,12 +210,11 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                                   color: Colors.white.withOpacity(0.9),
                                   size: 20,
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppTheme.spaceSm),
                                 Text(
                                   '${savingsState.savings.length} Account${savingsState.savings.length > 1 ? 's' : ''}',
-                                  style: TextStyle(
+                                  style: AppTextStyles.body(context).copyWith(
                                     color: Colors.white.withOpacity(0.9),
-                                    fontSize: 16,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -222,9 +238,12 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                   children: [
                     CircularProgressIndicator(
                       color: AppColors.savingsColor,
-                    ).animate().scale(duration: 1000.ms, curve: Curves.easeInOut).then()
+                    )
+                        .animate()
+                        .scale(duration: 1000.ms, curve: Curves.easeInOut)
+                        .then()
                         .shimmer(duration: 1500.ms),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppTheme.spaceXl),
                     Text(
                       'Loading your savings...',
                       style: theme.textTheme.bodyLarge,
@@ -244,7 +263,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                       size: 64,
                       color: theme.colorScheme.error,
                     ).animate().shake(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppTheme.spaceLg),
                     Text(
                       'Error: ${savingsState.error}',
                       style: theme.textTheme.bodyLarge?.copyWith(
@@ -278,40 +297,34 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                         size: 64,
                         color: AppColors.savingsColor,
                       ),
-                    ).animate().scale(duration: 600.ms, curve: Curves.elasticOut)
-                        .then().animate(onPlay: (controller) => controller.repeat())
-                        .shimmer(duration: 2000.ms, color: Colors.white.withOpacity(0.3)),
-                    const SizedBox(height: 24),
+                    )
+                        .animate()
+                        .scale(duration: 600.ms, curve: Curves.elasticOut)
+                        .then()
+                        .animate(onPlay: (controller) => controller.repeat())
+                        .shimmer(
+                            duration: 2000.ms,
+                            color: Colors.white.withOpacity(0.3)),
+                    const SizedBox(height: AppTheme.spaceXl),
                     Text(
                       'No savings accounts yet',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ).animate().fadeIn(delay: 200.ms),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppTheme.spaceMd),
                     Text(
                       'Start your savings journey today',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ).animate().fadeIn(delay: 300.ms),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: AppTheme.spaceXxl),
                     Container(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppColors.savingsColor,
-                            AppColors.savingsColor.withOpacity(0.8),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.savingsColor.withOpacity(0.3),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        color: AppColors.savingsColor,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                        boxShadow: AppTheme.shadowSubtle,
                       ),
                       child: ElevatedButton.icon(
                         onPressed: () => _showAddSavingsDialog(context),
@@ -343,7 +356,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                     if (savingsState.balanceByType.isNotEmpty)
                       _buildTypeChart(theme, savingsState.balanceByType),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: AppTheme.spaceXxl),
 
                     // Savings Accounts List Header
                     Row(
@@ -362,7 +375,8 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.savingsColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLg),
                           ),
                           child: Text(
                             '${savingsState.savings.length} Total',
@@ -375,7 +389,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                       ],
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppTheme.spaceLg),
 
                     // Savings Cards
                     ...savingsState.savings.asMap().entries.map((entry) {
@@ -403,20 +417,9 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
             scale: _fabController.value,
             child: Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.savingsColor,
-                    AppColors.secondaryGreen,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.savingsColor.withOpacity(0.4),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                color: AppColors.savingsColor,
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                boxShadow: AppTheme.shadowSubtle,
               ),
               child: FloatingActionButton.extended(
                 onPressed: () => _showAddSavingsDialog(context),
@@ -436,28 +439,15 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
     final total = byType.values.reduce((a, b) => a + b);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppTheme.spaceXl),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.colorScheme.surface,
-            theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(24),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+          color: theme.colorScheme.outlineVariant.withOpacity(0.5),
           width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.shadowColor.withOpacity(0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: AppTheme.shadowSubtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -526,11 +516,13 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                 child: ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AppTheme.spaceSm),
                   itemCount: byType.entries.length,
                   itemBuilder: (context, index) {
                     final entry = byType.entries.elementAt(index);
-                    final percentage = total > 0 ? (entry.value / total * 100) : 0.0;
+                    final percentage =
+                        total > 0 ? (entry.value / total * 100) : 0.0;
                     return _buildLegendItem(
                       theme,
                       entry.key,
@@ -545,7 +537,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
           ),
         ],
       ),
-    ).animate().fadeIn().slideY(begin: -0.2).then().shimmer(duration: 1500.ms);
+    );
   }
 
   Widget _buildLegendItem(
@@ -556,10 +548,11 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
     int index,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.spaceMd, vertical: AppTheme.spaceSm),
       decoration: BoxDecoration(
         color: _getTypeColor(type).withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
       ),
       child: Row(
         children: [
@@ -577,7 +570,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
               ],
             ),
           ).animate().scale(delay: (index * 50 + 200).ms),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppTheme.spaceMd),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -625,36 +618,23 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
         : 0.0;
     final typeColor = _getTypeColor(type);
 
-    return Hero(
+    final hero = Hero(
       tag: 'savings_${savings.id}',
       child: GestureDetector(
         onTap: () => _showSavingsDetails(context, savings, type, typeColor),
         child: Container(
-          margin: const EdgeInsets.only(bottom: 16),
+          margin: const EdgeInsets.only(bottom: AppTheme.spaceLg),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                theme.colorScheme.surface,
-                typeColor.withOpacity(0.05),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(20),
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
             border: Border.all(
               color: typeColor.withOpacity(0.3),
               width: 1,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: typeColor.withOpacity(0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            boxShadow: AppTheme.shadowSubtle,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
             child: Banner(
               location: BannerLocation.topStart,
               message: '${progress.toStringAsFixed(0)}%',
@@ -672,33 +652,35 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                     Row(
                       children: [
                         // Icon with Glow Effect
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                typeColor.withOpacity(0.2),
-                                typeColor.withOpacity(0.1),
-                              ],
+                        () {
+                          final tile = Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: typeColor.withOpacity(0.1),
+                              borderRadius:
+                                  BorderRadius.circular(AppTheme.radiusMd),
                             ),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(
-                            type.icon,
-                            color: typeColor,
-                            size: 28,
-                          ),
-                        ).animate()
-                            .scale(delay: (index * 100).ms, duration: 400.ms, curve: Curves.elasticOut)
-                            .then()
-                            .shimmer(
-                              duration: 2000.ms,
-                              color: typeColor.withOpacity(0.3),
+                            child: Icon(
+                              type.icon,
+                              color: typeColor,
+                              size: 28,
                             ),
-                        const SizedBox(width: 16),
+                          );
+                          if (useReducedMotion(context)) return tile;
+                          return tile
+                              .animate()
+                              .scale(
+                                  delay: (index * 100).ms,
+                                  duration: 400.ms,
+                                  curve: Curves.elasticOut)
+                              .then()
+                              .shimmer(
+                                duration: 2000.ms,
+                                color: typeColor.withOpacity(0.3),
+                              );
+                        }(),
+                        const SizedBox(width: AppTheme.spaceLg),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -715,7 +697,9 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
-                                ).animate().fadeIn(delay: (index * 100 + 150).ms),
+                                )
+                                    .animate()
+                                    .fadeIn(delay: (index * 100 + 150).ms),
                             ],
                           ),
                         ),
@@ -729,7 +713,10 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                                 color: typeColor,
                                 fontWeight: FontWeight.bold,
                               ),
-                            ).animate().fadeIn(delay: (index * 100 + 200).ms).scale(),
+                            )
+                                .animate()
+                                .fadeIn(delay: (index * 100 + 200).ms)
+                                .scale(),
                             Text(
                               type.displayName,
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -767,23 +754,28 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                               ).animate().fadeIn(delay: (index * 100 + 320).ms),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppTheme.spaceMd),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(10),
                             child: LinearProgressIndicator(
                               value: progress / 100,
-                              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                              valueColor: AlwaysStoppedAnimation<Color>(typeColor),
+                              backgroundColor:
+                                  theme.colorScheme.surfaceContainerHighest,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(typeColor),
                               minHeight: 10,
-                            ).animate().fadeIn(delay: (index * 100 + 350).ms)
+                            )
+                                .animate()
+                                .fadeIn(delay: (index * 100 + 350).ms)
                                 .then()
-                                .animate(onPlay: (controller) => controller.repeat())
+                                .animate(
+                                    onPlay: (controller) => controller.repeat())
                                 .shimmer(
                                   duration: 2000.ms,
                                   color: Colors.white.withOpacity(0.5),
                                 ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppTheme.spaceSm),
                           Text(
                             'Target: ${CurrencyFormatter.format(savings.targetAmount)}',
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -795,21 +787,26 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
 
                     const SizedBox(height: 20),
 
-                    // Action Buttons
-                    Row(
+                    // Action Buttons — Wrap keeps narrow screens overflow-free.
+                    Wrap(
+                      spacing: AppTheme.spaceMd,
+                      runSpacing: AppTheme.spaceSm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 96),
                           child: _ActionButton(
                             icon: Icons.add_circle_outline,
                             label: 'Add',
                             color: typeColor,
-                            onTap: () => _showContributionDialog(context, savings),
+                            onTap: () =>
+                                _showContributionDialog(context, savings),
                             index: index,
                             delay: 500,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 96),
                           child: _ActionButton(
                             icon: Icons.remove_circle_outline,
                             label: 'Withdraw',
@@ -819,7 +816,6 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                             delay: 550,
                           ),
                         ),
-                        const SizedBox(width: 12),
                         _ActionButton(
                           icon: Icons.edit_outlined,
                           label: '',
@@ -829,7 +825,6 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                           delay: 600,
                           isSmall: true,
                         ),
-                        const SizedBox(width: 8),
                         _ActionButton(
                           icon: Icons.delete_outline,
                           label: '',
@@ -847,10 +842,16 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
             ),
           ),
         ),
-      ).animate().fadeIn(delay: (index * 80).ms).slideY(begin: 0.1).then()
-        .animate(onPlay: (controller) => controller.repeat(reverse: true))
-        .shimmer(duration: 3000.ms, color: typeColor.withOpacity(0.1)),
+      ),
     );
+    if (useReducedMotion(context)) return hero;
+    return hero
+        .animate()
+        .fadeIn(delay: (index * 80).ms)
+        .slideY(begin: 0.1)
+        .then()
+        .animate(onPlay: (controller) => controller.repeat(reverse: true))
+        .shimmer(duration: 3000.ms, color: typeColor.withOpacity(0.1));
   }
 
   Color _getTypeColor(SavingsType type) {
@@ -941,9 +942,11 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg)),
         title: const Text('Delete Savings?'),
-        content: Text('Are you sure you want to delete "${savings.accountName}"?'),
+        content:
+            Text('Are you sure you want to delete "${savings.accountName}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -958,13 +961,15 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen>
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(success ? 'Savings deleted' : 'Failed to delete'),
+                    content:
+                        Text(success ? 'Savings deleted' : 'Failed to delete'),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primaryRed),
+            style:
+                FilledButton.styleFrom(backgroundColor: AppColors.primaryRed),
             child: const Text('Delete'),
           ),
         ],
@@ -1000,7 +1005,7 @@ class _ActionButton extends StatelessWidget {
       return Container(
         decoration: BoxDecoration(
           color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         ),
         child: IconButton(
           onPressed: onTap,
@@ -1012,13 +1017,8 @@ class _ActionButton extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            color.withOpacity(0.15),
-            color.withOpacity(0.05),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12),
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         border: Border.all(
           color: color.withOpacity(0.3),
         ),
@@ -1059,19 +1059,13 @@ class _SavingsDetailsSheet extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.colorScheme.surface,
-            typeColor.withOpacity(0.05),
-          ],
-        ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        color: theme.colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppTheme.radiusLg)),
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppTheme.spaceXl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1087,7 +1081,7 @@ class _SavingsDetailsSheet extends StatelessWidget {
                 ),
               ).animate().scale(),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceXl),
 
               // Header
               Row(
@@ -1096,17 +1090,12 @@ class _SavingsDetailsSheet extends StatelessWidget {
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          typeColor.withOpacity(0.2),
-                          typeColor.withOpacity(0.1),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
+                      color: typeColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                     ),
                     child: Icon(type.icon, color: typeColor, size: 32),
                   ).animate().scale(),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppTheme.spaceLg),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1130,19 +1119,15 @@ class _SavingsDetailsSheet extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceXl),
 
               // Balance Card
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(AppTheme.spaceXl),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      typeColor,
-                      typeColor.withOpacity(0.7),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: typeColor,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  boxShadow: AppTheme.shadowSubtle,
                 ),
                 child: Column(
                   children: [
@@ -1152,7 +1137,7 @@ class _SavingsDetailsSheet extends StatelessWidget {
                         color: Colors.white.withOpacity(0.9),
                       ),
                     ).animate().fadeIn(delay: 200.ms),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppTheme.spaceSm),
                     Text(
                       CurrencyFormatter.format(savings.currentBalance),
                       style: theme.textTheme.headlineMedium?.copyWith(
@@ -1161,7 +1146,7 @@ class _SavingsDetailsSheet extends StatelessWidget {
                       ),
                     ).animate().fadeIn(delay: 250.ms).scale(),
                     if (savings.targetAmount > 0) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -1185,58 +1170,59 @@ class _SavingsDetailsSheet extends StatelessWidget {
                 ),
               ).animate().fadeIn(delay: 200.ms).slideY(),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceXl),
 
               // Details
               if (savings.accountNumber != null ||
                   savings.interestRate != null ||
                   savings.maturityDate != null ||
-                  savings.notes != null)
-                ...[
-                  Text(
-                    'Details',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ).animate().fadeIn(delay: 350.ms),
-                  const SizedBox(height: 12),
-                  if (savings.accountNumber != null)
-                    _DetailRow(
-                      icon: Icons.account_balance,
-                      label: 'Account Number',
-                      value: savings.accountNumber!,
-                      delay: 400,
-                    ),
-                  if (savings.interestRate != null)
-                    _DetailRow(
-                      icon: Icons.percent,
-                      label: 'Interest Rate',
-                      value: '${savings.interestRate}%',
-                      delay: 450,
-                    ),
-                  if (savings.maturityDate != null)
-                    _DetailRow(
-                      icon: Icons.calendar_today,
-                      label: 'Maturity Date',
-                      value: '${savings.maturityDate.year}-${savings.maturityDate.month.toString().padLeft(2, '0')}-${savings.maturityDate.day.toString().padLeft(2, '0')}',
-                      delay: 500,
-                    ),
-                  if (savings.notes != null)
-                    _DetailRow(
-                      icon: Icons.note,
-                      label: 'Notes',
-                      value: savings.notes!,
-                      delay: 550,
-                    ),
-                  const SizedBox(height: 24),
-                ],
+                  savings.notes != null) ...[
+                Text(
+                  'Details',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ).animate().fadeIn(delay: 350.ms),
+                const SizedBox(height: AppTheme.spaceMd),
+                if (savings.accountNumber != null)
+                  _DetailRow(
+                    icon: Icons.account_balance,
+                    label: 'Account Number',
+                    value: savings.accountNumber!,
+                    delay: 400,
+                  ),
+                if (savings.interestRate != null)
+                  _DetailRow(
+                    icon: Icons.percent,
+                    label: 'Interest Rate',
+                    value: '${savings.interestRate}%',
+                    delay: 450,
+                  ),
+                if (savings.maturityDate != null)
+                  _DetailRow(
+                    icon: Icons.calendar_today,
+                    label: 'Maturity Date',
+                    value:
+                        '${savings.maturityDate.year}-${savings.maturityDate.month.toString().padLeft(2, '0')}-${savings.maturityDate.day.toString().padLeft(2, '0')}',
+                    delay: 500,
+                  ),
+                if (savings.notes != null)
+                  _DetailRow(
+                    icon: Icons.note,
+                    label: 'Notes',
+                    value: savings.notes!,
+                    delay: 550,
+                  ),
+                const SizedBox(height: AppTheme.spaceXl),
+              ],
 
               // Actions
               Row(
                 children: [
                   Expanded(
-                    child: SizedBox(
-                      height: 56,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                          minHeight: AppTheme.buttonHeight),
                       child: OutlinedButton.icon(
                         onPressed: () {
                           Navigator.pop(context);
@@ -1247,10 +1233,11 @@ class _SavingsDetailsSheet extends StatelessWidget {
                       ),
                     ),
                   ).animate().fadeIn(delay: 600.ms).slideX(begin: -0.2),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppTheme.spaceLg),
                   Expanded(
-                    child: SizedBox(
-                      height: 56,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                          minHeight: AppTheme.buttonHeight),
                       child: FilledButton.icon(
                         onPressed: () {
                           Navigator.pop(context);
@@ -1291,12 +1278,13 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: AppTheme.spaceMd),
       child: Row(
         children: [
           Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant)
-              .animate().fadeIn(delay: delay.ms),
-          const SizedBox(width: 12),
+              .animate()
+              .fadeIn(delay: delay.ms),
+          const SizedBox(width: AppTheme.spaceMd),
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -1355,7 +1343,8 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
       _institutionController.text = widget.savings.institution ?? '';
       _currentBalanceController.text = widget.savings.currentBalance.toString();
       _targetAmountController.text = widget.savings.targetAmount.toString();
-      _interestRateController.text = widget.savings.interestRate?.toString() ?? '';
+      _interestRateController.text =
+          widget.savings.interestRate?.toString() ?? '';
       _notesController.text = widget.savings.notes ?? '';
       _selectedType = SavingsType.values.firstWhere(
         (e) => e.name == widget.savings.type,
@@ -1388,7 +1377,8 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
         curve: Curves.easeOutBack,
       ),
       child: Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusXl)),
         child: Container(
           width: MediaQuery.of(context).size.width * 0.9,
           constraints: const BoxConstraints(maxHeight: 700),
@@ -1401,9 +1391,9 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                 theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
               ],
             ),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(AppTheme.radiusXl),
           ),
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppTheme.spaceXl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1418,20 +1408,16 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.savingsColor,
-                              AppColors.savingsColor.withOpacity(0.7),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(14),
+                          color: AppColors.savingsColor,
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSm),
                         ),
                         child: const Icon(
                           Icons.account_balance_wallet,
                           color: Colors.white,
                         ),
                       ).animate().scale(),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppTheme.spaceLg),
                       Text(
                         widget.savings == null ? 'Add Savings' : 'Edit Savings',
                         style: theme.textTheme.titleLarge?.copyWith(
@@ -1446,7 +1432,7 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                   ).animate().fadeIn(delay: 150.ms).scale(),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceXl),
 
               Expanded(
                 child: Form(
@@ -1461,7 +1447,7 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                         200,
                         validator: (v) => v!.isEmpty ? 'Required' : null,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       // Type Selector with Chips
                       Text(
@@ -1470,7 +1456,7 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                           fontWeight: FontWeight.w500,
                         ),
                       ).animate().fadeIn(delay: 250.ms),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppTheme.spaceMd),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -1480,7 +1466,8 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                             onTap: () {
                               setState(() => _selectedType = type);
                             },
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLg),
                             child: AnimatedContainer(
                               duration: 200.ms,
                               padding: const EdgeInsets.symmetric(
@@ -1492,14 +1479,16 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                                     ? LinearGradient(
                                         colors: [
                                           AppColors.savingsColor,
-                                          AppColors.savingsColor.withOpacity(0.8),
+                                          AppColors.savingsColor
+                                              .withOpacity(0.8),
                                         ],
                                       )
                                     : null,
                                 color: isSelected
                                     ? null
                                     : theme.colorScheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius:
+                                    BorderRadius.circular(AppTheme.radiusLg),
                                 border: Border.all(
                                   color: isSelected
                                       ? AppColors.savingsColor
@@ -1522,11 +1511,17 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                                   ),
                                 ],
                               ),
-                            ).animate().fadeIn(delay: (250 + SavingsType.values.toList().indexOf(type) * 30).ms),
+                            ).animate().fadeIn(
+                                delay: (250 +
+                                        SavingsType.values
+                                                .toList()
+                                                .indexOf(type) *
+                                            30)
+                                    .ms),
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       _buildAnimatedTextField(
                         _institutionController,
@@ -1534,7 +1529,7 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                         Icons.business,
                         400,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       Row(
                         children: [
@@ -1548,7 +1543,7 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                               validator: (v) => v!.isEmpty ? 'Required' : null,
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: AppTheme.spaceLg),
                           Expanded(
                             child: _buildAnimatedTextField(
                               _targetAmountController,
@@ -1561,14 +1556,15 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       // Maturity Date
                       Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(AppTheme.spaceLg),
                         decoration: BoxDecoration(
                           color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusMd),
                         ),
                         child: ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -1602,7 +1598,7 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                           },
                         ),
                       ).animate().fadeIn(delay: 600.ms),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       _buildAnimatedTextField(
                         _interestRateController,
@@ -1611,7 +1607,7 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                         650,
                         keyboardType: TextInputType.number,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppTheme.spaceLg),
 
                       _buildAnimatedTextField(
                         _notesController,
@@ -1624,7 +1620,7 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLg),
 
               Row(
                 children: [
@@ -1634,13 +1630,14 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusMd),
                         ),
                       ),
                       child: const Text('Cancel'),
                     ),
                   ).animate().fadeIn(delay: 750.ms),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppTheme.spaceLg),
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
@@ -1650,7 +1647,7 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                             AppColors.secondaryGreen,
                           ],
                         ),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                       ),
                       child: ElevatedButton(
                         onPressed: _save,
@@ -1659,7 +1656,8 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
                           shadowColor: Colors.transparent,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusMd),
                           ),
                         ),
                         child: const Text('Save'),
@@ -1698,16 +1696,26 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
     if (!_formKey.currentState!.validate()) return;
 
     final success = await ref.read(savingsNotifierProvider.notifier).addSavings(
-      accountName: _accountNameController.text,
-      type: _selectedType,
-      accountNumber: _accountNumberController.text.isEmpty ? null : _accountNumberController.text,
-      institution: _institutionController.text.isEmpty ? null : _institutionController.text,
-      currentBalance: double.tryParse(_currentBalanceController.text.replaceAll(',', '')) ?? 0.0,
-      targetAmount: double.tryParse(_targetAmountController.text.replaceAll(',', '')) ?? 0.0,
-      interestRate: _interestRateController.text.isEmpty ? null : double.tryParse(_interestRateController.text),
-      maturityDate: _maturityDate,
-      notes: _notesController.text.isEmpty ? null : _notesController.text,
-    );
+          accountName: _accountNameController.text,
+          type: _selectedType,
+          accountNumber: _accountNumberController.text.isEmpty
+              ? null
+              : _accountNumberController.text,
+          institution: _institutionController.text.isEmpty
+              ? null
+              : _institutionController.text,
+          currentBalance: double.tryParse(
+                  _currentBalanceController.text.replaceAll(',', '')) ??
+              0.0,
+          targetAmount: double.tryParse(
+                  _targetAmountController.text.replaceAll(',', '')) ??
+              0.0,
+          interestRate: _interestRateController.text.isEmpty
+              ? null
+              : double.tryParse(_interestRateController.text),
+          maturityDate: _maturityDate,
+          notes: _notesController.text.isEmpty ? null : _notesController.text,
+        );
 
     if (success && mounted) {
       Navigator.pop(context);
@@ -1716,13 +1724,14 @@ class _AddSavingsDialogState extends ConsumerState<AddSavingsDialog>
           content: const Row(
             children: [
               Icon(Icons.check_circle, color: Colors.white),
-              SizedBox(width: 12),
+              SizedBox(width: AppTheme.spaceMd),
               Text('Savings saved successfully'),
             ],
           ),
           backgroundColor: AppColors.savingsColor,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.radiusSm)),
         ),
       );
     }
@@ -1768,24 +1777,20 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
     return ScaleTransition(
       scale: CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
       child: AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusXl)),
         title: Row(
           children: [
             Container(
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.savingsColor,
-                    AppColors.savingsColor.withOpacity(0.7),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(14),
+                color: AppColors.savingsColor,
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               ),
               child: const Icon(Icons.add, color: Colors.white),
             ).animate().scale(),
-            const SizedBox(width: 16),
+            const SizedBox(width: AppTheme.spaceLg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1818,12 +1823,12 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                 prefixIcon: const Icon(Icons.money),
                 prefixText: 'KES ',
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                 ),
                 filled: true,
               ),
             ).animate().fadeIn(delay: 200.ms),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceLg),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -1834,7 +1839,7 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                       _amountController.text = amount.toString();
                     });
                   },
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -1847,7 +1852,7 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                           AppColors.savingsColor.withOpacity(0.1),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                       border: Border.all(
                         color: AppColors.savingsColor.withOpacity(0.5),
                       ),
@@ -1860,8 +1865,10 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                       ),
                     ),
                   ),
-                ).animate()
-                    .fadeIn(delay: (250 + _quickAmounts.indexOf(amount) * 50).ms)
+                )
+                    .animate()
+                    .fadeIn(
+                        delay: (250 + _quickAmounts.indexOf(amount) * 50).ms)
                     .scale();
               }).toList(),
             ),
@@ -1887,14 +1894,14 @@ class _ContributionDialogState extends ConsumerState<ContributionDialog>
                     content: Row(
                       children: [
                         const Icon(Icons.check_circle, color: Colors.white),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppTheme.spaceMd),
                         Text('Added ${CurrencyFormatter.format(amount)}'),
                       ],
                     ),
                     backgroundColor: AppColors.savingsColor,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                     ),
                   ),
                 );
@@ -1953,7 +1960,8 @@ class _WithdrawDialogState extends ConsumerState<WithdrawDialog>
     return ScaleTransition(
       scale: CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
       child: AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusXl)),
         title: Row(
           children: [
             Container(
@@ -1970,7 +1978,7 @@ class _WithdrawDialogState extends ConsumerState<WithdrawDialog>
               ),
               child: const Icon(Icons.remove, color: Colors.white),
             ).animate().scale(),
-            const SizedBox(width: 16),
+            const SizedBox(width: AppTheme.spaceLg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2000,7 +2008,7 @@ class _WithdrawDialogState extends ConsumerState<WithdrawDialog>
             prefixIcon: const Icon(Icons.money),
             prefixText: 'KES ',
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
             ),
             filled: true,
           ),
@@ -2026,14 +2034,14 @@ class _WithdrawDialogState extends ConsumerState<WithdrawDialog>
                       content: Row(
                         children: [
                           const Icon(Icons.check_circle, color: Colors.white),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: AppTheme.spaceMd),
                           Text('Withdrew ${CurrencyFormatter.format(amount)}'),
                         ],
                       ),
                       backgroundColor: AppColors.savingsColor,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                       ),
                     ),
                   );

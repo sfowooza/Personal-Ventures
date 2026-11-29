@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/state/entity_context_provider.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../services/database/drift_service.dart';
 import '../../services/account_balance_service.dart';
 import '../providers/accounts_provider.dart';
@@ -44,16 +46,12 @@ class AccountsScreen extends ConsumerWidget {
             children: [
               Container(
                 width: double.infinity,
-                margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.all(20),
+                margin: const EdgeInsets.all(AppTheme.screenPadding),
+                padding: const EdgeInsets.all(AppTheme.spaceXl),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.primary,
-                      theme.colorScheme.primary.withOpacity(0.8),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: theme.colorScheme.primary,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  boxShadow: AppTheme.shadowSubtle,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,22 +60,25 @@ class AccountsScreen extends ConsumerWidget {
                       entityId == null
                           ? 'Personal Accounts'
                           : 'Business Accounts',
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      CurrencyFormatter.format(total),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
+                      style: AppTextStyles.label(context).copyWith(
+                        color: Colors.white70,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
+                    const SizedBox(height: AppTheme.spaceSm),
+                    Text(
+                      CurrencyFormatter.format(total),
+                      style: AppTextStyles.display(context).copyWith(
+                        fontSize: AppTheme.fontSizeHeadline + 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: AppTheme.spaceXs),
+                    Text(
                       'Opening balance + income − expenses + transfers in − transfers out',
-                      style: TextStyle(color: Colors.white70, fontSize: 11),
+                      style: AppTextStyles.label(context).copyWith(
+                        color: Colors.white70,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -88,13 +89,21 @@ class AccountsScreen extends ConsumerWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.account_balance_wallet_outlined,
-                                size: 64,
-                                color: theme.colorScheme.outlineVariant),
-                            const SizedBox(height: 16),
+                            Container(
+                              width: 72,
+                              height: 72,
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primaryContainer,
+                                borderRadius:
+                                    BorderRadius.circular(AppTheme.radiusLg),
+                              ),
+                              child: Icon(Icons.account_balance_wallet_outlined,
+                                  size: 34, color: theme.colorScheme.primary),
+                            ),
+                            const SizedBox(height: AppTheme.spaceLg),
                             Text('No accounts yet',
                                 style: theme.textTheme.titleMedium),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppTheme.spaceSm),
                             Text('Tap + to add your first account',
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
@@ -124,6 +133,12 @@ class AccountsScreen extends ConsumerWidget {
         onPressed: () => _showAccountSheet(context),
         icon: const Icon(Icons.add),
         label: const Text('Add Account'),
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: theme.colorScheme.onPrimary,
+        elevation: AppTheme.elevationLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        ),
       ),
     );
   }
@@ -217,15 +232,19 @@ class _AccountCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppTheme.spaceMd),
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: theme.colorScheme.primaryContainer,
+        leading: Container(
+          width: AppTheme.touchTargetMin,
+          height: AppTheme.touchTargetMin,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+          ),
           child: Icon(Icons.account_balance_wallet,
               color: theme.colorScheme.onPrimaryContainer),
         ),
-        title: Text(account.name,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(account.name, style: AppTextStyles.sectionTitle(context)),
         subtitle: Text([
           account.type,
           if (account.institution != null && account.institution!.isNotEmpty)
@@ -248,12 +267,12 @@ class _AccountCard extends StatelessWidget {
                 Text(
                   CurrencyFormatter.format(balance,
                       currencyCode: account.currencyCode),
-                  style: TextStyle(
+                  style: AppTextStyles.body(context).copyWith(
                     fontWeight: FontWeight.bold,
                     color: balance < 0 ? Colors.red : theme.colorScheme.primary,
                   ),
                 ),
-                Text(account.currencyCode, style: theme.textTheme.bodySmall),
+                Text(account.currencyCode, style: AppTextStyles.label(context)),
               ],
             ),
             PopupMenuButton<String>(

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../services/database/drift_service.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/text_styles.dart';
 import '../../data/category_tag_service.dart';
 import '../providers/categories_provider.dart';
 
@@ -41,7 +43,7 @@ class CategoriesTab extends ConsumerWidget {
       return const Center(child: Text('No categories yet.'));
     }
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.spaceLg),
       children: [
         for (final kind in [
           CategoryTagService.expenseKind,
@@ -112,18 +114,19 @@ class _KindSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final nodes = CategoryTagService.buildTree(rows, kind);
     final label = kind == CategoryTagService.expenseKind
         ? 'Expense categories'
         : 'Income categories';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: AppTheme.spaceXl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Text(label, style: Theme.of(context).textTheme.titleMedium),
+              Text(label, style: AppTextStyles.headline(context)),
               const Spacer(),
               TextButton.icon(
                 onPressed: () => showModalBottomSheet<void>(
@@ -138,17 +141,37 @@ class _KindSection extends StatelessWidget {
             ],
           ),
           if (nodes.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('None yet — add one above.'),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceSm),
+              child: Text('None yet — add one above.',
+                  style: AppTextStyles.body(context).copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  )),
             ),
           ...nodes.map(
             (node) => Card(
+              elevation: 0,
+              margin: const EdgeInsets.only(bottom: AppTheme.spaceMd),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                side: BorderSide(
+                  color: theme.colorScheme.outlineVariant.withOpacity(0.5),
+                ),
+              ),
               child: ExpansionTile(
-                leading: Icon(
-                  kind == CategoryTagService.expenseKind
-                      ? Icons.arrow_upward
-                      : Icons.arrow_downward,
+                leading: Container(
+                  width: AppTheme.touchTargetMin,
+                  height: AppTheme.touchTargetMin,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                  ),
+                  child: Icon(
+                    kind == CategoryTagService.expenseKind
+                        ? Icons.arrow_upward
+                        : Icons.arrow_downward,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
                 title: Row(
                   children: [
@@ -159,9 +182,16 @@ class _KindSection extends StatelessWidget {
                       ),
                     ),
                     if (!node.category.isActive)
-                      const Padding(
-                        padding: EdgeInsets.only(right: 8),
-                        child: Chip(label: Text('Inactive')),
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppTheme.spaceSm),
+                        child: Chip(
+                          label: Text('Inactive',
+                              style: AppTextStyles.label(context)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusLg),
+                          ),
+                        ),
                       ),
                     IconButton(
                       icon: const Icon(Icons.edit, size: 20),
@@ -185,9 +215,13 @@ class _KindSection extends StatelessWidget {
                 ),
                 children: [
                   if (node.children.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text('No sub-categories.'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: AppTheme.spaceSm),
+                      child: Text('No sub-categories.',
+                          style: AppTextStyles.body(context).copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          )),
                     ),
                   ...node.children.map(
                     (child) => ListTile(
@@ -200,9 +234,17 @@ class _KindSection extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (!child.isActive)
-                            const Padding(
-                              padding: EdgeInsets.only(right: 4),
-                              child: Chip(label: Text('Inactive')),
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                  right: AppTheme.spaceXs),
+                              child: Chip(
+                                label: Text('Inactive',
+                                    style: AppTextStyles.label(context)),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppTheme.radiusLg),
+                                ),
+                              ),
                             ),
                           IconButton(
                             icon: const Icon(Icons.edit, size: 18),
@@ -326,9 +368,9 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
             children: [
               Text(
                 widget.existing == null ? 'Add category' : 'Edit category',
-                style: Theme.of(context).textTheme.titleLarge,
+                style: AppTextStyles.headline(context),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLg),
               TextFormField(
                 controller: _nameController,
                 decoration: const InputDecoration(
@@ -339,7 +381,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
                     ? 'Enter a name'
                     : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLg),
               DropdownButtonFormField<String>(
                 value: _kind,
                 decoration: const InputDecoration(
@@ -362,7 +404,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
                   });
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLg),
               DropdownButtonFormField<int?>(
                 value: _parentId,
                 decoration: const InputDecoration(
@@ -385,7 +427,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
                 ],
                 onChanged: (value) => setState(() => _parentId = value),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTheme.spaceSm),
               SwitchListTile(
                 title: const Text('Active'),
                 subtitle: const Text('Inactive categories stay out of forms'),
@@ -394,9 +436,13 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
               ),
               if (_error != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child:
-                      Text(_error!, style: const TextStyle(color: Colors.red)),
+                  padding: const EdgeInsets.only(bottom: AppTheme.spaceSm),
+                  child: Text(
+                    _error!,
+                    style: AppTextStyles.body(context).copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
               FilledButton(
                 onPressed: _save,
@@ -415,6 +461,7 @@ class TagsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final tags = ref.watch(tagsProvider).value ?? const <TagData>[];
     final usage = ref.watch(tagUsageProvider).value ?? const <int, int>{};
     return Scaffold(
@@ -424,18 +471,43 @@ class TagsTab extends ConsumerWidget {
           isScrollControlled: true,
           builder: (_) => const TagEditorSheet(),
         ),
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: theme.colorScheme.onPrimary,
+        elevation: AppTheme.elevationLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        ),
         child: const Icon(Icons.add),
       ),
       body: tags.isEmpty
-          ? const Center(child: Text('No tags yet — use + to add one.'))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppTheme.screenPadding),
+                child: Text('No tags yet — use + to add one.',
+                    style: AppTextStyles.body(context).copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center),
+              ),
+            )
           : ListView.separated(
               itemCount: tags.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final tag = tags[index];
                 return ListTile(
-                  leading: const Icon(Icons.label_outline),
-                  title: Text(tag.name),
+                  leading: Container(
+                    width: AppTheme.touchTargetMin,
+                    height: AppTheme.touchTargetMin,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                    ),
+                    child: Icon(Icons.label_outline,
+                        color: theme.colorScheme.primary),
+                  ),
+                  title: Text(tag.name,
+                      style: AppTextStyles.sectionTitle(context)),
                   subtitle: Text(
                     '${usage[tag.id] ?? 0} transaction'
                     '${(usage[tag.id] ?? 0) == 1 ? '' : 's'}',
@@ -567,9 +639,9 @@ class _TagEditorSheetState extends ConsumerState<TagEditorSheet> {
             children: [
               Text(
                 widget.existing == null ? 'Add tag' : 'Rename tag',
-                style: Theme.of(context).textTheme.titleLarge,
+                style: AppTextStyles.headline(context),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLg),
               TextFormField(
                 controller: _nameController,
                 decoration: const InputDecoration(
@@ -580,7 +652,7 @@ class _TagEditorSheetState extends ConsumerState<TagEditorSheet> {
                     ? 'Enter a name'
                     : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLg),
               TextFormField(
                 controller: _colorController,
                 decoration: const InputDecoration(
@@ -590,11 +662,15 @@ class _TagEditorSheetState extends ConsumerState<TagEditorSheet> {
               ),
               if (_error != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child:
-                      Text(_error!, style: const TextStyle(color: Colors.red)),
+                  padding: const EdgeInsets.only(top: AppTheme.spaceSm),
+                  child: Text(
+                    _error!,
+                    style: AppTextStyles.body(context).copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLg),
               FilledButton(
                 onPressed: _save,
                 child: Text(widget.existing == null ? 'Add' : 'Save'),
