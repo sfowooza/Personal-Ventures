@@ -16,6 +16,9 @@ import '../../../../services/database/drift_service.dart';
 import '../../../../services/currency/exchange_rate_service.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../services/google_sheets_service.dart';
+import '../../../../services/sheets/google_sheets_sync_service.dart';
+import '../../../../services/sheets/sheets_auto_sync.dart';
+import '../../../../services/sheets/sheets_scope.dart';
 import '../../../../services/notifications/notification_service.dart';
 import '../../../../services/backup/backup_registry.dart';
 import '../../../../services/backup/backup_service.dart';
@@ -44,6 +47,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _appVersion = '';
   final BiometricService _biometricService = BiometricService();
 
+  // --- Google Sheets scoped sync state ---
+  final GoogleSheetsSyncService _sheetsSync = GoogleSheetsSyncService.instance;
+  final SheetsAutoSyncNotifier _sheetsNotifier =
+      SheetsAutoSyncNotifier.instance;
+  List<SheetsScope> _sheetScopes = <SheetsScope>[SheetsScope.personal];
+  SheetsScope _selectedSheetScope = SheetsScope.personal;
+  String? _sheetsEmail;
+  bool _sheetsSignedIn = false;
+  bool _sheetsAutoSync = false;
+  DateTime? _sheetsLastSync;
+  bool _sheetsBusy = false;
+  String? _sheetsError;
+
   final List<String> _currencies = [
     'UGX', // Ugandan Shilling
     'USD', // US Dollar
@@ -64,11 +80,59 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void initState() {
     super.initState();
     _loadSettings();
-    _initializeServices();
+    _loadSheetsSettings();
   }
 
-  Future<void> _initializeServices() async {
-    // GoogleSheetsService.initialize() is now called in main.dart
+  /// Load Gmail status, the Personal + business scope list, and the stored
+  /// auto-sync / last-sync values for the selected scope.
+  Future<void> _loadSheetsSettings() async {
+    try {
+      final businesses = await DriftService.instance
+          .select(
+            DriftService.instance.businesses,
+          )
+          .get();
+      final scopes = <SheetsScope>[
+        SheetsScope.personal,
+        ...businesses.map(
+          (b) => SheetsScope.business(b.id, name: b.name),
+        ),
+      ];
+      // Sign-in status must never prevent the scope list from loading —
+      // business scopes come straight from the local database.
+      var signedIn = false;
+      String? email;
+      try {
+        signedIn = await _sheetsSync.isSignedIn();
+        email = signedIn ? await _sheetsSync.currentEmail() : null;
+      } catch (e) {
+        SecureLogger.warning('Could not read Google sign-in status: $e');
+      }
+      var selected = await _sheetsSync.loadSelectedScope(email: email) ??
+          SheetsScope.personal;
+      selected = scopes.firstWhere(
+        (s) => s.scopeKey == selected.scopeKey,
+        orElse: () => selected,
+      );
+      final auto = email != null
+          ? await _sheetsSync.isAutoSyncEnabled(selected, email: email)
+          : false;
+      final last = email != null
+          ? await _sheetsSync.lastSync(selected, email: email)
+          : null;
+      if (!mounted) return;
+      setState(() {
+        _sheetScopes = scopes;
+        _selectedSheetScope = selected;
+        _sheetsSignedIn = signedIn;
+        _sheetsEmail = email;
+        _sheetsAutoSync = auto;
+        _sheetsLastSync = last;
+      });
+      await _sheetsNotifier.selectScope(selected);
+    } catch (e) {
+      SecureLogger.warning('Could not load Sheets settings: $e');
+    }
   }
 
   Future<void> _loadSettings() async {
@@ -289,9 +353,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   ListTile(
                     leading: const Icon(Icons.cloud_upload, color: Colors.blue),
-                    title: const Text('Backup to Google Sheets'),
-                    subtitle:
-                        const Text('Export to Google Drive (requires OAuth)'),
+                    title: const Text('One-time Sheets export (legacy)'),
+                    subtitle: const Text(
+                        'Creates a new timestamped sheet each time — for a '
+                        'reusable, auto-updating sheet use "Google Sheets sync" below'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _backupToGoogleSheetsDirect(context),
                   ),
@@ -334,6 +399,121 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
               delay: 150,
+            ),
+
+            const SizedBox(height: AppTheme.sectionGap),
+
+            // Google Sheets sync Section (per-user, per-scope, automatic)
+            enter(
+              SettingsSection(
+                title: 'Google Sheets sync',
+                icon: Icons.sync,
+                children: [
+                  ListTile(
+                    leading: Icon(
+                      _sheetsSignedIn ? Icons.account_circle : Icons.login,
+                      color: _sheetsSignedIn ? Colors.green : Colors.blue,
+                    ),
+                    title: Text(_sheetsSignedIn
+                        ? 'Signed in as ${_sheetsEmail ?? 'Google account'}'
+                        : 'Sign in with Gmail'),
+                    subtitle: Text(_sheetsSignedIn
+                        ? 'Tap to disconnect (your sheets stay in Drive)'
+                        : 'Required to sync to your own spreadsheet'),
+                    trailing: _sheetsBusy
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(_sheetsSignedIn
+                            ? Icons.logout
+                            : Icons.chevron_right),
+                    onTap:
+                        _sheetsBusy ? null : () => _toggleSheetsSignIn(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.folder_special),
+                    title: const Text('Sync scope'),
+                    subtitle: Text(
+                        'One spreadsheet per scope: ${_selectedSheetScope.label}'),
+                    trailing: DropdownButton<SheetsScope>(
+                      value: _selectedSheetScope,
+                      underline: const SizedBox.shrink(),
+                      items: _sheetScopes
+                          .map(
+                            (scope) => DropdownMenuItem<SheetsScope>(
+                              value: scope,
+                              child: Text(scope.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _sheetsBusy
+                          ? null
+                          : (scope) {
+                              if (scope != null) _changeSheetsScope(scope);
+                            },
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.auto_mode),
+                    title: const Text('Auto-sync changes'),
+                    subtitle: const Text(
+                        'Push edits to the selected sheet automatically '
+                        '(about 2 seconds after the last change)'),
+                    trailing: Switch(
+                      value: _sheetsAutoSync,
+                      onChanged: (!_sheetsSignedIn || _sheetsBusy)
+                          ? null
+                          : (value) => _toggleSheetsAutoSync(value),
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.sync),
+                    title: const Text('Sync now'),
+                    subtitle: Text(_sheetsBusy
+                        ? 'Syncing…'
+                        : 'Rewrite all tabs with current ${_selectedSheetScope.label} data'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: (!_sheetsSignedIn || _sheetsBusy)
+                        ? null
+                        : () => _syncSheetsNow(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.open_in_new),
+                    title: const Text('Open spreadsheet'),
+                    subtitle: const Text('Open your sheet in the browser'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _openSheetsSpreadsheet(context),
+                  ),
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Last sync: ${_formatSheetsLastSync()}',
+                          style: AppTextStyles.label(context).copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        if (_sheetsError != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              _sheetsError!,
+                              style: AppTextStyles.label(context).copyWith(
+                                color: theme.colorScheme.error,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              delay: 175,
             ),
 
             const SizedBox(height: AppTheme.sectionGap),
@@ -596,8 +776,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.cloud_upload, color: Colors.green),
-              title: const Text('Google Sheets'),
-              subtitle: const Text('Export to Google Drive (requires login)'),
+              title: const Text('Google Sheets (one-time export)'),
+              subtitle: const Text(
+                  'Creates a new sheet — see "Google Sheets sync" for continuous sync'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.pop(dialogContext);
@@ -1405,7 +1586,184 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  // Direct Google Sheets sync with OAuth
+  // ------------------------------------------------------------------
+  // Scoped Google Sheets sync helpers
+  // ------------------------------------------------------------------
+  String _formatSheetsLastSync() {
+    final last = _sheetsLastSync;
+    if (last == null) return 'never';
+    return DateFormat('yyyy-MM-dd HH:mm').format(last);
+  }
+
+  void _setSheetsBusy(bool busy) {
+    if (!mounted) return;
+    setState(() => _sheetsBusy = busy);
+  }
+
+  void _showSheetsError(String message) {
+    if (!mounted) return;
+    setState(() => _sheetsError = message);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 6),
+      ),
+    );
+  }
+
+  Future<void> _toggleSheetsSignIn(BuildContext context) async {
+    if (_sheetsSignedIn) {
+      _setSheetsBusy(true);
+      try {
+        await _sheetsSync.signOut();
+        _sheetsNotifier.stop();
+        await _sheetsNotifier.start();
+        if (mounted) {
+          setState(() {
+            _sheetsSignedIn = false;
+            _sheetsEmail = null;
+            _sheetsAutoSync = false;
+            _sheetsLastSync = null;
+            _sheetsError = null;
+          });
+        }
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text('Signed out. Your spreadsheets stay in Drive.')),
+          );
+        }
+      } catch (e) {
+        _showSheetsError('Sign out failed: $e');
+      } finally {
+        _setSheetsBusy(false);
+      }
+      return;
+    }
+
+    if (!GoogleSheetsService.isOAuthConfigured) {
+      _showSheetsError(
+          'OAuth client ID not configured. Add GOOGLE_CLIENT_ID to .env '
+          'and rebuild the app.');
+      return;
+    }
+
+    _setSheetsBusy(true);
+    try {
+      final signedIn = await GoogleSheetsService.signIn();
+      if (!signedIn) {
+        _showSheetsError(
+            'Google sign-in was cancelled or failed. Check the Google Cloud '
+            'Console configuration and that a Gmail account is on this device.');
+        return;
+      }
+      final result = await _sheetsSync.syncScope(_selectedSheetScope);
+      if (!result.success) {
+        _showSheetsError(result.error ?? 'Sync failed.');
+      }
+      await _loadSheetsSettings();
+      if (result.success && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Signed in as ${result.email}. ${result.tabsWritten} tabs synced '
+              '(${result.rowsWritten} rows).',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      _showSheetsError('Google sign-in failed: $e');
+    } finally {
+      _setSheetsBusy(false);
+    }
+  }
+
+  Future<void> _changeSheetsScope(SheetsScope scope) async {
+    _setSheetsBusy(true);
+    try {
+      await _sheetsNotifier.selectScope(scope);
+      final email = _sheetsSync.cachedEmail;
+      final auto = email != null
+          ? await _sheetsSync.isAutoSyncEnabled(scope, email: email)
+          : false;
+      final last = email != null
+          ? await _sheetsSync.lastSync(scope, email: email)
+          : null;
+      if (!mounted) return;
+      setState(() {
+        _selectedSheetScope = scope;
+        _sheetsAutoSync = auto;
+        _sheetsLastSync = last;
+        _sheetsError = null;
+      });
+    } catch (e) {
+      _showSheetsError('Could not change scope: $e');
+    } finally {
+      _setSheetsBusy(false);
+    }
+  }
+
+  Future<void> _toggleSheetsAutoSync(bool value) async {
+    _setSheetsBusy(true);
+    try {
+      await _sheetsNotifier.setEnabled(value);
+      if (mounted) setState(() => _sheetsAutoSync = value);
+    } catch (e) {
+      _showSheetsError('Could not update auto-sync: $e');
+    } finally {
+      _setSheetsBusy(false);
+    }
+  }
+
+  Future<void> _syncSheetsNow(BuildContext context) async {
+    _setSheetsBusy(true);
+    try {
+      final result = await _sheetsNotifier.syncNow(requireEnabled: false);
+      if (!result.success) {
+        _showSheetsError(result.error ?? 'Sync failed.');
+        return;
+      }
+      final last = await _sheetsSync.lastSync(_selectedSheetScope);
+      if (mounted) {
+        setState(() {
+          _sheetsLastSync = last;
+          _sheetsError = null;
+        });
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Synced ${result.tabsWritten} tabs / ${result.rowsWritten} rows '
+              'to ${result.email}.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      _showSheetsError('Sync failed: $e');
+    } finally {
+      _setSheetsBusy(false);
+    }
+  }
+
+  Future<void> _openSheetsSpreadsheet(BuildContext context) async {
+    try {
+      final url = await _sheetsSync.openSheetUrl(scope: _selectedSheetScope);
+      if (url == null) {
+        _showSheetsError(
+            'No spreadsheet for this scope yet — tap "Sync now" first.');
+        return;
+      }
+      await DataService.openUrl(url);
+    } catch (e) {
+      _showSheetsError('Could not open spreadsheet: $e');
+    }
+  }
+
+  // Direct Google Sheets sync with OAuth (legacy one-time export)
   Future<void> _backupToGoogleSheetsDirect(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,

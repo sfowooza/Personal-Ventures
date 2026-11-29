@@ -159,6 +159,19 @@ class GoogleSheetsService {
     'https://www.googleapis.com/auth/drive.file',
   ];
 
+  /// True when a real OAuth client ID is configured (not the `.env`
+  /// placeholder). The scoped sync service uses this to surface an actionable
+  /// "OAuth client ID not configured" error instead of a silent sign-in fail.
+  static bool get isOAuthConfigured {
+    try {
+      final id = _googleClientId;
+      return id.isNotEmpty &&
+          !id.toLowerCase().contains('your-google-client-id');
+    } catch (_) {
+      return false;
+    }
+  }
+
   static GoogleSignIn? _googleSignInInstance;
   static bool _dotenvLoaded = false;
 
@@ -217,6 +230,12 @@ class GoogleSheetsService {
         }
       }
 
+      if (!isOAuthConfigured) {
+        SecureLogger.warning(
+            'Google OAuth client ID not configured — refusing sign-in');
+        return false;
+      }
+
       // Verify client ID is available before attempting sign-in
       try {
         _googleClientId; // throws StateError if not configured
@@ -245,6 +264,16 @@ class GoogleSheetsService {
   }
 
   static Future<bool> isSignedIn() async {
+    // dotenv must be loaded before the _googleSignIn getter reads the client
+    // id; otherwise flutter_dotenv throws NotInitializedError here.
+    if (!_dotenvLoaded) {
+      try {
+        await dotenv.load(fileName: '.env');
+        _dotenvLoaded = true;
+      } catch (_) {
+        // .env is optional in release builds; compile-time constants may exist.
+      }
+    }
     return await _googleSignIn.isSignedIn();
   }
 
@@ -260,6 +289,44 @@ class GoogleSheetsService {
     await _googleSignIn.signOut();
     _currentUser = null;
     SecureLogger.debug('User signed out');
+  }
+
+  /// Public retry wrapper shared with the scoped sync service.
+  static Future<T> executeWithRetry<T>({
+    required Future<T> Function() operation,
+    int maxRetries = 3,
+  }) =>
+      _executeWithRetry(operation: operation, maxRetries: maxRetries);
+
+  /// Email of the cached account, without triggering interactive sign-in.
+  static String? get cachedUserEmail => _currentUser?.email;
+
+  /// OAuth headers for the signed-in account. Used by the scoped sync service
+  /// so no access token is ever copied into plain/shared preferences.
+  static Future<Map<String, String>> authHeaders() async {
+    if (_currentUser == null) {
+      final signedIn = await signIn();
+      if (!signedIn || _currentUser == null) {
+        throw StateError(
+            'Google Sign-In is required before syncing. Sign in from Settings.');
+      }
+    }
+    return await _currentUser!.authHeaders;
+  }
+
+  /// An HTTP client carrying the current OAuth bearer token. Reuses the
+  /// existing [_AuthenticatedClient] wrapper rather than duplicating auth.
+  static Future<http.BaseClient> authenticatedClient() async {
+    final headers = await authHeaders();
+    final authorization = headers['Authorization'];
+    if (authorization == null) {
+      throw StateError('Google authorization header was not returned.');
+    }
+    final token = authorization.replaceFirst('Bearer ', '').trim();
+    if (token.isEmpty) {
+      throw StateError('Google access token was empty.');
+    }
+    return _AuthenticatedClient(token);
   }
 
   static Future<Map<String, dynamic>> exportToGoogleSheets({

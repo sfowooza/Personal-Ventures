@@ -16,6 +16,7 @@ import 'services/notifications/notification_service.dart';
 import 'services/notifications/notification_scheduler.dart';
 import 'services/odoo/odoo_service.dart';
 import 'services/google_sheets_service.dart';
+import 'services/sheets/sheets_auto_sync.dart';
 import 'services/backup/backup_registry.dart';
 import 'services/backup/backup_service.dart';
 import 'services/backup/backup_scheduler.dart';
@@ -65,10 +66,22 @@ void main() async {
     _initRecurringTransactions(),
     _initOdoo(),
     _initBackups(),
+    _initSheetsAutoSync(),
   ]).catchError((e) {
     debugPrint('Background init error: $e');
     return <void>[];
   });
+}
+
+/// Attach the scoped Google Sheets change listener after the first frame.
+/// It watches Drift streams but only ever writes to secure storage / Sheets,
+/// so it cannot loop back into the database.
+Future<void> _initSheetsAutoSync() async {
+  try {
+    await SheetsAutoSyncNotifier.instance.start();
+  } catch (e) {
+    debugPrint('Sheets auto-sync init error: $e');
+  }
 }
 
 Future<void> _initBackups() async {
