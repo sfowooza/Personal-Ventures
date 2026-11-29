@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:personal_ventures/core/theme/app_theme.dart';
+import 'package:personal_ventures/core/constants/text_styles.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
 import '../../../../services/ai/local_llama_service.dart';
 import '../providers/model_download_provider.dart';
 
@@ -14,82 +16,86 @@ class ModelDownloadScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final state = ref.watch(modelDownloadProvider);
+    final reduceMotion = useReducedMotion(context);
+
+    Widget enter(Widget child, {int delay = 0, bool horizontal = false}) {
+      if (reduceMotion) return child;
+      final animated = child
+          .animate(delay: Duration(milliseconds: delay))
+          .fadeIn(duration: AppTheme.normalAnimation);
+      return horizontal
+          ? animated.slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve)
+          : animated.slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve);
+    }
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: const Text('AI Models'),
         backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.onPrimary,
         actions: [
           // Storage info
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.screenPadding,
+              vertical: AppTheme.spaceSm,
+            ),
             child: Center(
               child: Text(
                 '${state.models.length} Models',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: AppTextStyles.label(context)
+                    .copyWith(color: theme.colorScheme.onPrimary),
               ),
             ),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppTheme.screenPadding),
         children: [
           // Info card
-          _buildInfoCard(context, theme)
-              .animate(delay: (0 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-          const SizedBox(height: 24),
+          enter(_buildInfoCard(context, theme)),
+          const SizedBox(height: AppTheme.sectionGap),
 
           // Current model info
-          _buildCurrentModelCard(context, theme, ref)
-              .animate(delay: (1 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-          const SizedBox(height: 24),
+          enter(_buildCurrentModelCard(context, theme, ref), delay: 50),
+          const SizedBox(height: AppTheme.sectionGap),
 
           // Available models header
-          Text(
-            'Available Models',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
+          enter(
+            Text(
+              'Available Models',
+              style: AppTextStyles.headline(context),
             ),
-          )
-              .animate(delay: (2 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
-          const SizedBox(height: 16),
+            delay: 100,
+            horizontal: true,
+          ),
+          const SizedBox(height: AppTheme.spaceLg),
 
           // Model list
           ...state.models.entries.toList().asMap().entries.map((entry) {
             final fileName = entry.value.key;
             final model = entry.value.value;
-            return _ModelCard(
-              model: model,
-              fileName: fileName,
-              isDownloading: state.currentDownload == fileName,
-              onDownload: () => ref.read(modelDownloadProvider.notifier).downloadModel(fileName),
-              onDelete: () => _showDeleteDialog(context, ref, fileName),
-            )
-                .animate(delay: ((3 + entry.key) * 50).ms)
-                .fadeIn(duration: AppTheme.normalAnimation)
-                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve);
+            return enter(
+              _ModelCard(
+                model: model,
+                fileName: fileName,
+                isDownloading: state.currentDownload == fileName,
+                onDownload: () => ref
+                    .read(modelDownloadProvider.notifier)
+                    .downloadModel(fileName),
+                onDelete: () => _showDeleteDialog(context, ref, fileName),
+                reduceMotion: reduceMotion,
+              ),
+              delay: (3 + entry.key) * 50,
+            );
           }),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: AppTheme.spaceXxl),
 
           // Help section
-          _buildHelpSection(context, theme)
-              .animate(delay: (8 * 50).ms)
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+          enter(_buildHelpSection(context, theme), delay: 400),
         ],
       ),
     );
@@ -97,41 +103,36 @@ class ModelDownloadScreen extends ConsumerWidget {
 
   Widget _buildInfoCard(BuildContext context, ThemeData theme) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.cardPadding),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            theme.colorScheme.primary,
-            theme.colorScheme.primary.withOpacity(0.8),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.info_outline, color: Colors.white.withOpacity(0.9)),
-              const SizedBox(width: 12),
-              const Expanded(
+              Icon(
+                Icons.info_outline,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+              const SizedBox(width: AppTheme.spaceMd),
+              Expanded(
                 child: Text(
                   'AI models run locally on your phone',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                  style: AppTextStyles.sectionTitle(context).copyWith(
+                    color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.spaceMd),
           Text(
             'Download a model to get personalized financial advice. Your data never leaves your device.',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.9),
-              fontSize: 14,
+            style: AppTextStyles.body(context).copyWith(
+              color: theme.colorScheme.onPrimaryContainer,
             ),
           ),
         ],
@@ -139,15 +140,17 @@ class ModelDownloadScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildCurrentModelCard(BuildContext context, ThemeData theme, WidgetRef ref) {
-    final loadedModel = ref.read(modelDownloadProvider.notifier).getLoadedModel();
+  Widget _buildCurrentModelCard(
+      BuildContext context, ThemeData theme, WidgetRef ref) {
+    final loadedModel =
+        ref.read(modelDownloadProvider.notifier).getLoadedModel();
     final llamaService = LocalLlamaService.instance;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.spaceMd),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         border: Border.all(
           color: llamaService.isModelLoaded
               ? Colors.green
@@ -160,23 +163,25 @@ class ModelDownloadScreen extends ConsumerWidget {
           Row(
             children: [
               Icon(
-                llamaService.isModelLoaded ? Icons.check_circle : Icons.info_outline,
-                color: llamaService.isModelLoaded ? Colors.green : theme.colorScheme.primary,
+                llamaService.isModelLoaded
+                    ? Icons.check_circle
+                    : Icons.info_outline,
+                color: llamaService.isModelLoaded
+                    ? Colors.green
+                    : theme.colorScheme.primary,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               Text(
                 llamaService.isModelLoaded ? 'Model Loaded' : 'No Model Loaded',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppTextStyles.sectionTitle(context),
               ),
             ],
           ),
           if (loadedModel != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTheme.spaceSm),
             Text(
               'Current: ${loadedModel}',
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: AppTextStyles.body(context).copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -192,24 +197,25 @@ class ModelDownloadScreen extends ConsumerWidget {
       children: [
         Text(
           'Frequently Asked Questions',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: AppTextStyles.sectionTitle(context),
         ),
-        const SizedBox(height: 16),
-        _FaqItem(
+        const SizedBox(height: AppTheme.spaceLg),
+        const _FaqItem(
           question: 'How much space do models need?',
-          answer: 'Models range from 1GB to 2.5GB. Make sure you have enough free storage.',
+          answer:
+              'Models range from 1GB to 2.5GB. Make sure you have enough free storage.',
         ),
-        _FaqItem(
+        const _FaqItem(
           question: 'Does it use internet?',
-          answer: 'Only for downloading. Once downloaded, all AI processing happens offline.',
+          answer:
+              'Only for downloading. Once downloaded, all AI processing happens offline.',
         ),
-        _FaqItem(
+        const _FaqItem(
           question: 'Which model should I choose?',
-          answer: 'Stable LM 2 1B is recommended for most phones. It\'s fast and accurate.',
+          answer:
+              'Stable LM 2 1B is recommended for most phones. It\'s fast and accurate.',
         ),
-        _FaqItem(
+        const _FaqItem(
           question: 'Can I delete models?',
           answer: 'Yes, swipe left on any downloaded model to delete it.',
         ),
@@ -247,6 +253,7 @@ class _ModelCard extends ConsumerWidget {
   final bool isDownloading;
   final VoidCallback onDownload;
   final VoidCallback onDelete;
+  final bool reduceMotion;
 
   const _ModelCard({
     required this.model,
@@ -254,6 +261,7 @@ class _ModelCard extends ConsumerWidget {
     required this.isDownloading,
     required this.onDownload,
     required this.onDelete,
+    required this.reduceMotion,
   });
 
   @override
@@ -261,21 +269,15 @@ class _ModelCard extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: AppTheme.spaceMd),
+      padding: const EdgeInsets.all(AppTheme.spaceMd),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         border: Border.all(
           color: theme.colorScheme.outline.withOpacity(0.2),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppTheme.shadowSubtle,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,29 +290,28 @@ class _ModelCard extends ConsumerWidget {
                   children: [
                     Text(
                       model.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: AppTextStyles.sectionTitle(context),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppTheme.spaceXs),
                     Text(
                       model.description,
-                      style: theme.textTheme.bodySmall?.copyWith(
+                      style: AppTextStyles.label(context).copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
+                    const SizedBox(height: AppTheme.spaceSm),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppTheme.spaceXs,
                       children: [
                         Icon(
                           Icons.sd_storage,
                           size: 16,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 4),
                         Text(
                           '${model.sizeInMB} MB',
-                          style: theme.textTheme.bodySmall?.copyWith(
+                          style: AppTextStyles.label(context).copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
@@ -319,57 +320,65 @@ class _ModelCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              _buildStatusBadge(theme),
+              _buildStatusBadge(context, theme),
             ],
           ),
 
           // Progress bar or action button
           if (model.status == DownloadStatus.downloading) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTheme.spaceMd),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                LinearProgressIndicator(
-                  value: model.progress,
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                )
-                    .animate()
-                    .fadeIn(duration: AppTheme.fastAnimation),
-                const SizedBox(height: 4),
+                () {
+                  final progress = LinearProgressIndicator(
+                    value: model.progress,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  );
+                  if (reduceMotion) return progress;
+                  return progress
+                      .animate()
+                      .fadeIn(duration: AppTheme.fastAnimation);
+                }(),
+                const SizedBox(height: AppTheme.spaceXs),
                 Text(
                   '${(model.progress * 100).toInt()}% - Downloading...',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                  ),
+                  style: AppTextStyles.label(context)
+                      .copyWith(color: theme.colorScheme.primary),
                 ),
               ],
             ),
           ] else if (model.status == DownloadStatus.completed) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTheme.spaceMd),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    const Icon(Icons.check_circle, color: Colors.green, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Downloaded',
-                      style: TextStyle(
-                        color: Colors.green,
-                        fontWeight: FontWeight.w500,
+                () {
+                  final downloaded = Row(
+                    children: [
+                      const Icon(Icons.check_circle,
+                          color: Colors.green, size: 20),
+                      const SizedBox(width: AppTheme.spaceSm),
+                      Text(
+                        'Downloaded',
+                        style: AppTextStyles.label(context).copyWith(
+                          color: Colors.green,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
-                )
-                    .animate()
-                    .fadeIn(duration: AppTheme.normalAnimation)
-                    .scale(
-                      begin: const Offset(0.8, 0.8),
-                      end: const Offset(1.0, 1.0),
-                      curve: Curves.elasticOut,
-                      duration: AppTheme.slowAnimation,
-                    ),
+                    ],
+                  );
+                  if (reduceMotion) return downloaded;
+                  return downloaded
+                      .animate()
+                      .fadeIn(duration: AppTheme.normalAnimation)
+                      .scale(
+                        begin: const Offset(0.8, 0.8),
+                        end: const Offset(1.0, 1.0),
+                        curve: Curves.elasticOut,
+                        duration: AppTheme.slowAnimation,
+                      );
+                }(),
                 TextButton.icon(
                   onPressed: onDelete,
                   icon: const Icon(Icons.delete_outline, size: 18),
@@ -381,23 +390,23 @@ class _ModelCard extends ConsumerWidget {
               ],
             ),
           ] else if (model.status == DownloadStatus.error) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTheme.spaceMd),
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppTheme.spaceSm),
               decoration: BoxDecoration(
                 color: Colors.red.shade50,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
-                  const SizedBox(width: 8),
+                  Icon(Icons.error_outline,
+                      color: Colors.red.shade700, size: 20),
+                  const SizedBox(width: AppTheme.spaceSm),
                   Expanded(
                     child: Text(
                       model.errorMessage ?? 'Download failed',
-                      style: TextStyle(
+                      style: AppTextStyles.label(context).copyWith(
                         color: Colors.red.shade700,
-                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -409,31 +418,40 @@ class _ModelCard extends ConsumerWidget {
               ),
             ),
           ] else ...[
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              onPressed: onDownload,
-              icon: const Icon(Icons.download, size: 18),
-              label: const Text('Download'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 40),
-              ),
-            )
-                .animate(onPlay: (controller) => controller.repeat(reverse: true))
-                .scale(
-                  begin: const Offset(1.0, 1.0),
-                  end: const Offset(1.02, 1.02),
-                  duration: 1500.ms,
-                  curve: Curves.easeInOut,
+            const SizedBox(height: AppTheme.spaceMd),
+            () {
+              final button = ElevatedButton.icon(
+                onPressed: onDownload,
+                icon: const Icon(Icons.download, size: 18),
+                label: const Text('Download'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.primary,
+                  foregroundColor: theme.colorScheme.onPrimary,
+                  minimumSize:
+                      const Size(double.infinity, AppTheme.buttonHeight),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  ),
                 ),
+              );
+              if (reduceMotion) return button;
+              return button
+                  .animate(
+                      onPlay: (controller) => controller.repeat(reverse: true))
+                  .scale(
+                    begin: const Offset(1.0, 1.0),
+                    end: const Offset(1.02, 1.02),
+                    duration: 1500.ms,
+                    curve: Curves.easeInOut,
+                  );
+            }(),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildStatusBadge(ThemeData theme) {
+  Widget _buildStatusBadge(BuildContext context, ThemeData theme) {
     Color bgColor;
     Color textColor;
     String label;
@@ -462,17 +480,19 @@ class _ModelCard extends ConsumerWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.spaceMd,
+        vertical: AppTheme.spaceXs,
+      ),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
       ),
       child: Text(
         label,
-        style: TextStyle(
+        style: AppTextStyles.label(context).copyWith(
           color: textColor,
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -490,23 +510,24 @@ class _FaqItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
       title: Text(
         question,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          fontWeight: FontWeight.w500,
-        ),
+        style:
+            AppTextStyles.body(context).copyWith(fontWeight: FontWeight.w600),
       ),
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
+          padding: const EdgeInsets.only(
+            bottom: AppTheme.spaceLg,
+            left: AppTheme.spaceMd,
+            right: AppTheme.spaceMd,
+          ),
           child: Text(
             answer,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+            style: AppTextStyles.label(context).copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),

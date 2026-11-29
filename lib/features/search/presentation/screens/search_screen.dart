@@ -5,6 +5,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../providers/search_provider.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/constants/enums.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/animations/animation_utils.dart';
 
 // Provider for SearchProvider
 final searchNotifier = ChangeNotifierProvider((ref) => SearchProvider());
@@ -40,21 +43,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final searchProvider = ref.watch(searchNotifier);
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             // Search Header
-            _buildSearchHeader(context, theme, searchProvider),
+            _buildSearchHeader(context, theme, searchProvider, reduceMotion),
 
             // Content
             Expanded(
               child: searchProvider.isLoading
-                  ? _buildLoadingState(theme)
+                  ? _buildLoadingState(context, theme)
                   : searchProvider.hasQuery
-                      ? _buildSearchResults(context, theme, searchProvider)
-                      : _buildInitialContent(context, theme, searchProvider),
+                      ? _buildSearchResults(
+                          context, theme, searchProvider, reduceMotion)
+                      : _buildInitialContent(
+                          context, theme, searchProvider, reduceMotion),
             ),
           ],
         ),
@@ -62,18 +68,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _buildSearchHeader(BuildContext context, ThemeData theme, SearchProvider provider) {
+  Widget _buildSearchHeader(
+    BuildContext context,
+    ThemeData theme,
+    SearchProvider provider,
+    bool reduceMotion,
+  ) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.spaceMd),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.shadow.withValues(alpha: 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
-        ],
+        ),
       ),
       child: Column(
         children: [
@@ -84,55 +93,74 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 child: Container(
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                   ),
-                  child: TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    decoration: InputDecoration(
-                      hintText: 'Search transactions, amounts, dates...',
-                      prefixIcon: Icon(
-                        Icons.search,
-                        color: theme.colorScheme.onSurfaceVariant,
+                  child: () {
+                    final field = TextField(
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      decoration: InputDecoration(
+                        hintText: 'Search transactions, amounts, dates...',
+                        prefixIcon: Icon(
+                          Icons.search,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        suffixIcon: provider.hasQuery
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  ref.read(searchNotifier).clearSearch();
+                                },
+                              )
+                            : null,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppTheme.spaceMd,
+                          vertical: AppTheme.spaceMd,
+                        ),
                       ),
-                      suffixIcon: provider.hasQuery
-                          ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _searchController.clear();
-                                ref.read(searchNotifier).clearSearch();
-                              },
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                    ),
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (value) {
-                      if (value.trim().isNotEmpty) {
-                        ref.read(searchNotifier).search(value);
-                      }
-                    },
-                  ).animate().fadeIn().slideX(begin: -0.2, end: 0),
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (value) {
+                        if (value.trim().isNotEmpty) {
+                          ref.read(searchNotifier).search(value);
+                        }
+                      },
+                    );
+                    if (reduceMotion) return field;
+                    return field
+                        .animate()
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .slideX(
+                          begin: -0.2,
+                          end: 0,
+                          duration: AppTheme.normalAnimation,
+                          curve: AppTheme.easeOutCurve,
+                        );
+                  }(),
                 ),
               ),
               if (provider.hasQuery) ...[
-                const SizedBox(width: 12),
+                const SizedBox(width: AppTheme.spaceMd),
                 Container(
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   ),
-                  child: IconButton(
-                    icon: Icon(
-                      Icons.filter_list,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                    onPressed: () => _showFilterSheet(context, provider),
-                  ).animate().fadeIn(delay: 100.ms).scale(),
+                  child: () {
+                    final filterButton = IconButton(
+                      icon: Icon(
+                        Icons.filter_list,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                      onPressed: () => _showFilterSheet(context, provider),
+                    );
+                    if (reduceMotion) return filterButton;
+                    return filterButton
+                        .animate(delay: 100.ms)
+                        .fadeIn(duration: AppTheme.normalAnimation)
+                        .scale(duration: AppTheme.normalAnimation);
+                  }(),
                 ),
               ],
             ],
@@ -140,19 +168,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
           // Filter Chips (when search is active)
           if (provider.hasQuery && provider.filter.hasFilters) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTheme.spaceMd),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
                   _buildFilterChip(context, provider),
-                  const SizedBox(width: 8),
-                  if (provider.filter.startDate != null || provider.filter.endDate != null)
+                  const SizedBox(width: AppTheme.spaceSm),
+                  if (provider.filter.startDate != null ||
+                      provider.filter.endDate != null)
                     _buildDateRangeChip(context, provider),
-                  const SizedBox(width: 8),
-                  if (provider.filter.minAmount != null || provider.filter.maxAmount != null)
+                  const SizedBox(width: AppTheme.spaceSm),
+                  if (provider.filter.minAmount != null ||
+                      provider.filter.maxAmount != null)
                     _buildAmountRangeChip(context, provider),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppTheme.spaceSm),
                   if (provider.filter.categories.isNotEmpty)
                     _buildCategoriesChip(context, provider),
                 ],
@@ -170,7 +200,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -183,7 +213,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(width: 4),
           Text(
             _getScopeLabel(provider.filter.scope),
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: AppTextStyles.label(context).copyWith(
               color: theme.colorScheme.onPrimaryContainer,
               fontWeight: FontWeight.bold,
             ),
@@ -197,7 +227,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final theme = Theme.of(context);
     String label = '';
     if (provider.filter.startDate != null && provider.filter.endDate != null) {
-      label = '${DateFormat('MMM d').format(provider.filter.startDate!)} - ${DateFormat('MMM d').format(provider.filter.endDate!)}';
+      label =
+          '${DateFormat('MMM d').format(provider.filter.startDate!)} - ${DateFormat('MMM d').format(provider.filter.endDate!)}';
     } else if (provider.filter.startDate != null) {
       label = 'After ${DateFormat('MMM d').format(provider.filter.startDate!)}';
     } else if (provider.filter.endDate != null) {
@@ -208,7 +239,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -221,7 +252,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(width: 4),
           Text(
             label,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: AppTextStyles.label(context).copyWith(
               color: theme.colorScheme.onSecondaryContainer,
             ),
           ),
@@ -233,8 +264,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget _buildAmountRangeChip(BuildContext context, SearchProvider provider) {
     final theme = Theme.of(context);
     String label = '';
-    if (provider.filter.minAmount != null && provider.filter.maxAmount != null) {
-      label = '${CurrencyFormatter.format(provider.filter.minAmount!)} - ${CurrencyFormatter.format(provider.filter.maxAmount!)}';
+    if (provider.filter.minAmount != null &&
+        provider.filter.maxAmount != null) {
+      label =
+          '${CurrencyFormatter.format(provider.filter.minAmount!)} - ${CurrencyFormatter.format(provider.filter.maxAmount!)}';
     } else if (provider.filter.minAmount != null) {
       label = 'Above ${CurrencyFormatter.format(provider.filter.minAmount!)}';
     } else if (provider.filter.maxAmount != null) {
@@ -245,7 +278,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: theme.colorScheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -258,7 +291,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(width: 4),
           Text(
             label,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: AppTextStyles.label(context).copyWith(
               color: theme.colorScheme.onTertiaryContainer,
             ),
           ),
@@ -273,7 +306,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -285,7 +318,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(width: 4),
           Text(
             '${provider.filter.categories.length} ${provider.filter.categories.length == 1 ? 'category' : 'categories'}',
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: AppTextStyles.label(context).copyWith(
               color: theme.colorScheme.onPrimaryContainer,
             ),
           ),
@@ -294,16 +327,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _buildLoadingState(ThemeData theme) {
+  Widget _buildLoadingState(BuildContext context, ThemeData theme) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const CircularProgressIndicator(),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppTheme.spaceLg),
           Text(
             'Searching...',
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: AppTextStyles.body(context).copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -312,25 +345,44 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _buildInitialContent(BuildContext context, ThemeData theme, SearchProvider provider) {
+  Widget _buildInitialContent(
+    BuildContext context,
+    ThemeData theme,
+    SearchProvider provider,
+    bool reduceMotion,
+  ) {
+    Widget enter(Widget child, {int delay = 0}) {
+      if (reduceMotion) return child;
+      return child
+          .animate(delay: Duration(milliseconds: delay))
+          .fadeIn(duration: AppTheme.normalAnimation)
+          .slideY(
+            begin: -0.2,
+            end: 0,
+            duration: AppTheme.normalAnimation,
+            curve: AppTheme.easeOutCurve,
+          );
+    }
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.screenPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Quick Filters
           if (provider.hasHistory) ...[
-            Text(
-              'Recent Searches',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
+            enter(
+              Text(
+                'Recent Searches',
+                style: AppTextStyles.sectionTitle(context),
               ),
-            ).animate().fadeIn().slideY(begin: -0.2, end: 0),
-            const SizedBox(height: 12),
-            ...provider.history.take(5).map((history) =>
-              _buildRecentSearchItem(context, provider, history),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppTheme.spaceMd),
+            ...provider.history.take(5).map(
+                  (history) =>
+                      _buildRecentSearchItem(context, provider, history),
+                ),
+            const SizedBox(height: AppTheme.sectionGap),
 
             // Clear History Button
             TextButton.icon(
@@ -341,17 +393,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 foregroundColor: theme.colorScheme.error,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppTheme.sectionGap),
           ],
 
           // Quick Filters Section
-          Text(
-            'Quick Filters',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+          enter(
+            Text(
+              'Quick Filters',
+              style: AppTextStyles.sectionTitle(context),
             ),
-          ).animate().fadeIn(delay: 200.ms).slideY(begin: -0.2, end: 0),
-          const SizedBox(height: 16),
+            delay: 200,
+          ),
+          const SizedBox(height: AppTheme.spaceLg),
 
           // Date Quick Filters
           _buildQuickFilterSection(
@@ -368,7 +421,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             (value) => provider.setQuickDateFilter(value),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.sectionGap),
 
           // Amount Quick Filters
           _buildQuickFilterSection(
@@ -379,25 +432,30 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             () {
               final symbol = CurrencyFormatter.getCurrencyInfo().symbol;
               return [
-                _QuickFilterItem(label: 'Under ${symbol}100', value: 'under_100'),
-                _QuickFilterItem(label: '${symbol}100 - ${symbol}500', value: '100_500'),
-                _QuickFilterItem(label: '${symbol}500 - ${symbol}1,000', value: '500_1000'),
-                _QuickFilterItem(label: 'Over ${symbol}1,000', value: 'over_1000'),
+                _QuickFilterItem(
+                    label: 'Under ${symbol}100', value: 'under_100'),
+                _QuickFilterItem(
+                    label: '${symbol}100 - ${symbol}500', value: '100_500'),
+                _QuickFilterItem(
+                    label: '${symbol}500 - ${symbol}1,000', value: '500_1000'),
+                _QuickFilterItem(
+                    label: 'Over ${symbol}1,000', value: 'over_1000'),
               ];
             }(),
             (value) => provider.setQuickAmountFilter(value),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.sectionGap),
 
           // Search by Type
-          Text(
-            'Search by Type',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+          enter(
+            Text(
+              'Search by Type',
+              style: AppTextStyles.sectionTitle(context),
             ),
-          ).animate().fadeIn(delay: 300.ms).slideY(begin: -0.2, end: 0),
-          const SizedBox(height: 16),
+            delay: 300,
+          ),
+          const SizedBox(height: AppTheme.spaceLg),
 
           GridView.count(
             crossAxisCount: 3,
@@ -456,7 +514,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _buildRecentSearchItem(BuildContext context, SearchProvider provider, SearchHistory history) {
+  Widget _buildRecentSearchItem(
+      BuildContext context, SearchProvider provider, SearchHistory history) {
     final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -503,25 +562,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             const SizedBox(width: 8),
             Text(
               title,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.bold,
+              style: AppTextStyles.body(context).copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppTheme.spaceMd),
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: items.map((item) =>
-            FilterChip(
-              label: Text(item.label),
-              selected: false,
-              onSelected: (_) => onSelected(item.value),
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              selectedColor: theme.colorScheme.primaryContainer,
-            ),
-          ).toList(),
+          children: items
+              .map(
+                (item) => FilterChip(
+                  label: Text(item.label),
+                  selected: false,
+                  onSelected: (_) => onSelected(item.value),
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  selectedColor: theme.colorScheme.primaryContainer,
+                ),
+              )
+              .toList(),
         ),
       ],
     );
@@ -534,14 +595,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     Color color,
     VoidCallback onTap,
   ) {
-    final theme = Theme.of(context);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
       child: Container(
         decoration: BoxDecoration(
           color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(
             color: color.withValues(alpha: 0.3),
           ),
@@ -554,10 +614,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               color: color,
               size: 32,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTheme.spaceSm),
             Text(
               title,
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: AppTextStyles.label(context).copyWith(
                 fontWeight: FontWeight.bold,
               ),
               textAlign: TextAlign.center,
@@ -568,13 +628,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _buildSearchResults(BuildContext context, ThemeData theme, SearchProvider provider) {
+  Widget _buildSearchResults(
+    BuildContext context,
+    ThemeData theme,
+    SearchProvider provider,
+    bool reduceMotion,
+  ) {
     if (provider.errorMessage != null) {
       return _buildErrorState(context, theme, provider.errorMessage!);
     }
 
     if (!provider.hasResults) {
-      return _buildEmptyState(context, theme, provider);
+      return _buildEmptyState(context, theme, provider, reduceMotion);
     }
 
     final resultCounts = provider.getResultCounts();
@@ -583,116 +648,136 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Column(
       children: [
         // Results Summary
-        Container(
-          padding: const EdgeInsets.all(16),
-          margin: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                theme.colorScheme.primary,
-                theme.colorScheme.primary.withOpacity(0.8),
+        () {
+          final summary = Container(
+            padding: const EdgeInsets.all(AppTheme.cardPadding),
+            margin: const EdgeInsets.all(AppTheme.screenPadding),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${provider.results.length} Results',
+                      style: AppTextStyles.headline(context).copyWith(
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                    PopupMenuButton<SearchSortOption>(
+                      initialValue: provider.sortOption,
+                      icon: Icon(
+                        Icons.sort,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                      color: theme.colorScheme.surface,
+                      onSelected: (option) {
+                        provider.updateSortOption(option);
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: SearchSortOption.relevance,
+                          child: Text('Relevance'),
+                        ),
+                        const PopupMenuItem(
+                          value: SearchSortOption.dateNewest,
+                          child: Text('Date (Newest)'),
+                        ),
+                        const PopupMenuItem(
+                          value: SearchSortOption.dateOldest,
+                          child: Text('Date (Oldest)'),
+                        ),
+                        const PopupMenuItem(
+                          value: SearchSortOption.amountHighest,
+                          child: Text('Amount (Highest)'),
+                        ),
+                        const PopupMenuItem(
+                          value: SearchSortOption.amountLowest,
+                          child: Text('Amount (Lowest)'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppTheme.spaceSm),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.monetization_on,
+                      color: theme.colorScheme.onPrimaryContainer,
+                      size: 20,
+                    ),
+                    const SizedBox(width: AppTheme.spaceXs),
+                    Text(
+                      CurrencyFormatter.format(totalAmount),
+                      style: AppTextStyles.sectionTitle(context).copyWith(
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppTheme.spaceMd),
+                // Result type breakdown
+                Wrap(
+                  spacing: AppTheme.spaceSm,
+                  runSpacing: AppTheme.spaceSm,
+                  children: resultCounts.entries.map((entry) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTheme.spaceSm,
+                        vertical: AppTheme.spaceXs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.onPrimaryContainer
+                            .withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusXs),
+                      ),
+                      child: Text(
+                        '${entry.key}: ${entry.value}',
+                        style: AppTextStyles.label(context).copyWith(
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
               ],
             ),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${provider.results.length} Results',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  PopupMenuButton<SearchSortOption>(
-                    initialValue: provider.sortOption,
-                    icon: const Icon(Icons.sort, color: Colors.white),
-                    color: theme.colorScheme.surface,
-                    onSelected: (option) {
-                      provider.updateSortOption(option);
-                    },
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(
-                        value: SearchSortOption.relevance,
-                        child: Text('Relevance'),
-                      ),
-                      const PopupMenuItem(
-                        value: SearchSortOption.dateNewest,
-                        child: Text('Date (Newest)'),
-                      ),
-                      const PopupMenuItem(
-                        value: SearchSortOption.dateOldest,
-                        child: Text('Date (Oldest)'),
-                      ),
-                      const PopupMenuItem(
-                        value: SearchSortOption.amountHighest,
-                        child: Text('Amount (Highest)'),
-                      ),
-                      const PopupMenuItem(
-                        value: SearchSortOption.amountLowest,
-                        child: Text('Amount (Lowest)'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(Icons.monetization_on, color: Colors.white70, size: 20),
-                  const SizedBox(width: 4),
-                  Text(
-                    CurrencyFormatter.format(totalAmount),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              // Result type breakdown
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: resultCounts.entries.map((entry) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${entry.key}: ${entry.value}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
-        ).animate().fadeIn().scale(),
+          );
+          if (reduceMotion) return summary;
+          return summary
+              .animate()
+              .fadeIn(duration: AppTheme.normalAnimation)
+              .scale(duration: AppTheme.normalAnimation);
+        }(),
 
         // Results List
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding:
+                const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
             itemCount: provider.results.length,
             itemBuilder: (context, index) {
               final result = provider.results[index];
-              return _SearchResultCard(
+              final card = _SearchResultCard(
                 result: result,
                 onTap: () => _handleResultTap(context, result),
-              ).animate(delay: (index * 80).ms)
-                  .fadeIn(duration: 300.ms, curve: Curves.easeOutCubic)
+              );
+              if (reduceMotion) return card;
+              return card
+                  .animate(delay: (index * 80).ms)
+                  .fadeIn(
+                      duration: AppTheme.normalAnimation,
+                      curve: AppTheme.easeOutCurve)
                   .slideX(
-                      begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
+                    begin: -0.2,
+                    end: 0,
+                    duration: AppTheme.normalAnimation,
+                    curve: AppTheme.easeOutCurve,
+                  );
             },
           ),
         ),
@@ -700,40 +785,60 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, ThemeData theme, SearchProvider provider) {
+  Widget _buildEmptyState(
+    BuildContext context,
+    ThemeData theme,
+    SearchProvider provider,
+    bool reduceMotion,
+  ) {
+    final icon = Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+      ),
+      child: Icon(
+        Icons.search_off,
+        size: 34,
+        color: theme.colorScheme.primary,
+      ),
+    );
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.search_off,
-            size: 64,
-            color: theme.colorScheme.outlineVariant,
-          ).animate().scale(),
-          const SizedBox(height: 16),
-          Text(
-            'No results found',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.screenPadding),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (reduceMotion)
+              icon
+            else
+              icon.animate().scale(duration: AppTheme.normalAnimation),
+            const SizedBox(height: AppTheme.spaceLg),
+            Text(
+              'No results found',
+              style: AppTextStyles.headline(context).copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Try different keywords or filters',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+            const SizedBox(height: 8),
+            Text(
+              'Try different keywords or filters',
+              style: AppTextStyles.body(context).copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
-          if (provider.filter.hasFilters)
-            ElevatedButton.icon(
-              onPressed: () {
-                provider.updateFilter(const SearchFilter());
-              },
-              icon: const Icon(Icons.filter_alt_off),
-              label: const Text('Clear Filters'),
-            ),
-        ],
+            const SizedBox(height: AppTheme.sectionGap),
+            if (provider.filter.hasFilters)
+              ElevatedButton.icon(
+                onPressed: () {
+                  provider.updateFilter(const SearchFilter());
+                },
+                icon: const Icon(Icons.filter_alt_off),
+                label: const Text('Clear Filters'),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -751,7 +856,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(height: 16),
           Text(
             'Search Error',
-            style: theme.textTheme.titleLarge?.copyWith(
+            style: AppTextStyles.headline(context).copyWith(
               fontWeight: FontWeight.bold,
               color: theme.colorScheme.error,
             ),
@@ -759,7 +864,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(height: 8),
           Text(
             error,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: AppTextStyles.body(context).copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
@@ -789,7 +894,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Clear Search History'),
-        content: const Text('Are you sure you want to clear all search history?'),
+        content:
+            const Text('Are you sure you want to clear all search history?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -810,7 +916,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  void _searchByType(BuildContext context, SearchProvider provider, EntityType type) {
+  void _searchByType(
+      BuildContext context, SearchProvider provider, EntityType type) {
     _searchController.clear();
     provider.searchByType(type, '');
     _searchFocusNode.requestFocus();
@@ -888,19 +995,19 @@ class _SearchResultCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppTheme.spaceMd),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
         ),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppTheme.spaceMd),
           child: Row(
             children: [
               // Icon
@@ -909,14 +1016,14 @@ class _SearchResultCard extends StatelessWidget {
                 height: 48,
                 decoration: BoxDecoration(
                   color: _getTypeColor(result.type).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 ),
                 child: Icon(
                   _getTypeIcon(result.type),
                   color: _getTypeColor(result.type),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppTheme.spaceLg),
 
               // Content
               Expanded(
@@ -925,7 +1032,7 @@ class _SearchResultCard extends StatelessWidget {
                   children: [
                     Text(
                       result.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
+                      style: AppTextStyles.sectionTitle(context).copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                       maxLines: 1,
@@ -935,7 +1042,7 @@ class _SearchResultCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         result.subtitle!,
-                        style: theme.textTheme.bodySmall?.copyWith(
+                        style: AppTextStyles.label(context).copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                         maxLines: 1,
@@ -947,14 +1054,15 @@ class _SearchResultCard extends StatelessWidget {
                       children: [
                         if (result.category != null) ...[
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: theme.colorScheme.primaryContainer,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               result.category!,
-                              style: theme.textTheme.bodySmall?.copyWith(
+                              style: AppTextStyles.label(context).copyWith(
                                 color: theme.colorScheme.onPrimaryContainer,
                                 fontSize: 10,
                               ),
@@ -970,7 +1078,7 @@ class _SearchResultCard extends StatelessWidget {
                         const SizedBox(width: 2),
                         Text(
                           DateFormat('MMM d, yyyy').format(result.date),
-                          style: theme.textTheme.bodySmall?.copyWith(
+                          style: AppTextStyles.label(context).copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontSize: 11,
                           ),
@@ -987,21 +1095,22 @@ class _SearchResultCard extends StatelessWidget {
                 children: [
                   Text(
                     CurrencyFormatter.format(result.amount),
-                    style: theme.textTheme.titleMedium?.copyWith(
+                    style: AppTextStyles.sectionTitle(context).copyWith(
                       fontWeight: FontWeight.bold,
                       color: _getTypeColor(result.type),
                     ),
                   ),
                   const SizedBox(height: 2),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.secondaryContainer,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       _getTypeDisplayName(result.type),
-                      style: theme.textTheme.bodySmall?.copyWith(
+                      style: AppTextStyles.label(context).copyWith(
                         color: theme.colorScheme.onSecondaryContainer,
                         fontSize: 10,
                       ),
@@ -1103,9 +1212,11 @@ class _FilterSheetState extends State<_FilterSheet> {
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppTheme.radiusLg),
+        ),
       ),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppTheme.screenPadding),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1125,20 +1236,20 @@ class _FilterSheetState extends State<_FilterSheet> {
 
           Text(
             'Search Filters',
-            style: theme.textTheme.titleLarge?.copyWith(
+            style: AppTextStyles.headline(context).copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.sectionGap),
 
           // Scope Filter
           Text(
             'Search Scope',
-            style: theme.textTheme.titleMedium?.copyWith(
+            style: AppTextStyles.sectionTitle(context).copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.spaceMd),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1157,16 +1268,16 @@ class _FilterSheetState extends State<_FilterSheet> {
             }).toList(),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.sectionGap),
 
           // Date Range Filter
           Text(
             'Date Range',
-            style: theme.textTheme.titleMedium?.copyWith(
+            style: AppTextStyles.sectionTitle(context).copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.spaceMd),
           Row(
             children: [
               Expanded(
@@ -1195,16 +1306,16 @@ class _FilterSheetState extends State<_FilterSheet> {
             ],
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.sectionGap),
 
           // Amount Range Filter
           Text(
             'Amount Range',
-            style: theme.textTheme.titleMedium?.copyWith(
+            style: AppTextStyles.sectionTitle(context).copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.spaceMd),
           Row(
             children: [
               Expanded(
@@ -1243,7 +1354,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             ],
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.sectionGap),
 
           // Actions
           Row(

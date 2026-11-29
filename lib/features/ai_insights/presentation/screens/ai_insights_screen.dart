@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:personal_ventures/core/theme/app_theme.dart';
+import 'package:personal_ventures/core/constants/text_styles.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
 import '../../../../core/theme/page_routes.dart';
 import '../providers/ai_insights_provider.dart';
 import 'widgets/insight_card.dart';
@@ -17,6 +19,7 @@ class AIInsightsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final state = ref.watch(aIInsightsNotifierProvider);
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
@@ -28,11 +31,13 @@ class AIInsightsScreen extends ConsumerWidget {
           );
         },
         backgroundColor: theme.colorScheme.primary,
-        icon: const Icon(Icons.analytics, color: Colors.white),
-        label: const Text(
-          'Ask AI',
-          style: TextStyle(color: Colors.white),
+        foregroundColor: theme.colorScheme.onPrimary,
+        elevation: AppTheme.elevationLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         ),
+        icon: const Icon(Icons.analytics),
+        label: const Text('Ask AI'),
       ),
       body: CustomScrollView(
         slivers: [
@@ -65,18 +70,24 @@ class AIInsightsScreen extends ConsumerWidget {
                   ),
                 ),
                 child: Center(
-                  child: Icon(
-                    Icons.analytics,
-                    size: 60,
-                    color: Colors.white.withOpacity(0.2),
-                  )
-                      .animate(onPlay: (controller) => controller.repeat(reverse: true))
-                      .scale(
-                        begin: const Offset(1.0, 1.0),
-                        end: const Offset(1.08, 1.08),
-                        duration: 2500.ms,
-                        curve: Curves.easeInOut,
-                      ),
+                  child: () {
+                    final watermark = Icon(
+                      Icons.analytics,
+                      size: 60,
+                      color: Colors.white.withOpacity(0.2),
+                    );
+                    if (reduceMotion) return watermark;
+                    return watermark
+                        .animate(
+                            onPlay: (controller) =>
+                                controller.repeat(reverse: true))
+                        .scale(
+                          begin: const Offset(1.0, 1.0),
+                          end: const Offset(1.08, 1.08),
+                          duration: 2500.ms,
+                          curve: Curves.easeInOut,
+                        );
+                  }(),
                 ),
               ),
             ),
@@ -84,7 +95,8 @@ class AIInsightsScreen extends ConsumerWidget {
               IconButton(
                 icon: const Icon(Icons.refresh, color: Colors.white),
                 tooltip: 'Refresh Insights',
-                onPressed: () => ref.read(aIInsightsNotifierProvider.notifier).refresh(),
+                onPressed: () =>
+                    ref.read(aIInsightsNotifierProvider.notifier).refresh(),
               ),
               IconButton(
                 icon: const Icon(Icons.info_outline, color: Colors.white),
@@ -117,30 +129,46 @@ class AIInsightsScreen extends ConsumerWidget {
               child: _buildEmptyState(context, theme),
             )
           else
-            _buildInsightsSliver(context, theme, state, ref),
+            _buildInsightsSliver(context, theme, state, ref, reduceMotion),
         ],
       ),
     );
   }
 
-  Widget _buildErrorState(BuildContext context, ThemeData theme, String error, WidgetRef ref) {
+  Widget _buildErrorState(
+      BuildContext context, ThemeData theme, String error, WidgetRef ref) {
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppTheme.screenPadding),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.error_outline, size: 64, color: theme.colorScheme.error),
-          const SizedBox(height: 16),
-          Text('Unable to generate insights', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.errorContainer,
+              borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+            ),
+            child: Icon(
+              Icons.error_outline,
+              size: 34,
+              color: theme.colorScheme.error,
+            ),
+          ),
+          const SizedBox(height: AppTheme.spaceXl),
+          Text('Unable to generate insights',
+              style: AppTextStyles.headline(context)),
+          const SizedBox(height: AppTheme.spaceSm),
           Text(
             error,
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
+            style: AppTextStyles.body(context)
+                .copyWith(color: theme.colorScheme.error),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.cardPadding),
           ElevatedButton.icon(
-            onPressed: () => ref.read(aIInsightsNotifierProvider.notifier).refresh(),
+            onPressed: () =>
+                ref.read(aIInsightsNotifierProvider.notifier).refresh(),
             icon: const Icon(Icons.refresh),
             label: const Text('Try Again'),
           ),
@@ -151,24 +179,32 @@ class AIInsightsScreen extends ConsumerWidget {
 
   Widget _buildEmptyState(BuildContext context, ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.all(48),
+      padding: const EdgeInsets.all(AppTheme.spaceXxl),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.lightbulb_outline,
-            size: 80,
-            color: theme.colorScheme.outline.withOpacity(0.5),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+            ),
+            child: Icon(
+              Icons.lightbulb_outline,
+              size: 34,
+              color: theme.colorScheme.primary,
+            ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.cardPadding),
           Text(
             'No Insights Yet',
-            style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+            style: AppTextStyles.headline(context),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.spaceMd),
           Text(
             'Add income and expenses to get personalized financial advice.',
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: AppTextStyles.body(context).copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
@@ -183,112 +219,130 @@ class AIInsightsScreen extends ConsumerWidget {
     ThemeData theme,
     AIInsightsState state,
     WidgetRef ref,
+    bool reduceMotion,
   ) {
+    Widget enter(
+      Widget child, {
+      int delay = 0,
+      double begin = 0.1,
+      bool horizontal = false,
+    }) {
+      if (reduceMotion) return child;
+      final animated = child
+          .animate(delay: Duration(milliseconds: delay))
+          .fadeIn(duration: AppTheme.normalAnimation);
+      return horizontal
+          ? animated.slideX(begin: begin, end: 0, curve: AppTheme.easeOutCurve)
+          : animated.slideY(begin: begin, end: 0, curve: AppTheme.easeOutCurve);
+    }
+
     return SliverPadding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.screenPadding),
       sliver: SliverList(
         delegate: SliverChildListDelegate([
           // Health Score Card
           if (state.healthScore != null) ...[
-            HealthScoreCard(
-              score: state.healthScore!,
-              incomeStability: state.healthScoreBreakdown['incomeStability'] ?? 0.0,
-              savingsRate: state.healthScoreBreakdown['savingsRate'] ?? 0.0,
-              debtManagement: state.healthScoreBreakdown['debtManagement'] ?? 0.0,
-              budgetDiscipline: state.healthScoreBreakdown['budgetDiscipline'] ?? 0.0,
-            )
-                .animate()
-                .fadeIn(duration: AppTheme.normalAnimation)
-                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-            const SizedBox(height: 16),
+            enter(
+              HealthScoreCard(
+                score: state.healthScore!,
+                incomeStability:
+                    state.healthScoreBreakdown['incomeStability'] ?? 0.0,
+                savingsRate: state.healthScoreBreakdown['savingsRate'] ?? 0.0,
+                debtManagement:
+                    state.healthScoreBreakdown['debtManagement'] ?? 0.0,
+                budgetDiscipline:
+                    state.healthScoreBreakdown['budgetDiscipline'] ?? 0.0,
+              ),
+            ),
+            const SizedBox(height: AppTheme.spaceLg),
           ],
 
           // Critical Alerts
           if (state.criticalInsights.isNotEmpty) ...[
-            _SectionHeader(
-              title: 'Critical Alerts',
-              count: state.criticalInsights.length,
-              icon: Icons.warning,
-              color: Colors.red,
-            )
-                .animate()
-                .fadeIn(duration: AppTheme.normalAnimation)
-                .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
-            const SizedBox(height: 8),
+            enter(
+              _SectionHeader(
+                title: 'Critical Alerts',
+                count: state.criticalInsights.length,
+                icon: Icons.warning,
+                color: Colors.red,
+              ),
+              horizontal: true,
+            ),
+            const SizedBox(height: AppTheme.spaceSm),
             ...state.criticalInsights.asMap().entries.map((entry) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InsightCard(insight: entry.value)
-                  .animate(delay: (entry.key * 80).ms)
-                  .fadeIn(duration: AppTheme.normalAnimation)
-                  .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-            )),
-            const SizedBox(height: 16),
+                  padding: const EdgeInsets.only(bottom: AppTheme.spaceMd),
+                  child: enter(
+                    InsightCard(insight: entry.value),
+                    delay: entry.key * 80,
+                  ),
+                )),
+            const SizedBox(height: AppTheme.spaceLg),
           ],
 
           // Warnings
           if (state.warningInsights.isNotEmpty) ...[
-            _SectionHeader(
-              title: 'Warnings',
-              count: state.warningInsights.length,
-              icon: Icons.report_problem,
-              color: Colors.orange,
-            )
-                .animate()
-                .fadeIn(duration: AppTheme.normalAnimation)
-                .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
-            const SizedBox(height: 8),
+            enter(
+              _SectionHeader(
+                title: 'Warnings',
+                count: state.warningInsights.length,
+                icon: Icons.report_problem,
+                color: Colors.orange,
+              ),
+              horizontal: true,
+            ),
+            const SizedBox(height: AppTheme.spaceSm),
             ...state.warningInsights.asMap().entries.map((entry) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InsightCard(insight: entry.value)
-                  .animate(delay: (entry.key * 80).ms)
-                  .fadeIn(duration: AppTheme.normalAnimation)
-                  .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-            )),
-            const SizedBox(height: 16),
+                  padding: const EdgeInsets.only(bottom: AppTheme.spaceMd),
+                  child: enter(
+                    InsightCard(insight: entry.value),
+                    delay: entry.key * 80,
+                  ),
+                )),
+            const SizedBox(height: AppTheme.spaceLg),
           ],
 
           // Suggestions
           if (state.suggestions.isNotEmpty) ...[
-            _SectionHeader(
-              title: 'Suggestions',
-              count: state.suggestions.length,
-              icon: Icons.lightbulb,
-              color: Colors.blue,
-            )
-                .animate()
-                .fadeIn(duration: AppTheme.normalAnimation)
-                .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
-            const SizedBox(height: 8),
+            enter(
+              _SectionHeader(
+                title: 'Suggestions',
+                count: state.suggestions.length,
+                icon: Icons.lightbulb,
+                color: Colors.blue,
+              ),
+              horizontal: true,
+            ),
+            const SizedBox(height: AppTheme.spaceSm),
             ...state.suggestions.asMap().entries.map((entry) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InsightCard(insight: entry.value)
-                  .animate(delay: (entry.key * 80).ms)
-                  .fadeIn(duration: AppTheme.normalAnimation)
-                  .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-            )),
-            const SizedBox(height: 16),
+                  padding: const EdgeInsets.only(bottom: AppTheme.spaceMd),
+                  child: enter(
+                    InsightCard(insight: entry.value),
+                    delay: entry.key * 80,
+                  ),
+                )),
+            const SizedBox(height: AppTheme.spaceLg),
           ],
 
           // Positive News
           if (state.positiveInsights.isNotEmpty) ...[
-            _SectionHeader(
-              title: 'Good News',
-              count: state.positiveInsights.length,
-              icon: Icons.check_circle,
-              color: Colors.green,
-            )
-                .animate()
-                .fadeIn(duration: AppTheme.normalAnimation)
-                .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve),
-            const SizedBox(height: 8),
+            enter(
+              _SectionHeader(
+                title: 'Good News',
+                count: state.positiveInsights.length,
+                icon: Icons.check_circle,
+                color: Colors.green,
+              ),
+              horizontal: true,
+            ),
+            const SizedBox(height: AppTheme.spaceSm),
             ...state.positiveInsights.asMap().entries.map((entry) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InsightCard(insight: entry.value)
-                  .animate(delay: (entry.key * 80).ms)
-                  .fadeIn(duration: AppTheme.normalAnimation)
-                  .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-            )),
-            const SizedBox(height: 16),
+                  padding: const EdgeInsets.only(bottom: AppTheme.spaceMd),
+                  child: enter(
+                    InsightCard(insight: entry.value),
+                    delay: entry.key * 80,
+                  ),
+                )),
+            const SizedBox(height: AppTheme.spaceLg),
           ],
         ]),
       ),
@@ -302,30 +356,30 @@ class AIInsightsScreen extends ConsumerWidget {
         title: Row(
           children: [
             Icon(Icons.analytics, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTheme.spaceMd),
             const Expanded(child: Text('About Financial Health')),
           ],
         ),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'The Financial Health Analyzer analyzes your data to provide personalized recommendations:',
-                style: TextStyle(fontSize: 14),
+                style: AppTextStyles.body(context),
               ),
-              SizedBox(height: 16),
-              _BulletItem('Cash flow analysis and savings rate'),
-              _BulletItem('Spending pattern detection'),
-              _BulletItem('Investment performance tracking'),
-              _BulletItem('Debt management advice'),
-              _BulletItem('Budget utilization alerts'),
-              _BulletItem('Financial health scoring'),
-              SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceMd),
+              const _BulletItem('Cash flow analysis and savings rate'),
+              const _BulletItem('Spending pattern detection'),
+              const _BulletItem('Investment performance tracking'),
+              const _BulletItem('Debt management advice'),
+              const _BulletItem('Budget utilization alerts'),
+              const _BulletItem('Financial health scoring'),
+              const SizedBox(height: AppTheme.spaceMd),
               Text(
                 'Insights are generated based on your recorded transactions.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: AppTextStyles.label(context),
               ),
             ],
           ),
@@ -356,32 +410,31 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Row(
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppTheme.spaceSm,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.spaceSm,
+            vertical: AppTheme.spaceXs,
+          ),
           decoration: BoxDecoration(
             color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color),
+            borderRadius: BorderRadius.circular(AppTheme.radiusXs),
           ),
           child: Text(
             '$count',
-            style: TextStyle(
+            style: AppTextStyles.label(context).copyWith(
               color: color,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
-        const SizedBox(width: 8),
         Icon(icon, color: color, size: 18),
-        const SizedBox(width: 4),
         Text(
           title,
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: AppTextStyles.sectionTitle(context),
         ),
       ],
     );
@@ -396,12 +449,15 @@ class _BulletItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 8, bottom: 6),
+      padding: const EdgeInsets.only(
+        left: AppTheme.spaceSm,
+        bottom: AppTheme.spaceXs,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('• ', style: TextStyle(fontSize: 14)),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
+          Text('• ', style: AppTextStyles.body(context)),
+          Expanded(child: Text(text, style: AppTextStyles.body(context))),
         ],
       ),
     );

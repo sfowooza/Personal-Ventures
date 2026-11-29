@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:personal_ventures/core/constants/colors.dart';
 import 'package:personal_ventures/core/theme/app_theme.dart';
+import 'package:personal_ventures/core/constants/text_styles.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
 import 'package:personal_ventures/core/theme/page_routes.dart';
 import 'package:personal_ventures/core/widgets/custom_button.dart';
 import 'package:personal_ventures/services/security/secure_storage_service.dart';
@@ -108,7 +110,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       body: SafeArea(
@@ -116,7 +118,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           children: [
             // Top bar
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.screenPadding,
+                vertical: AppTheme.spaceMd,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -141,7 +146,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 itemCount: _pages.length,
                 itemBuilder: (context, index) {
                   final page = _pages[index];
-                  return _buildOnboardingPage(page, theme, index);
+                  return _buildOnboardingPage(context, page, reduceMotion);
                 },
               ),
             ),
@@ -154,25 +159,34 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
 
             // Next button with enhanced animation
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: SingleChildScrollView(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    child: _currentPage == _pages.length - 1
-                        ? GetStartedWidget(onPressed: _completeOnboarding)
-                        : CustomButton(
-                            text: 'Next',
-                            onPressed: _nextPage,
-                            icon: Icons.arrow_forward,
-                          ),
+            () {
+              final next = Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppTheme.screenPadding),
+                  child: SingleChildScrollView(
+                    child: AnimatedContainer(
+                      duration: AppTheme.normalAnimation,
+                      child: _currentPage == _pages.length - 1
+                          ? GetStartedWidget(onPressed: _completeOnboarding)
+                          : CustomButton(
+                              text: 'Next',
+                              onPressed: _nextPage,
+                              icon: Icons.arrow_forward,
+                            ),
+                    ),
                   ),
                 ),
-              ),
-            ).animate()
-                .fadeIn(duration: 400.ms)
-                .slideY(begin: 0.2, end: 0),
+              );
+              if (reduceMotion) return next;
+              return next
+                  .animate()
+                  .fadeIn(duration: AppTheme.normalAnimation)
+                  .slideY(
+                      begin: 0.2,
+                      end: 0,
+                      duration: AppTheme.normalAnimation,
+                      curve: AppTheme.easeOutCurve);
+            }(),
           ],
         ),
       ),
@@ -206,127 +220,157 @@ enum AnimationType {
 }
 
 // Animated page content builder
-Widget _buildOnboardingPage(OnboardingPage page, ThemeData theme, int pageIndex) {
+Widget _buildOnboardingPage(
+  BuildContext context,
+  OnboardingPage page,
+  bool reduceMotion,
+) {
+  final theme = Theme.of(context);
+
+  Widget animated(Widget child, Duration duration, {int delay = 0}) {
+    if (reduceMotion) return child;
+    return child
+        .animate(delay: Duration(milliseconds: delay))
+        .fadeIn(duration: duration, curve: AppTheme.easeOutCurve);
+  }
+
+  final illustration = _buildAnimatedIllustration(page, reduceMotion);
+
+  final subtitle = Text(
+    page.subtitle,
+    style: AppTextStyles.sectionTitle(context).copyWith(
+      color: page.color,
+      letterSpacing: 0.5,
+    ),
+    textAlign: TextAlign.center,
+  );
+
+  final title = Text(
+    page.title,
+    style: AppTextStyles.headline(context),
+    textAlign: TextAlign.center,
+  );
+
+  final description = Text(
+    page.description,
+    style: AppTextStyles.body(context).copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      height: 1.6,
+    ),
+    textAlign: TextAlign.center,
+  );
+
   return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 24),
+    padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
     child: SingleChildScrollView(
       child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // Animated illustration based on type
-        _buildAnimatedIllustration(page).animate().fadeIn(duration: 800.ms),
-
-        const SizedBox(height: 40),
-
-        // Subtitle with typewriter effect
-        Text(
-          page.subtitle,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: page.color,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
-          ),
-          textAlign: TextAlign.center,
-        )
-            .animate()
-            .fadeIn(duration: 600.ms, delay: 200.ms)
-            .slideY(begin: 0.2, end: 0)
-            .then(delay: 300.ms)
-            .shimmer(duration: 1200.ms, color: page.color.withOpacity(0.3)),
-
-        const SizedBox(height: 16),
-
-        // Title with scale animation
-        Text(
-          page.title,
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: AppColors.grey900,
-          ),
-          textAlign: TextAlign.center,
-        )
-            .animate()
-            .fadeIn(duration: 600.ms, delay: 400.ms)
-            .slideY(begin: 0.3, end: 0)
-            .scale(begin: Offset(0.8, 0.8), end: Offset(1.0, 1.0)),
-
-        const SizedBox(height: 20),
-
-        // Description with fade-in
-        Text(
-          page.description,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: AppColors.grey600,
-            height: 1.6,
-          ),
-          textAlign: TextAlign.center,
-        )
-            .animate()
-            .fadeIn(duration: 600.ms, delay: 600.ms)
-            .slideY(begin: 0.3, end: 0),
-      ],
-    ),
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          animated(illustration, 800.ms),
+          const SizedBox(height: AppTheme.spaceXl),
+          if (reduceMotion)
+            subtitle
+          else
+            subtitle
+                .animate(delay: 200.ms)
+                .fadeIn(duration: 600.ms)
+                .slideY(begin: 0.2, end: 0)
+                .then(delay: 300.ms)
+                .shimmer(duration: 1200.ms, color: page.color.withOpacity(0.3)),
+          const SizedBox(height: AppTheme.spaceMd),
+          if (reduceMotion)
+            title
+          else
+            title
+                .animate(delay: 400.ms)
+                .fadeIn(duration: 600.ms)
+                .slideY(begin: 0.3, end: 0)
+                .scale(begin: const Offset(0.8, 0.8), end: const Offset(1, 1)),
+          const SizedBox(height: AppTheme.spaceLg),
+          if (reduceMotion)
+            description
+          else
+            description
+                .animate(delay: 600.ms)
+                .fadeIn(duration: 600.ms)
+                .slideY(begin: 0.3, end: 0),
+        ],
+      ),
     ),
   );
 }
 
 // Build animated illustration based on animation type
-Widget _buildAnimatedIllustration(OnboardingPage page) {
+Widget _buildAnimatedIllustration(OnboardingPage page, bool reduceMotion) {
   switch (page.animationType) {
     case AnimationType.logo:
       return AnimatedLogoWidget(primaryColor: page.color);
     case AnimationType.features:
       return FeatureCardWidget(color: page.color);
     case AnimationType.insights:
-      return _buildInsightsIllustration(page.color);
+      return _buildInsightsIllustration(page.color, reduceMotion);
     case AnimationType.security:
       return PinSecurityDemoWidget(color: page.color);
   }
 }
 
 // Build insights illustration with floating elements
-Widget _buildInsightsIllustration(Color color) {
+Widget _buildInsightsIllustration(Color color, bool reduceMotion) {
+  final glow = Container(
+    width: 180,
+    height: 180,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: color.withOpacity(0.1),
+    ),
+  );
+
+  final centralIcon = Container(
+    width: 120,
+    height: 120,
+    decoration: BoxDecoration(
+      color: color.withOpacity(0.15),
+      shape: BoxShape.circle,
+    ),
+    child: Icon(
+      Icons.lightbulb_outlined,
+      size: 60,
+      color: color,
+    ),
+  );
+
   return SizedBox(
     height: 200,
     child: Stack(
       alignment: Alignment.center,
       children: [
-        // Background glow
-        Container(
-          width: 180,
-          height: 180,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color.withOpacity(0.1),
-          ),
-        ).animate().fadeIn(duration: 1200.ms)
-            .scale(begin: const Offset(0.8, 0.8), end: const Offset(1.2, 1.2)),
-
-        // Central icon
-        Container(
-          width: 120,
-          height: 120,
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.lightbulb_outlined,
-            size: 60,
-            color: color,
-          ),
-        ).animate().scale(
-          duration: 800.ms,
-          curve: Curves.elasticOut,
-          begin: Offset(0, 0),
-          end: Offset(1, 1),
-        ).then().shimmer(duration: 1500.ms, color: color.withOpacity(0.4)),
-
+        if (reduceMotion)
+          glow
+        else
+          glow.animate().fadeIn(duration: 1200.ms).scale(
+              begin: const Offset(0.8, 0.8), end: const Offset(1.2, 1.2)),
+        if (reduceMotion)
+          centralIcon
+        else
+          centralIcon
+              .animate()
+              .scale(
+                duration: 800.ms,
+                curve: Curves.elasticOut,
+                begin: const Offset(0, 0),
+                end: const Offset(1, 1),
+              )
+              .then()
+              .shimmer(duration: 1500.ms, color: color.withOpacity(0.4)),
         // Floating elements — use a single fade+slide, no long chains
-        _buildFloatingIcon(Icons.trending_up, color, Offset(-50, -30), 0),
-        _buildFloatingIcon(Icons.pie_chart, color, Offset(50, -20), 200),
-        _buildFloatingIcon(Icons.bar_chart, color, Offset(-40, 40), 400),
-        _buildFloatingIcon(Icons.insights, color, Offset(40, 50), 600),
+        _buildFloatingIcon(
+            Icons.trending_up, color, const Offset(-50, -30), 0, reduceMotion),
+        _buildFloatingIcon(
+            Icons.pie_chart, color, const Offset(50, -20), 200, reduceMotion),
+        _buildFloatingIcon(
+            Icons.bar_chart, color, const Offset(-40, 40), 400, reduceMotion),
+        _buildFloatingIcon(
+            Icons.insights, color, const Offset(40, 50), 600, reduceMotion),
       ],
     ),
   );
@@ -334,8 +378,14 @@ Widget _buildInsightsIllustration(Color color) {
 
 // Create floating icon with a simple fade-in + slide animation.
 // Avoids long .then().moveY() chains that keep tickers alive and block touch.
-Widget _buildFloatingIcon(IconData icon, Color color, Offset position, int delay) {
-  return Positioned(
+Widget _buildFloatingIcon(
+  IconData icon,
+  Color color,
+  Offset position,
+  int delay,
+  bool reduceMotion,
+) {
+  final tile = Positioned(
     left: 60 + position.dx,
     top: 80 + position.dy,
     child: Container(
@@ -347,7 +397,10 @@ Widget _buildFloatingIcon(IconData icon, Color color, Offset position, int delay
       ),
       child: Icon(icon, size: 20, color: color),
     ),
-  ).animate(delay: Duration(milliseconds: delay))
+  );
+  if (reduceMotion) return tile;
+  return tile
+      .animate(delay: Duration(milliseconds: delay))
       .fadeIn(duration: 600.ms)
       .slideY(begin: 0.2, end: 0);
 }

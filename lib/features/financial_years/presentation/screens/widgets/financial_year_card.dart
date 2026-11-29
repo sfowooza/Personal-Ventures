@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../../../../services/database/drift_service.dart';
 import '../../../../../../../services/database/financial_years_table.dart';
 import '../../../../../../../core/utils/currency_formatter.dart';
+import '../../../../../../../core/theme/app_theme.dart';
+import '../../../../../../../core/constants/text_styles.dart';
 
 /// Card widget displaying a financial year summary
 class FinancialYearCard extends StatelessWidget {
@@ -27,19 +29,22 @@ class FinancialYearCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Card(
-      elevation: isActive ? 4 : 2,
+      elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: isActive
-            ? BorderSide(color: Colors.green.shade400, width: 2)
-            : BorderSide.none,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        side: BorderSide(
+          color: isActive
+              ? Colors.green.shade400
+              : theme.colorScheme.outlineVariant.withOpacity(0.3),
+          width: isActive ? 2 : 1,
+        ),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppTheme.spaceMd),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -52,14 +57,12 @@ class FinancialYearCard extends StatelessWidget {
                       children: [
                         Text(
                           year.name,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTextStyles.headline(context),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppTheme.spaceXs),
                         Text(
                           _formatDateRange(year.startDate, year.endDate),
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                          style: AppTextStyles.body(context).copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
@@ -74,10 +77,9 @@ class FinancialYearCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.green.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.green),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           SizedBox(
@@ -89,13 +91,12 @@ class FinancialYearCard extends StatelessWidget {
                                   AlwaysStoppedAnimation<Color>(Colors.green),
                             ),
                           ),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Text(
                             'ACTIVE',
-                            style: TextStyle(
+                            style: AppTextStyles.label(context).copyWith(
                               color: Colors.green,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
@@ -109,7 +110,7 @@ class FinancialYearCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -122,9 +123,8 @@ class FinancialYearCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Text(
                             _formatStatus(year.status),
-                            style: theme.textTheme.bodySmall?.copyWith(
+                            style: AppTextStyles.label(context).copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
@@ -132,14 +132,15 @@ class FinancialYearCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLg),
 
               // Financial Summary
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppTheme.spaceMd),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(12),
+                  color: theme.colorScheme.surfaceContainerHighest
+                      .withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                 ),
                 child: Row(
                   children: [
@@ -173,9 +174,8 @@ class FinancialYearCard extends StatelessWidget {
                       child: _SummaryItem(
                         label: 'Net Profit',
                         value: year.netProfit,
-                        valueColor: year.netProfit >= 0
-                            ? Colors.green
-                            : Colors.red,
+                        valueColor:
+                            year.netProfit >= 0 ? Colors.green : Colors.red,
                         icon: year.netProfit >= 0
                             ? Icons.trending_up
                             : Icons.trending_down,
@@ -187,7 +187,7 @@ class FinancialYearCard extends StatelessWidget {
 
               // Action buttons
               if (isActive && onClose != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: AppTheme.spaceLg),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -203,7 +203,7 @@ class FinancialYearCard extends StatelessWidget {
               ],
 
               if (!isActive && onDelete != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: AppTheme.spaceLg),
                 Row(
                   children: [
                     Expanded(
@@ -213,7 +213,7 @@ class FinancialYearCard extends StatelessWidget {
                         label: const Text('View Details'),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppTheme.spaceSm),
                     IconButton(
                       onPressed: onDelete,
                       icon: const Icon(Icons.delete_outline),
@@ -238,8 +238,18 @@ class FinancialYearCard extends StatelessWidget {
 
   String _monthName(int month) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
     ];
     return months[month - 1];
   }
@@ -280,19 +290,19 @@ class _SummaryItem extends StatelessWidget {
     return Column(
       children: [
         Icon(icon, color: valueColor, size: 20),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppTheme.spaceXs),
         Text(
           label,
-          style: theme.textTheme.bodySmall?.copyWith(
+          style: AppTextStyles.label(context).copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           CurrencyFormatter.format(value),
-          style: theme.textTheme.bodyMedium?.copyWith(
+          style: AppTextStyles.body(context).copyWith(
             color: valueColor,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],

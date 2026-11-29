@@ -7,6 +7,8 @@ import '../../../../services/database/drift_service.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/constants/category_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/animations/animation_utils.dart';
 import '../widgets/add_note_sheet.dart';
 import '../../../../core/state/state_refresh_service.dart';
 
@@ -14,7 +16,8 @@ class PlanningNotesScreen extends ConsumerStatefulWidget {
   const PlanningNotesScreen({super.key});
 
   @override
-  ConsumerState<PlanningNotesScreen> createState() => _PlanningNotesScreenState();
+  ConsumerState<PlanningNotesScreen> createState() =>
+      _PlanningNotesScreenState();
 }
 
 class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
@@ -32,6 +35,7 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final db = DriftService.instance;
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -48,7 +52,10 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
         children: [
           // Search Bar
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.screenPadding,
+              vertical: AppTheme.spaceSm,
+            ),
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
@@ -64,7 +71,7 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
                       )
                     : null,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                   borderSide: BorderSide.none,
                 ),
                 filled: true,
@@ -139,7 +146,8 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
                   notes = notes.where((note) {
                     final matchesSearch = searchLower.isEmpty ||
                         note.title.toLowerCase().contains(searchLower) ||
-                        (note.content?.toLowerCase().contains(searchLower) ?? false);
+                        (note.content?.toLowerCase().contains(searchLower) ??
+                            false);
                     final matchesCategory = _selectedCategory == 'All' ||
                         note.category == _selectedCategory;
                     return matchesSearch && matchesCategory;
@@ -148,50 +156,71 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
 
                 if (notes.isEmpty) {
                   return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.note_outlined,
-                          size: 64,
-                          color: theme.colorScheme.outlineVariant,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _searchController.text.isNotEmpty || _selectedCategory != 'All'
-                              ? 'No notes found'
-                              : 'No planning notes yet',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        if (_searchController.text.isEmpty && _selectedCategory == 'All')
-                          Text(
-                            'Tap + to create your first note',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTheme.screenPadding),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
+                              borderRadius:
+                                  BorderRadius.circular(AppTheme.radiusLg),
+                            ),
+                            child: Icon(
+                              Icons.note_outlined,
+                              size: 34,
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
-                      ],
+                          const SizedBox(height: AppTheme.spaceXl),
+                          Text(
+                            _searchController.text.isNotEmpty ||
+                                    _selectedCategory != 'All'
+                                ? 'No notes found'
+                                : 'No planning notes yet',
+                            style: AppTextStyles.headline(context),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: AppTheme.spaceSm),
+                          if (_searchController.text.isEmpty &&
+                              _selectedCategory == 'All')
+                            Text(
+                              'Tap + to create your first note',
+                              style: AppTextStyles.body(context).copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                        ],
+                      ),
                     ),
                   );
                 }
 
                 return GridView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppTheme.screenPadding),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     childAspectRatio: 0.8,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
+                    crossAxisSpacing: AppTheme.spaceMd,
+                    mainAxisSpacing: AppTheme.spaceMd,
                   ),
                   itemCount: notes.length,
                   itemBuilder: (context, index) {
                     final note = notes[index];
-                    return _NoteCard(note: note)
+                    final card = _NoteCard(note: note);
+                    if (reduceMotion) return card;
+                    return card
                         .animate(delay: (index * 80).ms)
                         .fadeIn(duration: AppTheme.normalAnimation)
                         .slideX(
-                            begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic);
+                            begin: -0.2,
+                            end: 0,
+                            duration: AppTheme.normalAnimation,
+                            curve: AppTheme.easeOutCurve);
                   },
                 );
               },
@@ -199,21 +228,26 @@ class _PlanningNotesScreenState extends ConsumerState<PlanningNotesScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddNoteSheet(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Note'),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
-      )
-          .animate()
-          .fadeIn(duration: AppTheme.normalAnimation)
-          .scale(
-            begin: const Offset(0.8, 0.8),
-            end: const Offset(1.0, 1.0),
-            curve: AppTheme.easeOutCurve,
-            duration: AppTheme.normalAnimation,
+      floatingActionButton: () {
+        final fab = FloatingActionButton.extended(
+          onPressed: () => _showAddNoteSheet(context),
+          icon: const Icon(Icons.add),
+          label: const Text('Add Note'),
+          backgroundColor: theme.colorScheme.primary,
+          foregroundColor: theme.colorScheme.onPrimary,
+          elevation: AppTheme.elevationLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           ),
+        );
+        if (reduceMotion) return fab;
+        return fab.animate().fadeIn(duration: AppTheme.normalAnimation).scale(
+              begin: const Offset(0.8, 0.8),
+              end: const Offset(1.0, 1.0),
+              curve: AppTheme.easeOutCurve,
+              duration: AppTheme.normalAnimation,
+            );
+      }(),
     );
   }
 
@@ -276,68 +310,65 @@ class _NoteCard extends ConsumerWidget {
       child: Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(
-            color: categoryColor?.withOpacity(0.3) ?? theme.colorScheme.outlineVariant.withOpacity(0.3),
+            color: categoryColor?.withOpacity(0.3) ??
+                theme.colorScheme.outlineVariant.withOpacity(0.3),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: theme.shadowColor.withOpacity(0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: AppTheme.shadowSubtle,
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppTheme.spaceMd),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Category tag
               if (note.category != null && note.category!.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTheme.spaceSm,
+                    vertical: AppTheme.spaceXs,
+                  ),
                   decoration: BoxDecoration(
-                    color: categoryColor?.withOpacity(0.1) ?? theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
+                    color: categoryColor?.withOpacity(0.1) ??
+                        theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusXs),
                   ),
                   child: Text(
                     note.category!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                          color: categoryColor ?? theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    style: AppTextStyles.label(context).copyWith(
+                      color: categoryColor ?? theme.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTheme.spaceSm),
 
               // Title
               Text(
                 note.title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: AppTextStyles.sectionTitle(context),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTheme.spaceSm),
 
               // Content preview
               if (note.content != null && note.content!.isNotEmpty)
                 Expanded(
                   child: Text(
                     _stripMarkdown(note.content!),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                    style: AppTextStyles.label(context).copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                     maxLines: 5,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTheme.spaceSm),
 
               // Date
               Row(
@@ -347,12 +378,12 @@ class _NoteCard extends ConsumerWidget {
                     size: 12,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppTheme.spaceXs),
                   Text(
                     _formatDate(note.updatedAt),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                    style: AppTextStyles.label(context).copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -473,7 +504,9 @@ class _NoteCard extends ConsumerWidget {
 
     if (confirmed == true) {
       final db = DriftService.instance;
-      await (db.delete(db.planningNotes)..where((tbl) => tbl.id.equals(note.id))).go();
+      await (db.delete(db.planningNotes)
+            ..where((tbl) => tbl.id.equals(note.id)))
+          .go();
 
       await ref.read(stateRefreshServiceProvider).refreshAll(ref);
 
@@ -502,7 +535,9 @@ class _NoteDetailsSheet extends StatelessWidget {
       height: MediaQuery.of(context).size.height * 0.8,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppTheme.radiusLg),
+        ),
       ),
       child: Column(
         children: [
@@ -527,25 +562,28 @@ class _NoteDetailsSheet extends StatelessWidget {
                     children: [
                       if (note.category != null && note.category!.isNotEmpty)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTheme.spaceMd,
+                            vertical: AppTheme.spaceXs,
+                          ),
                           decoration: BoxDecoration(
-                            color: categoryColor?.withOpacity(0.1) ?? theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(8),
+                            color: categoryColor?.withOpacity(0.1) ??
+                                theme.colorScheme.primaryContainer,
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusXs),
                           ),
                           child: Text(
                             note.category!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                                  color: categoryColor ?? theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                            style: AppTextStyles.label(context).copyWith(
+                              color: categoryColor ?? theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppTheme.spaceMd),
                       Text(
                         note.title,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                        style: AppTextStyles.headline(context),
                       ),
                     ],
                   ),
@@ -577,21 +615,24 @@ class _NoteDetailsSheet extends StatelessWidget {
 
           // Footer
           Padding(
-            padding: const EdgeInsets.all(24),
-            child: Row(
+            padding: const EdgeInsets.all(AppTheme.screenPadding),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppTheme.spaceMd,
+              runSpacing: AppTheme.spaceXs,
               children: [
                 Text(
                   'Created: ${DateFormat('MMM d, yyyy').format(note.createdAt)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                  style: AppTextStyles.label(context).copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                const Spacer(),
                 Text(
                   'Updated: ${DateFormat('MMM d, yyyy').format(note.updatedAt)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                  style: AppTextStyles.label(context).copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -609,7 +650,6 @@ class _MarkdownContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final lines = content.split('\n');
     final widgets = <Widget>[];
 
@@ -623,32 +663,34 @@ class _MarkdownContent extends StatelessWidget {
       if (line.startsWith('######')) {
         widgets.add(Text(
           line.substring(7),
-          style: theme.textTheme.titleSmall,
+          style: AppTextStyles.label(context),
         ));
       } else if (line.startsWith('#####')) {
         widgets.add(Text(
           line.substring(6),
-          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+          style: AppTextStyles.label(context)
+              .copyWith(fontWeight: FontWeight.w700),
         ));
       } else if (line.startsWith('####')) {
         widgets.add(Text(
           line.substring(5),
-          style: theme.textTheme.titleMedium,
+          style: AppTextStyles.body(context),
         ));
       } else if (line.startsWith('###')) {
         widgets.add(Text(
           line.substring(4),
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          style:
+              AppTextStyles.body(context).copyWith(fontWeight: FontWeight.w700),
         ));
       } else if (line.startsWith('##')) {
         widgets.add(Text(
           line.substring(3),
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          style: AppTextStyles.sectionTitle(context),
         ));
       } else if (line.startsWith('#')) {
         widgets.add(Text(
           line.substring(2),
-          style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+          style: AppTextStyles.headline(context),
         ));
       }
       // Bold
@@ -670,21 +712,21 @@ class _MarkdownContent extends StatelessWidget {
           spans.add(TextSpan(text: line.substring(lastIndex)));
         }
         widgets.add(Text.rich(
-          TextSpan(children: spans, style: theme.textTheme.bodyMedium),
+          TextSpan(children: spans, style: AppTextStyles.body(context)),
         ));
       }
       // List items
       else if (line.trim().startsWith('- ') || line.trim().startsWith('* ')) {
         widgets.add(Padding(
-          padding: const EdgeInsets.only(left: 16),
+          padding: const EdgeInsets.only(left: AppTheme.spaceMd),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('• ', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('• ', style: AppTextStyles.body(context)),
               Expanded(
                 child: Text(
                   line.trim().substring(2),
-                  style: theme.textTheme.bodyMedium,
+                  style: AppTextStyles.body(context),
                 ),
               ),
             ],
@@ -695,7 +737,7 @@ class _MarkdownContent extends StatelessWidget {
       else {
         widgets.add(Text(
           line,
-          style: theme.textTheme.bodyMedium,
+          style: AppTextStyles.body(context),
         ));
       }
       widgets.add(const SizedBox(height: 8));

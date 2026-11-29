@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/monthly_reports_provider.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/text_styles.dart';
 
 class MonthlyReportsScreen extends ConsumerWidget {
   const MonthlyReportsScreen({super.key});
@@ -32,11 +34,15 @@ class MonthlyReportsScreen extends ConsumerWidget {
                   child: Row(
                     children: [
                       Icon(
-                        range == currentRange ? Icons.check_circle : Icons.circle_outlined,
+                        range == currentRange
+                            ? Icons.check_circle
+                            : Icons.circle_outlined,
                         size: 20,
-                        color: range == currentRange ? theme.colorScheme.primary : null,
+                        color: range == currentRange
+                            ? theme.colorScheme.primary
+                            : null,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppTheme.spaceMd),
                       Text(range.label),
                     ],
                   ),
@@ -52,60 +58,72 @@ class MonthlyReportsScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.read(monthlyReportsNotifierProvider.notifier).refresh(),
+        onRefresh: () =>
+            ref.read(monthlyReportsNotifierProvider.notifier).refresh(),
         child: reportsAsync.when(
           data: (data) {
             if (data.summaries.isEmpty) {
               return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.bar_chart_outlined,
-                      size: 80,
-                      color: theme.colorScheme.outline.withOpacity(0.5),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No data available',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppTheme.screenPadding),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer,
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusLg),
+                        ),
+                        child: Icon(
+                          Icons.bar_chart_outlined,
+                          size: 34,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Add income or expenses to see monthly reports',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(height: AppTheme.spaceXl),
+                      Text(
+                        'No data available',
+                        style: AppTextStyles.headline(context),
+                        textAlign: TextAlign.center,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: AppTheme.spaceSm),
+                      Text(
+                        'Add income or expenses to see monthly reports',
+                        style: AppTextStyles.body(context).copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
               );
             }
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppTheme.screenPadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Range Summary Card
                   _RangeSummaryCard(data: data),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppTheme.spaceLg),
 
                   // Stats Grid
                   _StatsGrid(data: data),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppTheme.spaceLg),
 
                   // Monthly Breakdown
                   Text(
                     'Monthly Breakdown',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: AppTextStyles.headline(context),
                   ),
-                  const SizedBox(height: 12),
-                  ...data.summaries.map((summary) => _MonthCard(summary: summary)),
+                  const SizedBox(height: AppTheme.spaceMd),
+                  ...data.summaries
+                      .map((summary) => _MonthCard(summary: summary)),
                   const SizedBox(height: 80),
                 ],
               ),
@@ -145,9 +163,15 @@ class _RangeSummaryCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Card(
-      elevation: 2,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppTheme.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -156,27 +180,28 @@ class _RangeSummaryCard extends StatelessWidget {
               children: [
                 Text(
                   data.selectedRange.label,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: AppTextStyles.headline(context),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTheme.spaceMd,
+                    vertical: AppTheme.spaceXs,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                   ),
                   child: Text(
                     '${data.summaries.length} months',
-                    style: theme.textTheme.labelMedium?.copyWith(
+                    style: AppTextStyles.label(context).copyWith(
                       color: theme.colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.cardPadding),
             Row(
               children: [
                 Expanded(
@@ -202,8 +227,12 @@ class _RangeSummaryCard extends StatelessWidget {
             _SummaryItem(
               label: 'Net Cash Flow',
               value: CurrencyFormatter.format(data.netCashFlow),
-              valueColor: data.netCashFlow >= 0 ? Colors.green.shade700 : Colors.red.shade700,
-              icon: data.netCashFlow >= 0 ? Icons.account_balance_wallet : Icons.money_off,
+              valueColor: data.netCashFlow >= 0
+                  ? Colors.green.shade700
+                  : Colors.red.shade700,
+              icon: data.netCashFlow >= 0
+                  ? Icons.account_balance_wallet
+                  : Icons.money_off,
             ),
           ],
         ),
@@ -238,19 +267,16 @@ class _SummaryItem extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               label,
-              style: theme.textTheme.labelSmall?.copyWith(
+              style: AppTextStyles.label(context).copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppTheme.spaceXs),
         Text(
           value,
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: valueColor,
-            fontWeight: FontWeight.bold,
-          ),
+          style: AppTextStyles.headline(context).copyWith(color: valueColor),
         ),
       ],
     );
@@ -276,7 +302,7 @@ class _StatsGrid extends StatelessWidget {
             color: Colors.blue,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppTheme.spaceMd),
         Expanded(
           child: _StatCard(
             label: 'Avg Monthly Expenses',
@@ -308,26 +334,33 @@ class _StatCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppTheme.spaceMd),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppTheme.spaceSm),
                   decoration: BoxDecoration(
                     color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   ),
                   child: Icon(icon, size: 20, color: color),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppTheme.spaceSm),
                 Expanded(
                   child: Text(
                     label,
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    style: AppTextStyles.label(context).copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                     maxLines: 2,
@@ -336,13 +369,10 @@ class _StatCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTheme.spaceMd),
             Text(
               value,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
+              style: AppTextStyles.sectionTitle(context).copyWith(color: color),
             ),
           ],
         ),
@@ -360,38 +390,46 @@ class _MonthCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    final flowColor =
+        summary.netCashFlow >= 0 ? Colors.green.shade700 : Colors.red.shade700;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: AppTheme.spaceMd),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+        ),
+      ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          tilePadding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.spaceMd,
+            vertical: AppTheme.spaceSm,
+          ),
           leading: Container(
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: summary.netCashFlow >= 0
-                    ? [Colors.green.shade400, Colors.green.shade600]
-                    : [Colors.red.shade400, Colors.red.shade600],
-              ),
-              borderRadius: BorderRadius.circular(12),
+              color: flowColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   _getMonthAbbreviation(summary.month),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                  style: AppTextStyles.label(context).copyWith(
+                    color: flowColor,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
                   '${summary.year}',
-                  style: const TextStyle(
-                    color: Colors.white70,
+                  style: AppTextStyles.label(context).copyWith(
+                    color: flowColor.withOpacity(0.7),
                     fontSize: 10,
                   ),
                 ),
@@ -400,13 +438,11 @@ class _MonthCard extends StatelessWidget {
           ),
           title: Text(
             summary.monthLabel,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTextStyles.sectionTitle(context),
           ),
           subtitle: Text(
             '${summary.transactionCount} transactions',
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: AppTextStyles.label(context).copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -416,14 +452,14 @@ class _MonthCard extends StatelessWidget {
             children: [
               Text(
                 CurrencyFormatter.format(summary.netCashFlow),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: summary.netCashFlow >= 0 ? Colors.green.shade700 : Colors.red.shade700,
-                  fontWeight: FontWeight.bold,
+                style: AppTextStyles.label(context).copyWith(
+                  color: flowColor,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               Text(
                 '${summary.savingsRate.toStringAsFixed(1)}% saved',
-                style: theme.textTheme.labelSmall?.copyWith(
+                style: AppTextStyles.label(context).copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -450,7 +486,8 @@ class _MonthCard extends StatelessWidget {
                       Expanded(
                         child: _DetailRow(
                           label: 'Expenses',
-                          value: CurrencyFormatter.format(summary.totalExpenses),
+                          value:
+                              CurrencyFormatter.format(summary.totalExpenses),
                           color: Colors.red,
                         ),
                       ),
@@ -464,7 +501,8 @@ class _MonthCard extends StatelessWidget {
                       Expanded(
                         child: _DetailRow(
                           label: 'Savings',
-                          value: CurrencyFormatter.format(summary.savingsAmount),
+                          value:
+                              CurrencyFormatter.format(summary.savingsAmount),
                           color: Colors.blue,
                         ),
                       ),
@@ -472,7 +510,8 @@ class _MonthCard extends StatelessWidget {
                       Expanded(
                         child: _DetailRow(
                           label: 'Investments',
-                          value: CurrencyFormatter.format(summary.investmentValue),
+                          value:
+                              CurrencyFormatter.format(summary.investmentValue),
                           color: Colors.purple,
                         ),
                       ),
@@ -494,7 +533,8 @@ class _MonthCard extends StatelessWidget {
                       Expanded(
                         child: _DetailRow(
                           label: 'Owed to You',
-                          value: CurrencyFormatter.format(summary.debtOwedToYou),
+                          value:
+                              CurrencyFormatter.format(summary.debtOwedToYou),
                           color: Colors.teal,
                         ),
                       ),
@@ -506,17 +546,17 @@ class _MonthCard extends StatelessWidget {
                     const SizedBox(height: 16),
                     Text(
                       'Expense Breakdown',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: AppTextStyles.sectionTitle(context),
                     ),
                     const SizedBox(height: 8),
-                    ...summary.expenseBreakdown.take(5).map((item) => _BreakdownItem(
-                          label: item.category,
-                          amount: item.amount,
-                          percentage: item.percentage,
-                          color: Colors.red,
-                        )),
+                    ...summary.expenseBreakdown
+                        .take(5)
+                        .map((item) => _BreakdownItem(
+                              label: item.category,
+                              amount: item.amount,
+                              percentage: item.percentage,
+                              color: Colors.red,
+                            )),
                   ],
 
                   // Income Breakdown
@@ -524,17 +564,17 @@ class _MonthCard extends StatelessWidget {
                     const SizedBox(height: 16),
                     Text(
                       'Income Breakdown',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: AppTextStyles.sectionTitle(context),
                     ),
                     const SizedBox(height: 8),
-                    ...summary.incomeBreakdown.take(5).map((item) => _BreakdownItem(
-                          label: item.type,
-                          amount: item.amount,
-                          percentage: item.percentage,
-                          color: Colors.green,
-                        )),
+                    ...summary.incomeBreakdown
+                        .take(5)
+                        .map((item) => _BreakdownItem(
+                              label: item.type,
+                              amount: item.amount,
+                              percentage: item.percentage,
+                              color: Colors.green,
+                            )),
                   ],
                 ],
               ),
@@ -547,8 +587,18 @@ class _MonthCard extends StatelessWidget {
 
   String _getMonthAbbreviation(int month) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
     ];
     return months[month - 1];
   }
@@ -570,27 +620,24 @@ class _DetailRow extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppTheme.spaceMd),
       decoration: BoxDecoration(
         color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: theme.textTheme.labelSmall?.copyWith(
+            style: AppTextStyles.label(context).copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppTheme.spaceXs),
           Text(
             value,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTextStyles.sectionTitle(context).copyWith(color: color),
           ),
         ],
       ),
@@ -623,29 +670,28 @@ class _BreakdownItem extends StatelessWidget {
             flex: 3,
             child: Text(
               label,
-              style: theme.textTheme.bodyMedium,
+              style: AppTextStyles.body(context),
             ),
           ),
           Expanded(
             flex: 2,
             child: Text(
               CurrencyFormatter.format(amount),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTextStyles.body(context)
+                  .copyWith(fontWeight: FontWeight.w500),
               textAlign: TextAlign.right,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppTheme.spaceSm),
           SizedBox(
             width: 50,
             child: Text(
               '${percentage.toStringAsFixed(1)}%',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              style: AppTextStyles.label(context).copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.right,
             ),
-            textAlign: TextAlign.right,
-          ),
           ),
         ],
       ),

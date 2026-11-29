@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:personal_ventures/core/theme/app_theme.dart';
+import 'package:personal_ventures/core/constants/text_styles.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
 import '../providers/ai_chat_provider.dart';
 import 'ai_settings_screen.dart';
 import '../../../../services/ai/local_llama_service.dart';
@@ -61,6 +63,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
     final theme = Theme.of(context);
     final state = ref.watch(aIChatProvider);
     final aiMode = LocalLlamaService.instance.mode;
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
@@ -72,34 +75,40 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
           // AI Mode Indicator
           Center(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spaceSm,
+                vertical: AppTheme.spaceXs,
+              ),
               decoration: BoxDecoration(
                 color: _getModeColor(aiMode).withOpacity(0.2),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusXs),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    _getModeIcon(aiMode),
-                    size: 14,
-                    color: _getModeColor(aiMode),
-                  )
-                      .animate(onPlay: (controller) => controller.repeat(reverse: true))
-                      .scale(
-                        begin: const Offset(1.0, 1.0),
-                        end: const Offset(1.15, 1.15),
-                        duration: 1500.ms,
-                        curve: Curves.easeInOut,
-                      ),
-                  const SizedBox(width: 4),
+                  () {
+                    final modeIcon = Icon(
+                      _getModeIcon(aiMode),
+                      size: 14,
+                      color: _getModeColor(aiMode),
+                    );
+                    if (reduceMotion) return modeIcon;
+                    return modeIcon
+                        .animate(
+                            onPlay: (controller) =>
+                                controller.repeat(reverse: true))
+                        .scale(
+                          begin: const Offset(1.0, 1.0),
+                          end: const Offset(1.15, 1.15),
+                          duration: 1500.ms,
+                          curve: Curves.easeInOut,
+                        );
+                  }(),
+                  const SizedBox(width: AppTheme.spaceXs),
                   Text(
                     _getModeLabel(aiMode),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppTextStyles.labelSmall(context)
+                        .copyWith(color: Colors.white),
                   ),
                 ],
               ),
@@ -135,8 +144,9 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 ),
               ),
               child: state.messages.isEmpty
-                  ? _buildEmptyState(context, theme, state, aiMode)
-                  : _buildMessagesList(context, theme, state),
+                  ? _buildEmptyState(
+                      context, theme, state, aiMode, reduceMotion)
+                  : _buildMessagesList(context, theme, state, reduceMotion),
             ),
           ),
           _buildInputArea(theme, state),
@@ -178,56 +188,70 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
     }
   }
 
-  Widget _buildEmptyState(BuildContext context, ThemeData theme, AIChatState state, AI_Mode aiMode) {
+  Widget _buildEmptyState(
+    BuildContext context,
+    ThemeData theme,
+    AIChatState state,
+    AI_Mode aiMode,
+    bool reduceMotion,
+  ) {
+    Widget enter(Widget child, {int delay = 0, bool scale = false}) {
+      if (reduceMotion) return child;
+      final animated = child
+          .animate(delay: Duration(milliseconds: delay))
+          .fadeIn(duration: AppTheme.normalAnimation);
+      return scale
+          ? animated.scale(
+              begin: const Offset(0.8, 0.8),
+              end: const Offset(1.0, 1.0),
+              curve: AppTheme.easeOutCurve,
+            )
+          : animated.slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve);
+    }
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppTheme.spaceXl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(40),
-              ),
-              child: Icon(
-                _getModeIcon(aiMode),
-                size: 40,
-                color: theme.colorScheme.primary,
-              ),
-            )
-                .animate()
-                .fadeIn(duration: AppTheme.normalAnimation)
-                .scale(
-                  begin: const Offset(0.8, 0.8),
-                  end: const Offset(1.0, 1.0),
-                  curve: AppTheme.easeOutCurve,
+            enter(
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                 ),
-            const SizedBox(height: 24),
-            Text(
-              'Financial Health Assistant',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
+                child: Icon(
+                  _getModeIcon(aiMode),
+                  size: 40,
+                  color: theme.colorScheme.primary,
+                ),
               ),
-            )
-                .animate(delay: 100.ms)
-                .fadeIn(duration: AppTheme.normalAnimation)
-                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
-            const SizedBox(height: 12),
-            Text(
-              _getEmptyStateMessage(aiMode),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              scale: true,
+            ),
+            const SizedBox(height: AppTheme.cardPadding),
+            enter(
+              Text(
+                'Financial Health Assistant',
+                style: AppTextStyles.headline(context),
               ),
-              textAlign: TextAlign.center,
-            )
-                .animate(delay: 200.ms)
-                .fadeIn(duration: AppTheme.normalAnimation)
-                .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve),
+              delay: 100,
+            ),
+            const SizedBox(height: AppTheme.spaceMd),
+            enter(
+              Text(
+                _getEmptyStateMessage(aiMode),
+                style: AppTextStyles.body(context).copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              delay: 200,
+            ),
             if (aiMode == AI_Mode.cloud) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: AppTheme.spaceLg),
               OutlinedButton.icon(
                 onPressed: () {
                   NavigatorExtension.pushSlideRight(
@@ -260,24 +284,37 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
     }
   }
 
-  Widget _buildMessagesList(BuildContext context, ThemeData theme, AIChatState state) {
+  Widget _buildMessagesList(
+    BuildContext context,
+    ThemeData theme,
+    AIChatState state,
+    bool reduceMotion,
+  ) {
     return ListView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.screenPadding),
       itemCount: state.messages.length + (state.isTyping ? 1 : 0),
       itemBuilder: (context, index) {
         if (index >= state.messages.length) {
-          return _buildTypingIndicator(theme);
+          return _buildTypingIndicator(context, theme, reduceMotion);
         }
 
         final message = state.messages[index];
-        return _MessageBubble(message: message, theme: theme);
+        return _MessageBubble(
+          message: message,
+          theme: theme,
+          reduceMotion: reduceMotion,
+        );
       },
     );
   }
 
-  Widget _buildTypingIndicator(ThemeData theme) {
-    return Padding(
+  Widget _buildTypingIndicator(
+    BuildContext context,
+    ThemeData theme,
+    bool reduceMotion,
+  ) {
+    final indicator = Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
@@ -285,7 +322,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -298,12 +335,11 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                     color: theme.colorScheme.primary,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppTheme.spaceSm),
                 Text(
                   'Thinking...',
-                  style: TextStyle(
+                  style: AppTextStyles.label(context).copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 12,
                   ),
                 ),
               ],
@@ -311,7 +347,9 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
           ),
         ],
       ),
-    )
+    );
+    if (reduceMotion) return indicator;
+    return indicator
         .animate()
         .fadeIn(duration: AppTheme.fastAnimation)
         .slideX(begin: -0.1, end: 0, curve: AppTheme.easeOutCurve);
@@ -319,16 +357,14 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
 
   Widget _buildInputArea(ThemeData theme, AIChatState state) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.spaceMd),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant.withOpacity(0.3),
           ),
-        ],
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -343,7 +379,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 decoration: InputDecoration(
                   hintText: 'Ask about your finances...',
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                     borderSide: BorderSide.none,
                   ),
                   filled: true,
@@ -356,25 +392,25 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 onSubmitted: (_) => _sendMessage(),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppTheme.spaceSm),
             Material(
-              color: theme.colorScheme.primary,
-              borderRadius: BorderRadius.circular(24),
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
               child: InkWell(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                 onTap: state.isTyping ? null : _sendMessage,
                 child: Container(
-                  width: 48,
-                  height: 48,
+                  width: AppTheme.buttonHeight,
+                  height: AppTheme.buttonHeight,
                   decoration: BoxDecoration(
                     color: state.isTyping
                         ? theme.colorScheme.primary.withOpacity(0.5)
                         : theme.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.send,
-                    color: Colors.white,
+                    color: theme.colorScheme.onPrimary,
                     size: 20,
                   ),
                 ),
@@ -395,7 +431,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
         title: Row(
           children: [
             Icon(Icons.analytics, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTheme.spaceMd),
             const Expanded(child: Text('Financial Health Assistant')),
           ],
         ),
@@ -403,31 +439,34 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Get personalized advice by asking about:',
-              style: TextStyle(fontSize: 14),
+              style: AppTextStyles.body(context),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceMd),
             const _BulletItem('Savings strategies'),
             const _BulletItem('Investment guidance'),
             const _BulletItem('Debt management'),
             const _BulletItem('Budget planning'),
-            const SizedBox(height: 16),
-            const Text(
+            const SizedBox(height: AppTheme.spaceMd),
+            Text(
               'Current Mode:',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              style: AppTextStyles.label(context)
+                  .copyWith(fontWeight: FontWeight.w700),
             ),
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppTheme.spaceSm,
               children: [
                 Icon(
                   _getModeIcon(aiMode),
                   size: 16,
                   color: _getModeColor(aiMode),
                 ),
-                const SizedBox(width: 8),
                 Text(
                   _getModeLabel(aiMode),
-                  style: TextStyle(color: _getModeColor(aiMode)),
+                  style: AppTextStyles.label(context)
+                      .copyWith(color: _getModeColor(aiMode)),
                 ),
               ],
             ),
@@ -447,20 +486,46 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
 class _MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final ThemeData theme;
+  final bool reduceMotion;
 
   const _MessageBubble({
     required this.message,
     required this.theme,
+    required this.reduceMotion,
   });
 
   @override
   Widget build(BuildContext context) {
     final isUser = message.role == MessageRole.user;
 
+    final bubble = Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.spaceMd,
+          vertical: AppTheme.spaceMd,
+        ),
+        decoration: BoxDecoration(
+          color: isUser
+              ? theme.colorScheme.primary
+              : theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        ),
+        child: Text(
+          message.content,
+          style: AppTextStyles.body(context).copyWith(
+            color: isUser
+                ? theme.colorScheme.onPrimary
+                : theme.colorScheme.onSurface,
+          ),
+        ),
+      ),
+    );
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: AppTheme.spaceMd),
       child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment:
+            isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
@@ -469,7 +534,7 @@ class _MessageBubble extends StatelessWidget {
               height: 32,
               decoration: BoxDecoration(
                 color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               ),
               child: Icon(
                 Icons.analytics,
@@ -477,37 +542,18 @@ class _MessageBubble extends StatelessWidget {
                 color: theme.colorScheme.onPrimaryContainer,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppTheme.spaceSm),
           ],
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: isUser
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Text(
-                message.content,
-                style: TextStyle(
-                  color: isUser
-                      ? Colors.white
-                      : theme.colorScheme.onSurface,
-                  fontSize: 14,
+          if (reduceMotion)
+            bubble
+          else
+            bubble.animate().fadeIn(duration: AppTheme.normalAnimation).slideX(
+                  begin: isUser ? 0.1 : -0.1,
+                  end: 0,
+                  curve: AppTheme.easeOutCurve,
                 ),
-              ),
-            ),
-          )
-              .animate()
-              .fadeIn(duration: AppTheme.normalAnimation)
-              .slideX(
-                begin: isUser ? 0.1 : -0.1,
-                end: 0,
-                curve: AppTheme.easeOutCurve,
-              ),
           if (isUser) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: AppTheme.spaceSm),
             CircleAvatar(
               radius: 16,
               backgroundColor: theme.colorScheme.primaryContainer,
@@ -532,12 +578,15 @@ class _BulletItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 8, bottom: 6),
+      padding: const EdgeInsets.only(
+        left: AppTheme.spaceSm,
+        bottom: AppTheme.spaceXs,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('• ', style: TextStyle(fontSize: 14)),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
+          Text('• ', style: AppTextStyles.body(context)),
+          Expanded(child: Text(text, style: AppTextStyles.body(context))),
         ],
       ),
     );

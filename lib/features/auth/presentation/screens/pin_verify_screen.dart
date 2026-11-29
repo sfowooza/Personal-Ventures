@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/animations/animation_utils.dart';
 import '../providers/auth_notifier.dart';
 
 class PinVerifyScreen extends ConsumerStatefulWidget {
@@ -64,95 +67,114 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppTheme.screenPadding),
           child: Column(
             children: [
-              const SizedBox(height: 48),
+              const SizedBox(height: AppTheme.spaceLg),
 
               // App icon - Ventures logo
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: theme.colorScheme.primary.withOpacity(0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: ClipOval(
-                  child: Image.asset(
-                    'assets/ventures.png',
-                    width: 80,
-                    height: 80,
-                    fit: BoxFit.cover,
-                    cacheWidth: (80 * 3).toInt(),
-                    gaplessPlayback: true,
+              () {
+                final logo = Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: AppTheme.shadowSubtle,
                   ),
-                ),
-              ).animate().scale(
-                duration: 400.ms,
-                curve: Curves.elasticOut,
-              ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/ventures.png',
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                      cacheWidth: (80 * 3).toInt(),
+                      gaplessPlayback: true,
+                    ),
+                  ),
+                );
+                if (reduceMotion) return logo;
+                return logo.animate().scale(
+                      duration: 400.ms,
+                      curve: Curves.elasticOut,
+                    );
+              }(),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: AppTheme.spaceLg),
 
               // Title
-              Text(
-                widget.title ?? 'Enter your PIN',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                textAlign: TextAlign.center,
-              ).animate().fadeIn(),
+              () {
+                final title = Text(
+                  widget.title ?? 'Enter your PIN',
+                  style: AppTextStyles.headline(context),
+                  textAlign: TextAlign.center,
+                );
+                if (reduceMotion) return title;
+                return title
+                    .animate()
+                    .fadeIn(duration: AppTheme.normalAnimation);
+              }(),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTheme.spaceSm),
 
               // Subtitle
-              Text(
-                widget.subtitle ?? 'Enter your 4-digit PIN to continue',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                textAlign: TextAlign.center,
-              ).animate().fadeIn(delay: 100.ms),
+              () {
+                final subtitle = Text(
+                  widget.subtitle ?? 'Enter your 4-digit PIN to continue',
+                  style: AppTextStyles.body(context).copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                );
+                if (reduceMotion) return subtitle;
+                return subtitle
+                    .animate(delay: 100.ms)
+                    .fadeIn(duration: AppTheme.normalAnimation);
+              }(),
 
-              const SizedBox(height: 48),
+              const SizedBox(height: AppTheme.spaceXxl),
 
               // PIN dots
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  AppConstants.pinLength,
-                  (index) => _buildPinDot(index, theme),
-                ),
-              ).animate().fadeIn(delay: 200.ms),
+              () {
+                final dots = Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(
+                    AppConstants.pinLength,
+                    (index) => _buildPinDot(index, theme),
+                  ),
+                );
+                if (reduceMotion) return dots;
+                return dots
+                    .animate(delay: 200.ms)
+                    .fadeIn(duration: AppTheme.normalAnimation);
+              }(),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceLg),
 
               // Error message
               if (_isError)
-                Text(
-                  'Incorrect PIN. Please try again.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                ).animate().shake(),
+                () {
+                  final error = Text(
+                    'Incorrect PIN. Please try again.',
+                    style: AppTextStyles.body(context).copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  );
+                  if (reduceMotion) return error;
+                  return error.animate().shake();
+                }(),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceMd),
 
               // Number pad
               _buildNumberPad(theme),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceMd),
             ],
           ),
         ),
@@ -178,9 +200,9 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
         boxShadow: isFilled && !_isError
             ? [
                 BoxShadow(
-                  color: theme.colorScheme.primary.withOpacity(0.3),
-                  blurRadius: 8,
-                  spreadRadius: 2,
+                  color: theme.colorScheme.primary.withOpacity(0.2),
+                  blurRadius: 6,
+                  spreadRadius: 1,
                 ),
               ]
             : null,
@@ -250,9 +272,7 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
                 )
               : Text(
                   number,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                  style: AppTextStyles.headline(context),
                 ),
         ),
       ),
@@ -280,7 +300,8 @@ class _PinVerifyScreenState extends ConsumerState<PinVerifyScreen> {
         });
 
         final pin = _pin.join();
-        final success = await ref.read(authNotifierProvider.notifier).verifyPin(pin);
+        final success =
+            await ref.read(authNotifierProvider.notifier).verifyPin(pin);
 
         if (mounted) {
           if (success) {

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../services/ai/local_llama_service.dart';
 import '../../../../services/ai/cloud_ai_service.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/text_styles.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// AI Settings Screen
@@ -15,7 +17,8 @@ class AISettingsScreen extends ConsumerStatefulWidget {
 
 class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
   final _apiKeyController = TextEditingController();
-  final _baseUrlController = TextEditingController(text: 'https://api.openai.com/v1');
+  final _baseUrlController =
+      TextEditingController(text: 'https://api.openai.com/v1');
   final _modelNameController = TextEditingController(text: 'gpt-3.5-turbo');
 
   bool _isLoading = true;
@@ -115,24 +118,24 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
       appBar: AppBar(
         title: const Text('AI Settings'),
         backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.onPrimary,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppTheme.screenPadding),
               children: [
                 // Info card
                 _buildInfoCard(theme),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppTheme.sectionGap),
 
                 // Mode selector
                 _buildModeSelector(theme),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppTheme.sectionGap),
 
                 // Custom API section
                 if (_showCustomApi) _buildCustomApiSection(theme),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppTheme.sectionGap),
 
                 // Quick setup links
                 _buildQuickSetupLinks(theme),
@@ -143,41 +146,36 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
 
   Widget _buildInfoCard(ThemeData theme) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppTheme.cardPadding),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            theme.colorScheme.primary,
-            theme.colorScheme.primary.withOpacity(0.8),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.cloud, color: Colors.white.withOpacity(0.9)),
-              const SizedBox(width: 12),
-              const Expanded(
+              Icon(
+                Icons.cloud,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+              const SizedBox(width: AppTheme.spaceMd),
+              Expanded(
                 child: Text(
                   'AI Assistant Ready',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                  style: AppTextStyles.sectionTitle(context).copyWith(
+                    color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.spaceMd),
           Text(
             'Cloud AI is pre-configured and ready to use! No setup needed.',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.9),
-              fontSize: 14,
+            style: AppTextStyles.body(context).copyWith(
+              color: theme.colorScheme.onPrimaryContainer,
             ),
           ),
         ],
@@ -191,11 +189,9 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
       children: [
         Text(
           'AI Mode',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: AppTextStyles.sectionTitle(context),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppTheme.spaceMd),
         Row(
           children: [
             Expanded(
@@ -214,7 +210,7 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
                 },
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTheme.spaceMd),
             Expanded(
               child: _ModeCard(
                 title: 'Basic Mode',
@@ -232,8 +228,15 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
 
   Widget _buildCustomApiSection(ThemeData theme) {
     return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppTheme.spaceMd),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -242,9 +245,7 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
               children: [
                 Text(
                   'Custom AI API',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: AppTextStyles.sectionTitle(context),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -255,12 +256,13 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTheme.spaceSm),
             Text(
               'Use your preferred AI provider (OpenAI, Claude, Gemini, etc.)',
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              style: AppTextStyles.label(context)
+                  .copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceLg),
             TextField(
               controller: _apiKeyController,
               decoration: const InputDecoration(
@@ -270,7 +272,7 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceLg),
             TextField(
               controller: _baseUrlController,
               decoration: const InputDecoration(
@@ -280,7 +282,7 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceLg),
             TextField(
               controller: _modelNameController,
               decoration: const InputDecoration(
@@ -290,13 +292,13 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceLg),
             ElevatedButton.icon(
               onPressed: _isLoading ? null : _saveSettings,
               icon: const Icon(Icons.save),
               label: const Text('Save Custom Settings'),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceLg),
             _buildProviderExamples(theme),
           ],
         ),
@@ -310,28 +312,32 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
       children: [
         Text(
           'Custom AI Options',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: AppTextStyles.sectionTitle(context),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppTheme.spaceMd),
         Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            side: BorderSide(
+              color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+            ),
+          ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppTheme.spaceMd),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Use your own AI provider',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey[700],
-                  ),
+                  style: AppTextStyles.body(context)
+                      .copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppTheme.spaceSm),
                 Text(
                   'Add your own API key from providers like OpenAI, Claude, Gemini, or DeepSeek.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  style: AppTextStyles.label(context)
+                      .copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
@@ -341,9 +347,13 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
                   icon: const Icon(Icons.add),
                   label: const Text('Add Custom API'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 48),
+                    backgroundColor: theme.colorScheme.primary,
+                    foregroundColor: theme.colorScheme.onPrimary,
+                    minimumSize:
+                        const Size(double.infinity, AppTheme.buttonHeight),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    ),
                   ),
                 ),
               ],
@@ -354,20 +364,16 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
     );
   }
 
-
   Widget _buildProviderExamples(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Popular Providers (tap to copy config)',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey[700],
-          ),
+          style: AppTextStyles.label(context)
+              .copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTheme.spaceSm),
         _ProviderConfigCard(
           name: 'OpenAI (ChatGPT)',
           baseUrl: 'https://api.openai.com/v1',
@@ -379,7 +385,7 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
           modelNameController: _modelNameController,
           onSave: _saveSettings,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTheme.spaceSm),
         _ProviderConfigCard(
           name: 'Claude (Anthropic)',
           baseUrl: 'https://api.anthropic.com/v1',
@@ -391,7 +397,7 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
           modelNameController: _modelNameController,
           onSave: _saveSettings,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTheme.spaceSm),
         _ProviderConfigCard(
           name: 'Gemini (Google)',
           baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
@@ -403,7 +409,7 @@ class _AISettingsScreenState extends ConsumerState<AISettingsScreen> {
           modelNameController: _modelNameController,
           onSave: _saveSettings,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTheme.spaceSm),
         _ProviderConfigCard(
           name: 'DeepSeek (Affordable)',
           baseUrl: 'https://api.deepseek.com/v1',
@@ -441,15 +447,17 @@ class _ModeCard extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppTheme.spaceMd),
         decoration: BoxDecoration(
           border: Border.all(
-            color: isSelected ? theme.colorScheme.primary : Colors.grey.shade300,
+            color: isSelected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outlineVariant.withOpacity(0.5),
             width: isSelected ? 2 : 1,
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           color: isSelected
               ? theme.colorScheme.primary.withOpacity(0.1)
               : Colors.transparent,
@@ -459,20 +467,23 @@ class _ModeCard extends StatelessWidget {
             Icon(
               icon,
               size: 32,
-              color: isSelected ? theme.colorScheme.primary : Colors.grey,
+              color: isSelected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTheme.spaceSm),
             Text(
               title,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
+              style: AppTextStyles.body(context).copyWith(
+                fontWeight: FontWeight.w700,
                 color: isSelected ? theme.colorScheme.primary : null,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppTheme.spaceXs),
             Text(
               description,
-              style: const TextStyle(fontSize: 12),
+              style: AppTextStyles.label(context)
+                  .copyWith(color: theme.colorScheme.onSurfaceVariant),
               textAlign: TextAlign.center,
             ),
           ],
@@ -525,46 +536,47 @@ class _ProviderConfigCard extends StatelessWidget {
           );
         }
       },
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(AppTheme.spaceSm),
         decoration: BoxDecoration(
           border: Border.all(color: color.withOpacity(0.3)),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(AppTheme.spaceXs),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(AppTheme.radiusXs),
               ),
               child: Icon(icon, color: color, size: 16),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppTheme.spaceSm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
+                    style: AppTextStyles.body(context)
+                        .copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
                     'Model: $model',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey[600],
+                    style: AppTextStyles.label(context).copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey[400]),
+            Icon(
+              Icons.arrow_forward_ios,
+              size: 14,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ],
         ),
       ),

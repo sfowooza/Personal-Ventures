@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import '../utils/app_lock_provider.dart';
+import '../theme/app_theme.dart';
+import '../constants/text_styles.dart';
 import '../../features/auth/presentation/providers/auth_notifier.dart';
 import '../../services/security/secure_storage_service.dart';
 
@@ -22,21 +24,24 @@ class AppLockWrapper extends ConsumerStatefulWidget {
   ConsumerState<AppLockWrapper> createState() => _AppLockWrapperState();
 }
 
-class _AppLockWrapperState extends ConsumerState<AppLockWrapper> with WidgetsBindingObserver {
+class _AppLockWrapperState extends ConsumerState<AppLockWrapper>
+    with WidgetsBindingObserver {
   bool _isLocked = false;
   bool _isInitialized = false;
   final SecureStorageService _storage = SecureStorageService();
 
   /// Method to lock the app
   void _lockApp() {
-    debugPrint('AppLockWrapper: _lockApp() called, mounted=$mounted, _isLocked=$_isLocked');
+    debugPrint(
+        'AppLockWrapper: _lockApp() called, mounted=$mounted, _isLocked=$_isLocked');
     if (mounted && !_isLocked) {
       // Set persistent lock flag
       _storage.setAppLockRequired(true);
       setState(() {
         _isLocked = true;
       });
-      debugPrint('AppLockWrapper: _isLocked set to true, lock screen should show');
+      debugPrint(
+          'AppLockWrapper: _isLocked set to true, lock screen should show');
     }
   }
 
@@ -73,12 +78,14 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper> with WidgetsBin
   Future<void> _checkInitialLockState() async {
     // Check if user has a PIN set
     final hasPin = await _storage.isPinSet();
-    debugPrint('AppLockWrapper: _checkInitialLockState, hasPin=$hasPin, mounted=$mounted');
+    debugPrint(
+        'AppLockWrapper: _checkInitialLockState, hasPin=$hasPin, mounted=$mounted');
 
     // Check if this is a fresh setup (no last auth time = first time after PIN creation)
     final lastAuthTime = await _storage.getLastAuthTime();
     final isFirstTimeAfterSetup = lastAuthTime == null;
-    debugPrint('AppLockWrapper: isFirstTimeAfterSetup=$isFirstTimeAfterSetup, mounted=$mounted');
+    debugPrint(
+        'AppLockWrapper: isFirstTimeAfterSetup=$isFirstTimeAfterSetup, mounted=$mounted');
 
     // Lock if PIN is set and this is NOT the first time after setup
     if (hasPin && !isFirstTimeAfterSetup && mounted) {
@@ -86,12 +93,14 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper> with WidgetsBin
       setState(() {
         _isLocked = true;
       });
-      debugPrint('AppLockWrapper: Initial lock state set to true (has PIN and not first setup)');
+      debugPrint(
+          'AppLockWrapper: Initial lock state set to true (has PIN and not first setup)');
     } else if (hasPin && isFirstTimeAfterSetup) {
       // First time after PIN setup - set auth time so next time will lock
       await _storage.setLastAuthTime(DateTime.now());
       _isInitialized = true;
-      debugPrint('AppLockWrapper: First time after PIN setup, not locking, set auth time');
+      debugPrint(
+          'AppLockWrapper: First time after PIN setup, not locking, set auth time');
     } else {
       _isInitialized = true;
     }
@@ -128,7 +137,8 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper> with WidgetsBin
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           final hasPin = await _storage.isPinSet();
           final shouldLock = await _storage.shouldLockOnStartup();
-          debugPrint('AppLockWrapper: resumed, hasPin=$hasPin, shouldLock=$shouldLock');
+          debugPrint(
+              'AppLockWrapper: resumed, hasPin=$hasPin, shouldLock=$shouldLock');
           if (hasPin && shouldLock && mounted && !_isLocked) {
             _lockApp();
           }
@@ -156,13 +166,15 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper> with WidgetsBin
     return ValueListenableBuilder<bool>(
       valueListenable: appLockNotifier,
       builder: (context, shouldLockNotifier, _) {
-        debugPrint('AppLockWrapper: ValueListenableBuilder, shouldLockNotifier=$shouldLockNotifier, _isLocked=$_isLocked, mounted=$mounted');
+        debugPrint(
+            'AppLockWrapper: ValueListenableBuilder, shouldLockNotifier=$shouldLockNotifier, _isLocked=$_isLocked, mounted=$mounted');
 
         // Always try to update the callback reference when building
         // This ensures the callback points to the current (mounted) widget
         if (mounted) {
           onLockRequest = () {
-            debugPrint('AppLockWrapper: onLockRequest called (from build), mounted=$mounted');
+            debugPrint(
+                'AppLockWrapper: onLockRequest called (from build), mounted=$mounted');
             if (mounted && !_isLocked) {
               _lockApp();
             }
@@ -172,7 +184,8 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper> with WidgetsBin
         // If notifier says lock and we're not locked, trigger lock immediately
         // Don't use PostFrameCallback - do it directly
         if (shouldLockNotifier && !_isLocked && _isInitialized && mounted) {
-          debugPrint('AppLockWrapper: Triggering lock from ValueListenableBuilder');
+          debugPrint(
+              'AppLockWrapper: Triggering lock from ValueListenableBuilder');
           _lockApp();
           // Reset the notifier after handling
           appLockNotifier.value = false;
@@ -240,7 +253,8 @@ class _PinVerifyLockScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<_PinVerifyLockScreen> createState() => _PinVerifyLockScreenState();
+  ConsumerState<_PinVerifyLockScreen> createState() =>
+      _PinVerifyLockScreenState();
 }
 
 class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
@@ -287,7 +301,8 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
   }
 
   void _onPinChanged(String value, int index) {
-    debugPrint('AppLockWrapper: _onPinChanged called: value=$value, index=$index');
+    debugPrint(
+        'AppLockWrapper: _onPinChanged called: value=$value, index=$index');
     if (value.isNotEmpty) {
       // Make sure we have enough space in the _pin list
       while (_pin.length <= index) {
@@ -361,11 +376,14 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
         child: Column(
           children: [
             // Status bar spacer
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.spaceLg),
 
             // Header
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.screenPadding,
+                vertical: AppTheme.spaceMd,
+              ),
               child: Row(
                 children: [
                   Container(
@@ -373,7 +391,7 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
                     height: 48,
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primaryContainer,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                     ),
                     child: Icon(
                       Icons.lock,
@@ -381,20 +399,18 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
                       size: 24,
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppTheme.spaceMd),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           widget.title,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTextStyles.sectionTitle(context),
                         ),
                         Text(
                           widget.subtitle,
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                          style: AppTextStyles.label(context).copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
@@ -425,17 +441,17 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceMd),
 
             // Error message
             if (_isError)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: AppTheme.spaceXl),
                 child: Text(
                   'Incorrect PIN. Please try again.',
-                  style: TextStyle(
+                  style: AppTextStyles.body(context).copyWith(
                     color: theme.colorScheme.error,
-                    fontSize: 14,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -447,15 +463,18 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
             _NumberPad(
               onNumber: (number) {
                 final index = _pin.length;
-                debugPrint('AppLockWrapper: Number pad pressed: $number, current PIN length: ${_pin.length}, index: $index');
+                debugPrint(
+                    'AppLockWrapper: Number pad pressed: $number, current PIN length: ${_pin.length}, index: $index');
                 if (index < 4) {
-                  debugPrint('AppLockWrapper: Setting controller[$index].text = $number');
+                  debugPrint(
+                      'AppLockWrapper: Setting controller[$index].text = $number');
                   _controllers[index].text = number;
                 }
               },
               onBackspace: () {
                 final index = _pin.length;
-                debugPrint('AppLockWrapper: Backspace pressed, PIN length: $index');
+                debugPrint(
+                    'AppLockWrapper: Backspace pressed, PIN length: $index');
                 if (index > 0) {
                   _onBackspace(index);
                 }
@@ -463,7 +482,7 @@ class _PinVerifyLockScreenState extends ConsumerState<_PinVerifyLockScreen> {
               isLoading: _isLoading,
             ),
 
-            const SizedBox(height: 32),
+            const SizedBox(height: AppTheme.spaceXl),
           ],
         ),
       ),
@@ -506,7 +525,8 @@ class _PinDigitFieldState extends State<_PinDigitField> {
   }
 
   void _onTextChanged() {
-    debugPrint('AppLockWrapper: _PinDigitField text changed: ${widget.controller.text}');
+    debugPrint(
+        'AppLockWrapper: _PinDigitField text changed: ${widget.controller.text}');
     if (widget.controller.text.isNotEmpty) {
       widget.onChanged(widget.controller.text);
     }
@@ -521,7 +541,7 @@ class _PinDigitFieldState extends State<_PinDigitField> {
       height: 64,
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         border: Border.all(
           color: widget.isError
               ? theme.colorScheme.error
@@ -536,11 +556,7 @@ class _PinDigitFieldState extends State<_PinDigitField> {
           controller: widget.controller,
           focusNode: widget.focusNode,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0,
-          ),
+          style: AppTextStyles.display(context).copyWith(fontSize: 28),
           keyboardType: TextInputType.none,
           maxLength: 1,
           decoration: const InputDecoration(
@@ -571,7 +587,7 @@ class _NumberPad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.spaceMd),
       child: Column(
         children: [
           Row(
@@ -581,14 +597,14 @@ class _NumberPad extends StatelessWidget {
                 onPressed: onNumber,
                 isLoading: isLoading,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               _NumberButton(
                 number: '2',
                 letters: 'ABC',
                 onPressed: onNumber,
                 isLoading: isLoading,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               _NumberButton(
                 number: '3',
                 letters: 'DEF',
@@ -597,7 +613,7 @@ class _NumberPad extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.spaceMd),
           Row(
             children: [
               _NumberButton(
@@ -606,14 +622,14 @@ class _NumberPad extends StatelessWidget {
                 onPressed: onNumber,
                 isLoading: isLoading,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               _NumberButton(
                 number: '5',
                 letters: 'JKL',
                 onPressed: onNumber,
                 isLoading: isLoading,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               _NumberButton(
                 number: '6',
                 letters: 'MNO',
@@ -622,7 +638,7 @@ class _NumberPad extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.spaceMd),
           Row(
             children: [
               _NumberButton(
@@ -631,14 +647,14 @@ class _NumberPad extends StatelessWidget {
                 onPressed: onNumber,
                 isLoading: isLoading,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               _NumberButton(
                 number: '8',
                 letters: 'TUV',
                 onPressed: onNumber,
                 isLoading: isLoading,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               _NumberButton(
                 number: '9',
                 letters: 'WXYZ',
@@ -647,17 +663,17 @@ class _NumberPad extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.spaceMd),
           Row(
             children: [
               const SizedBox(width: 76, height: 64),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               _NumberButton(
                 number: '0',
                 onPressed: onNumber,
                 isLoading: isLoading,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               _BackspaceButton(
                 onPressed: onBackspace,
                 isLoading: isLoading,
@@ -696,25 +712,24 @@ class _NumberButton extends StatelessWidget {
             color: isLoading
                 ? theme.colorScheme.surfaceContainerHighest.withOpacity(0.5)
                 : theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 number,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+                style: AppTextStyles.headline(context).copyWith(
                   color: isLoading ? Colors.grey : null,
                 ),
               ),
               if (letters != null)
                 Text(
                   letters!,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: isLoading ? Colors.grey : theme.colorScheme.onSurfaceVariant,
-                    letterSpacing: 1,
+                  style: AppTextStyles.labelSmall(context).copyWith(
+                    color: isLoading
+                        ? Colors.grey
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
             ],
@@ -745,7 +760,7 @@ class _BackspaceButton extends StatelessWidget {
           height: 64,
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           ),
           child: Icon(
             Icons.backspace_outlined,

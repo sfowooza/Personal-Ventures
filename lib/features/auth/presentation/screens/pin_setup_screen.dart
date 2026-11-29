@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/text_styles.dart';
+import '../../../../core/animations/animation_utils.dart';
 import '../providers/auth_notifier.dart';
 
 class PinSetupScreen extends ConsumerStatefulWidget {
   final VoidCallback? onSetupComplete;
   final bool isChangingPin;
 
-  const PinSetupScreen({super.key, this.onSetupComplete, this.isChangingPin = false});
+  const PinSetupScreen(
+      {super.key, this.onSetupComplete, this.isChangingPin = false});
 
   @override
   ConsumerState<PinSetupScreen> createState() => _PinSetupScreenState();
@@ -24,6 +27,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -34,65 +38,89 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
         ),
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppTheme.screenPadding),
           child: Column(
             children: [
-              const SizedBox(height: 32),
+              const SizedBox(height: AppTheme.spaceLg),
 
               // Header
-              Text(
-                _getTitle(),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                textAlign: TextAlign.center,
-              ).animate().fadeIn().slideY(begin: -0.2, end: 0),
+              () {
+                final title = Text(
+                  _getTitle(),
+                  style: AppTextStyles.headline(context),
+                  textAlign: TextAlign.center,
+                );
+                if (reduceMotion) return title;
+                return title
+                    .animate()
+                    .fadeIn(duration: AppTheme.normalAnimation)
+                    .slideY(
+                        begin: -0.2,
+                        end: 0,
+                        duration: AppTheme.normalAnimation,
+                        curve: AppTheme.easeOutCurve);
+              }(),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceMd),
 
-              Text(
-                _getSubtitle(),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                textAlign: TextAlign.center,
-              ).animate().fadeIn(delay: 100.ms),
+              () {
+                final subtitle = Text(
+                  _getSubtitle(),
+                  style: AppTextStyles.body(context).copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                );
+                if (reduceMotion) return subtitle;
+                return subtitle
+                    .animate(delay: 100.ms)
+                    .fadeIn(duration: AppTheme.normalAnimation);
+              }(),
 
-              const SizedBox(height: 48),
+              const SizedBox(height: AppTheme.spaceXxl),
 
               // PIN dots
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  AppConstants.pinLength,
-                  (index) => _buildPinDot(index, theme),
-                ),
-              ).animate().fadeIn(delay: 200.ms),
+              () {
+                final dots = Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(
+                    AppConstants.pinLength,
+                    (index) => _buildPinDot(index, theme),
+                  ),
+                );
+                if (reduceMotion) return dots;
+                return dots
+                    .animate(delay: 200.ms)
+                    .fadeIn(duration: AppTheme.normalAnimation);
+              }(),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppTheme.spaceLg),
 
               // Error message
               if (_errorMessage != null)
-                Text(
-                  _errorMessage!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                ).animate().shake(),
+                () {
+                  final error = Text(
+                    _errorMessage!,
+                    style: AppTextStyles.body(context).copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  );
+                  if (reduceMotion) return error;
+                  return error.animate().shake();
+                }(),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: AppTheme.spaceLg),
 
               // Number pad
               _buildNumberPad(theme),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceMd),
 
               // Clear button
               TextButton(
-                onPressed: _pin.isEmpty || _confirmPin.isEmpty
-                    ? null
-                    : _clearPin,
+                onPressed:
+                    _pin.isEmpty || _confirmPin.isEmpty ? null : _clearPin,
                 child: const Text('Clear'),
               ),
             ],
@@ -143,20 +171,20 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
         boxShadow: hasError
             ? [
                 BoxShadow(
-                  color: theme.colorScheme.error.withOpacity(0.5),
-                  blurRadius: 8,
-                  spreadRadius: 2,
+                  color: theme.colorScheme.error.withOpacity(0.3),
+                  blurRadius: 6,
+                  spreadRadius: 1,
                 ),
               ]
             : isFilled
-            ? [
-                BoxShadow(
-                  color: theme.colorScheme.primary.withOpacity(0.3),
-                  blurRadius: 8,
-                  spreadRadius: 2,
-                ),
-              ]
-            : null,
+                ? [
+                    BoxShadow(
+                      color: theme.colorScheme.primary.withOpacity(0.2),
+                      blurRadius: 6,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : null,
       ),
     );
   }
@@ -212,9 +240,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
         child: Center(
           child: Text(
             number,
-            style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: AppTextStyles.headline(context),
           ),
         ),
       ),
