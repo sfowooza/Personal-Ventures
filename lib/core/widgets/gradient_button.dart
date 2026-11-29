@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../animations/animation_utils.dart';
+import '../theme/app_theme.dart';
 
 /// A beautiful gradient button with ripple effects and press animations.
 ///
@@ -74,7 +76,7 @@ class GradientButton extends StatefulWidget {
     this.iconPosition = IconPosition.left,
     this.width,
     this.height,
-    this.borderRadius = 12,
+    this.borderRadius = AppTheme.radiusSm,
     this.textStyle,
     this.isLoading = false,
     this.isDisabled = false,
@@ -89,7 +91,8 @@ class GradientButton extends StatefulWidget {
   State<GradientButton> createState() => _GradientButtonState();
 }
 
-class _GradientButtonState extends State<GradientButton> with SingleTickerProviderStateMixin {
+class _GradientButtonState extends State<GradientButton>
+    with SingleTickerProviderStateMixin {
   bool _isPressed = false;
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
@@ -134,7 +137,11 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final isInteractive = widget.onPressed != null && !widget.isLoading && !widget.isDisabled;
+    final isInteractive =
+        widget.onPressed != null && !widget.isLoading && !widget.isDisabled;
+    final reduceMotion = useReducedMotion(context);
+    final motionDuration =
+        reduceMotion ? Duration.zero : widget.animationDuration;
 
     return GestureDetector(
       onTapDown: _handleTapDown,
@@ -142,9 +149,11 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
       onTapCancel: _handleTapCancel,
       onLongPress: widget.onLongPress,
       child: ScaleTransition(
-        scale: _scaleAnimation,
+        scale: reduceMotion
+            ? const AlwaysStoppedAnimation<double>(1)
+            : _scaleAnimation,
         child: AnimatedContainer(
-          duration: widget.animationDuration,
+          duration: motionDuration,
           width: widget.width,
           height: widget.height ?? 56,
           decoration: BoxDecoration(
@@ -162,9 +171,9 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
             boxShadow: isInteractive && !_isPressed
                 ? [
                     BoxShadow(
-                      color: widget.gradientColors.first.withOpacity(0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      color: widget.gradientColors.first.withOpacity(0.18),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
                   ]
                 : [],
@@ -177,7 +186,8 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
               splashColor: Colors.white.withOpacity(0.2),
               highlightColor: Colors.white.withOpacity(0.1),
               child: Container(
-                padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                padding: widget.padding ??
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 child: Center(
                   child: widget.isLoading
                       ? SizedBox(
@@ -194,7 +204,8 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
                           mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (widget.icon != null && widget.iconPosition == IconPosition.left) ...[
+                            if (widget.icon != null &&
+                                widget.iconPosition == IconPosition.left) ...[
                               Icon(
                                 widget.icon,
                                 color: Colors.white,
@@ -212,7 +223,8 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
                                     letterSpacing: 0.5,
                                   ),
                             ),
-                            if (widget.icon != null && widget.iconPosition == IconPosition.right) ...[
+                            if (widget.icon != null &&
+                                widget.iconPosition == IconPosition.right) ...[
                               const SizedBox(width: 8),
                               Icon(
                                 widget.icon,
@@ -299,7 +311,7 @@ class GradientGlassButton extends StatefulWidget {
     this.icon,
     this.width,
     this.height,
-    this.borderRadius = 12,
+    this.borderRadius = AppTheme.radiusSm,
     this.opacity = 0.8,
     this.borderWidth = 1,
     this.isLoading = false,
@@ -315,14 +327,17 @@ class _GradientGlassButtonState extends State<GradientGlassButton> {
 
   @override
   Widget build(BuildContext context) {
-    final isInteractive = widget.onPressed != null && !widget.isLoading && !widget.isDisabled;
+    final isInteractive =
+        widget.onPressed != null && !widget.isLoading && !widget.isDisabled;
+    final reduceMotion = useReducedMotion(context);
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _isPressed = true),
       onTapUp: (_) => setState(() => _isPressed = false),
       onTapCancel: () => setState(() => _isPressed = false),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 150),
         width: widget.width,
         height: widget.height ?? 56,
         decoration: BoxDecoration(
@@ -337,19 +352,20 @@ class _GradientGlassButtonState extends State<GradientGlassButton> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          boxShadow: isInteractive && !_isPressed
+          boxShadow: isInteractive && !_isPressed && !reduceMotion
               ? [
                   BoxShadow(
-                    color: widget.gradientColors.first.withOpacity(0.4),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
+                    color: widget.gradientColors.first.withOpacity(0.18),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ]
               : [],
         ),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.borderRadius - widget.borderWidth),
+            borderRadius:
+                BorderRadius.circular(widget.borderRadius - widget.borderWidth),
             border: Border.all(
               color: Colors.white.withOpacity(widget.opacity),
               width: widget.borderWidth,
@@ -363,7 +379,8 @@ class _GradientGlassButtonState extends State<GradientGlassButton> {
               splashColor: Colors.white.withOpacity(0.3),
               highlightColor: Colors.white.withOpacity(0.2),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 child: Center(
                   child: widget.isLoading
                       ? SizedBox(

@@ -1,9 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../constants/app_spacing.dart';
 import '../constants/colors.dart';
 import 'sleek_page_transitions.dart';
 
 class AppTheme {
+  // ─────────────────────────────────────────────────────────────
+  // Design tokens (UI modernization, wave 1)
+  //
+  // Brand colors are intentionally unchanged. These tokens only describe
+  // rhythm, corner rounding and touch targets so every surface agrees.
+  // Existing constants below remain intact for backwards compatibility.
+  // ─────────────────────────────────────────────────────────────
+
+  /// Spacing scale: 4 / 8 / 12 / 16 / 24 / 32.
+  static const double spaceXs = AppSpacing.xs;
+  static const double spaceSm = AppSpacing.sm;
+  static const double spaceMd = AppSpacing.md;
+  static const double spaceLg = AppSpacing.lg;
+  static const double spaceXl = AppSpacing.xl;
+  static const double spaceXxl = AppSpacing.xxl;
+
+  /// Radius scale: 8 / 12 / 16 / 20 / 24.
+  static const double radiusXs = AppBorderRadius.xs;
+  static const double radiusSm = AppBorderRadius.sm;
+  static const double radiusMd = AppBorderRadius.md;
+  static const double radiusLg = AppBorderRadius.lg;
+  static const double radiusXl = AppBorderRadius.xl;
+
+  /// Minimum accessible touch target and comfortable primary button height.
+  static const double touchTargetMin = 44;
+  static const double buttonHeight = 48;
+
+  /// Standard page gutter and card inset.
+  static const double screenPadding = AppSpacing.lg;
+  static const double cardPadding = AppSpacing.lg;
+  static const double sectionGap = AppSpacing.xl;
+
+  /// Type scale shared with [AppTextStyles] (see constants/text_styles.dart).
+  static const double fontSizeDisplay = 32;
+  static const double fontSizeHeadline = 24;
+  static const double fontSizeTitle = 16;
+  static const double fontSizeBody = 14;
+  static const double fontSizeLabel = 12;
+
   // Primary Colors - Ventures Brand Color
   static const Color venturesPrimary = Color(0xFF1B17FF);
   static const Color venturesSecondary = Color(0xFF6C68FF);
@@ -97,6 +137,16 @@ class AppTheme {
 
   // Shadow Definitions — strong enough to be visible
   static List<BoxShadow> shadowNone = [];
+
+  /// Restrained elevation for resting cards — depth without heaviness.
+  static List<BoxShadow> shadowSubtle = [
+    BoxShadow(
+      color: Color(0x0F000000),
+      offset: Offset(0, 1),
+      blurRadius: 4,
+      spreadRadius: 0,
+    ),
+  ];
   static List<BoxShadow> shadowLow = [
     BoxShadow(
       color: Color(0x1A000000),
@@ -145,37 +195,50 @@ class AppTheme {
   static const TextStyle displayLarge = TextStyle(
     fontSize: 57,
     fontWeight: fontWeightRegular,
-    letterSpacing: -0.25,
+    letterSpacing: -0.5,
+    height: 1.1,
   );
 
   static const TextStyle displayMedium = TextStyle(
     fontSize: 45,
     fontWeight: fontWeightRegular,
+    letterSpacing: -0.4,
+    height: 1.1,
   );
 
   static const TextStyle displaySmall = TextStyle(
     fontSize: 36,
     fontWeight: fontWeightRegular,
+    letterSpacing: -0.3,
+    height: 1.15,
   );
 
   static const TextStyle headlineLarge = TextStyle(
     fontSize: 32,
     fontWeight: fontWeightRegular,
+    letterSpacing: -0.3,
+    height: 1.2,
   );
 
   static const TextStyle headlineMedium = TextStyle(
     fontSize: 28,
     fontWeight: fontWeightRegular,
+    letterSpacing: -0.25,
+    height: 1.2,
   );
 
   static const TextStyle headlineSmall = TextStyle(
     fontSize: 24,
     fontWeight: fontWeightRegular,
+    letterSpacing: -0.2,
+    height: 1.25,
   );
 
   static const TextStyle titleLarge = TextStyle(
     fontSize: 22,
     fontWeight: fontWeightSemiBold,
+    letterSpacing: -0.1,
+    height: 1.3,
   );
 
   static const TextStyle titleMedium = TextStyle(
@@ -257,8 +320,11 @@ class AppTheme {
   static const Curve elasticCurve = Curves.elasticOut;
 
   // Page Transitions
-  static Widget slideUpTransition(BuildContext context, Animation<double> animation,
-      Animation<double> secondaryAnimation, Widget child) {
+  static Widget slideUpTransition(
+      BuildContext context,
+      Animation<double> animation,
+      Animation<double> secondaryAnimation,
+      Widget child) {
     const begin = Offset(0.0, 1.0);
     const end = Offset.zero;
     const curve = easeOutCurve;
@@ -275,8 +341,11 @@ class AppTheme {
     );
   }
 
-  static Widget slideRightTransition(BuildContext context, Animation<double> animation,
-      Animation<double> secondaryAnimation, Widget child) {
+  static Widget slideRightTransition(
+      BuildContext context,
+      Animation<double> animation,
+      Animation<double> secondaryAnimation,
+      Widget child) {
     // Incoming page slides in from the left with fade + subtle scale.
     const begin = Offset(-1.0, 0.0);
     const end = Offset.zero;
@@ -315,8 +384,11 @@ class AppTheme {
     );
   }
 
-  static Widget fadeInTransition(BuildContext context, Animation<double> animation,
-      Animation<double> secondaryAnimation, Widget child) {
+  static Widget fadeInTransition(
+      BuildContext context,
+      Animation<double> animation,
+      Animation<double> secondaryAnimation,
+      Widget child) {
     return FadeTransition(
       opacity: animation,
       child: ScaleTransition(
@@ -326,8 +398,11 @@ class AppTheme {
     );
   }
 
-  static Widget scaleTransition(BuildContext context, Animation<double> animation,
-      Animation<double> secondaryAnimation, Widget child) {
+  static Widget scaleTransition(
+      BuildContext context,
+      Animation<double> animation,
+      Animation<double> secondaryAnimation,
+      Widget child) {
     return ScaleTransition(
       scale: Tween<double>(begin: 0.8, end: 1.0).animate(
         CurvedAnimation(parent: animation, curve: easeInOutCurve),
@@ -375,66 +450,70 @@ class AppTheme {
       iconTheme: IconThemeData(color: AppColors.grey900),
     ),
     cardTheme: CardThemeData(
-      elevation: elevationLow,
+      elevation: elevationNone,
       color: Colors.white,
-      shadowColor: Color(0x33000000),
+      shadowColor: Color(0x12000000),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: AppColors.grey200, width: 0.5),
+        borderRadius: BorderRadius.circular(radiusMd),
+        side: BorderSide(color: AppColors.grey200, width: 1),
       ),
-      margin: EdgeInsets.symmetric(vertical: 8, horizontal: 0),
+      margin: EdgeInsets.symmetric(vertical: spaceSm, horizontal: 0),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.grey100,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(radiusSm),
         borderSide: BorderSide(color: AppColors.grey300, width: 1),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(radiusSm),
         borderSide: BorderSide(color: AppColors.grey300, width: 1),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(radiusSm),
         borderSide: BorderSide(color: venturesPrimary, width: 2),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(radiusSm),
         borderSide: BorderSide(color: AppColors.primaryRed, width: 2),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(radiusSm),
         borderSide: BorderSide(color: AppColors.primaryRed, width: 2),
       ),
-      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      contentPadding:
+          EdgeInsets.symmetric(horizontal: spaceLg, vertical: spaceLg),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: venturesPrimary,
       foregroundColor: Colors.white,
-      elevation: elevationMedium,
+      elevation: elevationLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(radiusMd),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: venturesPrimary,
         foregroundColor: Colors.white,
-        elevation: elevationLow,
-        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        elevation: elevationNone,
+        shadowColor: Color(0x1A000000),
+        minimumSize: const Size(64, buttonHeight),
+        padding: EdgeInsets.symmetric(horizontal: spaceXl, vertical: spaceLg),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(radiusSm),
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: venturesPrimary,
-        side: BorderSide(color: venturesPrimary, width: 2),
-        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        side: BorderSide(color: venturesPrimary, width: 1.5),
+        minimumSize: const Size(64, buttonHeight),
+        padding: EdgeInsets.symmetric(horizontal: spaceXl, vertical: spaceLg),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(radiusSm),
         ),
       ),
     ),
@@ -475,23 +554,23 @@ class AppTheme {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(radiusLg)),
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(radiusLg),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.grey900,
       contentTextStyle: GoogleFonts.inter(
         color: Colors.white,
-        fontSize: 14,
+        fontSize: fontSizeBody,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(radiusSm),
       ),
       behavior: SnackBarBehavior.floating,
     ),
@@ -502,15 +581,16 @@ class AppTheme {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.grey100,
-      selectedColor: venturesPrimary.withOpacity(0.2),
+      selectedColor: venturesPrimary.withOpacity(0.14),
       labelStyle: GoogleFonts.inter(
-        fontSize: 14,
+        fontSize: fontSizeBody,
         fontWeight: fontWeightMedium,
       ),
+      // Pill states read consistently across filters and category pickers.
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(radiusLg),
       ),
-      side: BorderSide.none,
+      side: BorderSide(color: AppColors.grey300),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: venturesPrimary,

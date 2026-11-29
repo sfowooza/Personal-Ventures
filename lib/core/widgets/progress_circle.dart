@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../animations/animation_utils.dart';
 
 /// A circular progress widget with animated stroke, center text, and gradient support.
 ///
@@ -103,28 +104,40 @@ class _ProgressCircleState extends State<ProgressCircle>
       vsync: this,
     );
 
-    _progressAnimation = Tween<double>(begin: 0.0, end: widget.progress).animate(
+    _progressAnimation =
+        Tween<double>(begin: 0.0, end: widget.progress).animate(
       CurvedAnimation(
         parent: _controller,
         curve: widget.animationCurve,
       ),
     );
 
-    _controller.forward();
+    // Reduced motion: jump straight to the measured value.
+    if (useReducedMotion(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
   }
 
   @override
   void didUpdateWidget(ProgressCircle oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.progress != widget.progress) {
-      _progressAnimation = Tween<double>(begin: _progressAnimation.value, end: widget.progress).animate(
+      _progressAnimation =
+          Tween<double>(begin: _progressAnimation.value, end: widget.progress)
+              .animate(
         CurvedAnimation(
           parent: _controller,
           curve: widget.animationCurve,
         ),
       );
-      _controller.reset();
-      _controller.forward();
+      if (useReducedMotion(context)) {
+        _controller.value = 1;
+      } else {
+        _controller.reset();
+        _controller.forward();
+      }
     }
   }
 
@@ -137,8 +150,10 @@ class _ProgressCircleState extends State<ProgressCircle>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final effectiveBackgroundColor = widget.backgroundColor ?? theme.colorScheme.surface.withOpacity(0.1);
-    final effectiveShadowColor = widget.shadowColor ?? widget.gradientColors.first;
+    final effectiveBackgroundColor =
+        widget.backgroundColor ?? theme.colorScheme.surface.withOpacity(0.1);
+    final effectiveShadowColor =
+        widget.shadowColor ?? widget.gradientColors.first;
 
     return AnimatedBuilder(
       animation: _progressAnimation,

@@ -231,66 +231,78 @@ class AppDarkTheme {
       iconTheme: IconThemeData(color: reducedStrainText),
     ),
     cardTheme: CardThemeData(
-      elevation: AppTheme.elevationLow,
+      elevation: AppTheme.elevationNone,
       color: reducedStrainCard,
-      shadowColor: Color(0x66000000),
+      shadowColor: Color(0x12000000),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: AppColors.grey700, width: 0.5),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        side: BorderSide(color: AppColors.grey700, width: 1),
       ),
-      margin: EdgeInsets.symmetric(vertical: 8, horizontal: 0),
+      margin: EdgeInsets.symmetric(vertical: AppTheme.spaceSm, horizontal: 0),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.grey800,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         borderSide: BorderSide(color: AppColors.grey600, width: 1),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         borderSide: BorderSide(color: AppColors.grey600, width: 1),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         borderSide: BorderSide(color: AppColors.primaryGreenLight, width: 2),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         borderSide: BorderSide(color: AppColors.primaryRedLight, width: 2),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         borderSide: BorderSide(color: AppColors.primaryRedLight, width: 2),
       ),
-      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: AppTheme.spaceLg,
+        vertical: AppTheme.spaceLg,
+      ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: AppColors.primaryGreen,
       foregroundColor: Colors.white,
-      elevation: AppTheme.elevationMedium,
+      elevation: AppTheme.elevationLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primaryGreen,
         foregroundColor: Colors.white,
-        elevation: AppTheme.elevationLow,
-        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        elevation: AppTheme.elevationNone,
+        shadowColor: const Color(0x1A000000),
+        minimumSize: const Size(64, AppTheme.buttonHeight),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppTheme.spaceXl,
+          vertical: AppTheme.spaceLg,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primaryGreenLight,
-        side: BorderSide(color: AppColors.primaryGreenLight, width: 2),
-        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        side: BorderSide(color: AppColors.primaryGreenLight, width: 1.5),
+        minimumSize: const Size(64, AppTheme.buttonHeight),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppTheme.spaceXl,
+          vertical: AppTheme.spaceLg,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         ),
       ),
     ),
@@ -331,13 +343,14 @@ class AppDarkTheme {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: reducedStrainCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppTheme.radiusLg)),
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: reducedStrainCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -347,7 +360,7 @@ class AppDarkTheme {
         fontSize: 14,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
       ),
       behavior: SnackBarBehavior.floating,
     ),
@@ -364,9 +377,9 @@ class AppDarkTheme {
         color: AppColors.grey100,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
       ),
-      side: BorderSide.none,
+      side: BorderSide(color: AppColors.grey600),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: AppColors.primaryGreenLight,
@@ -455,56 +468,69 @@ class AppDarkTheme {
       iconTheme: IconThemeData(color: reducedStrainText),
     ),
     cardTheme: CardThemeData(
-      elevation: AppTheme.elevationLow,
+      elevation: AppTheme.elevationNone,
       color: oledCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        side: BorderSide(color: AppColors.grey800, width: 1),
       ),
-      margin: EdgeInsets.symmetric(vertical: 8, horizontal: 0),
+      margin: EdgeInsets.symmetric(vertical: AppTheme.spaceSm, horizontal: 0),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.grey800,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         borderSide: BorderSide(color: AppColors.primaryGreenLight, width: 2),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         borderSide: BorderSide(color: AppColors.primaryRedLight, width: 2),
       ),
-      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: AppTheme.spaceLg,
+        vertical: AppTheme.spaceLg,
+      ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: AppColors.primaryGreen,
       foregroundColor: Colors.white,
-      elevation: AppTheme.elevationMedium,
+      elevation: AppTheme.elevationLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primaryGreen,
         foregroundColor: Colors.white,
-        elevation: AppTheme.elevationLow,
-        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        elevation: AppTheme.elevationNone,
+        shadowColor: const Color(0x1A000000),
+        minimumSize: const Size(64, AppTheme.buttonHeight),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppTheme.spaceXl,
+          vertical: AppTheme.spaceLg,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primaryGreenLight,
-        side: BorderSide(color: AppColors.primaryGreenLight, width: 2),
-        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        side: BorderSide(color: AppColors.primaryGreenLight, width: 1.5),
+        minimumSize: const Size(64, AppTheme.buttonHeight),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppTheme.spaceXl,
+          vertical: AppTheme.spaceLg,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         ),
       ),
     ),
@@ -545,13 +571,14 @@ class AppDarkTheme {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: oledCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppTheme.radiusLg)),
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: oledCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -561,7 +588,7 @@ class AppDarkTheme {
         fontSize: 14,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
       ),
       behavior: SnackBarBehavior.floating,
     ),
@@ -578,9 +605,9 @@ class AppDarkTheme {
         color: reducedStrainText,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
       ),
-      side: BorderSide.none,
+      side: BorderSide(color: AppColors.grey600),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: AppColors.primaryGreenLight,

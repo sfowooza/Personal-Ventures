@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../animations/animation_utils.dart';
+import '../theme/app_theme.dart';
 
 /// An interactive action card with gradient icon background, title, and subtitle.
 ///
@@ -128,8 +130,11 @@ class _ActionCardState extends State<ActionCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final effectiveBackgroundColor = widget.backgroundColor ?? theme.colorScheme.surface;
-    final effectiveShadowColor = widget.shadowColor ?? widget.iconGradientColors.first;
+    final reduceMotion = useReducedMotion(context);
+    final effectiveBackgroundColor =
+        widget.backgroundColor ?? theme.colorScheme.surface;
+    final accent = widget.iconGradientColors.first;
+    final effectiveShadowColor = widget.shadowColor ?? accent;
 
     return GestureDetector(
       onTapDown: _handleTapDown,
@@ -144,13 +149,13 @@ class _ActionCardState extends State<ActionCard> {
         decoration: BoxDecoration(
           color: effectiveBackgroundColor,
           borderRadius: BorderRadius.circular(widget.borderRadius),
-          boxShadow: _isPressed
+          boxShadow: _isPressed || reduceMotion
               ? []
               : [
                   BoxShadow(
-                    color: effectiveShadowColor.withOpacity(0.15),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+                    color: effectiveShadowColor.withOpacity(0.10),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
         ),
@@ -160,10 +165,15 @@ class _ActionCardState extends State<ActionCard> {
             onTap: widget.onTap,
             onLongPress: widget.onLongPress,
             borderRadius: BorderRadius.circular(widget.borderRadius),
-            splashColor: widget.showRipple ? widget.iconGradientColors.first.withOpacity(0.1) : Colors.transparent,
-            highlightColor: widget.showRipple ? widget.iconGradientColors.first.withOpacity(0.05) : Colors.transparent,
+            splashColor: widget.showRipple
+                ? widget.iconGradientColors.first.withOpacity(0.1)
+                : Colors.transparent,
+            highlightColor: widget.showRipple
+                ? widget.iconGradientColors.first.withOpacity(0.05)
+                : Colors.transparent,
             child: Padding(
-              padding: widget.padding ?? const EdgeInsets.all(16),
+              padding:
+                  widget.padding ?? const EdgeInsets.all(AppTheme.cardPadding),
               child: Row(
                 children: [
                   // Gradient icon background
@@ -171,20 +181,16 @@ class _ActionCardState extends State<ActionCard> {
                     width: widget.iconBackgroundSize,
                     height: widget.iconBackgroundSize,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: widget.iconGradientColors,
-                        begin: widget.gradientBegin,
-                        end: widget.gradientEnd,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
+                      color: accent.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                     ),
                     child: Icon(
                       widget.icon,
-                      color: Colors.white,
+                      color: accent,
                       size: widget.iconSize,
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppTheme.spaceLg),
                   // Title and subtitle
                   Expanded(
                     child: Column(
@@ -199,12 +205,13 @@ class _ActionCardState extends State<ActionCard> {
                               ),
                         ),
                         if (widget.subtitle != null) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppTheme.spaceXs),
                           Text(
                             widget.subtitle!,
                             style: widget.subtitleStyle ??
                                 theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                  color: theme.colorScheme.onSurface
+                                      .withOpacity(0.6),
                                 ),
                           ),
                         ],
@@ -222,7 +229,9 @@ class _ActionCardState extends State<ActionCard> {
             ),
           ),
         ),
-      ).animate().fadeIn(duration: const Duration(milliseconds: 300)),
+      )
+          .animate()
+          .fadeIn(duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
     );
   }
 }
@@ -315,7 +324,9 @@ class _CompactActionCardState extends State<CompactActionCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final effectiveBackgroundColor = widget.backgroundColor ?? theme.colorScheme.surface;
+    final reduceMotion = useReducedMotion(context);
+    final effectiveBackgroundColor =
+        widget.backgroundColor ?? theme.colorScheme.surface;
 
     return GestureDetector(
       onTapDown: _handleTapDown,
@@ -356,16 +367,12 @@ class _CompactActionCardState extends State<CompactActionCard> {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: widget.iconGradientColors,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
+                      color: widget.iconGradientColors.first.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                     ),
                     child: Icon(
                       widget.icon,
-                      color: Colors.white,
+                      color: widget.iconGradientColors.first,
                       size: widget.iconSize,
                     ),
                   ),
@@ -386,7 +393,9 @@ class _CompactActionCardState extends State<CompactActionCard> {
             ),
           ),
         ),
-      ).animate().fadeIn(duration: const Duration(milliseconds: 300)),
+      )
+          .animate()
+          .fadeIn(duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
     );
   }
 }

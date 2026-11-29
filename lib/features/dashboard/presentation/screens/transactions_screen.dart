@@ -7,6 +7,7 @@ import '../widgets/transaction_item.dart';
 import '../widgets/period_selector.dart';
 import '../providers/period_filter_provider.dart';
 import '../../../../core/state/entity_context_provider.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
@@ -55,7 +56,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         children: [
           // Period selector — Day / Week / Month / Year with prev/next
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.screenPadding,
+              vertical: AppTheme.spaceSm,
+            ),
             child: PeriodSelector(),
           ),
           // Summary Header
@@ -75,37 +79,42 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
   Widget _buildSummaryHeader(ThemeData theme, String periodLabel) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.screenPadding,
+        vertical: AppTheme.spaceLg,
+      ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: theme.shadowColor.withOpacity(0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _SummaryItem(
-            label: 'Period',
-            value: periodLabel,
-            icon: Icons.calendar_month,
-            color: theme.colorScheme.primary,
+          Expanded(
+            child: _SummaryItem(
+              label: 'Period',
+              value: periodLabel,
+              icon: Icons.calendar_month,
+              color: theme.colorScheme.primary,
+            ),
           ),
-          _SummaryItem(
-            label: 'Income',
-            value: 'UGX ...',
-            icon: Icons.arrow_downward,
-            color: const Color(0xFF4CAF50),
+          Expanded(
+            child: _SummaryItem(
+              label: 'Income',
+              value: 'UGX ...',
+              icon: Icons.arrow_downward,
+              color: const Color(0xFF4CAF50),
+            ),
           ),
-          _SummaryItem(
-            label: 'Expenses',
-            value: 'UGX ...',
-            icon: Icons.arrow_upward,
-            color: Colors.red,
+          Expanded(
+            child: _SummaryItem(
+              label: 'Expenses',
+              value: 'UGX ...',
+              icon: Icons.arrow_upward,
+              color: Colors.red,
+            ),
           ),
         ],
       ),
@@ -142,19 +151,33 @@ class _SummaryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(height: 4),
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+          ),
+          child: Icon(icon, color: color, size: 18),
+        ),
+        const SizedBox(height: AppTheme.spaceSm),
         Text(
           label,
-          style: Theme.of(context).textTheme.bodySmall,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
+        const SizedBox(height: AppTheme.spaceXs),
         Text(
           value,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
@@ -266,34 +289,46 @@ class _TransactionsList extends ConsumerWidget {
         }
 
         if (allTransactions.isEmpty) {
+          final accent = Theme.of(context).colorScheme.primary;
           return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.receipt_long,
-                  size: 64,
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'No transactions found',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Try changing the filter or add a new transaction',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(AppTheme.screenPadding),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: accent.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                    ),
+                    child: Icon(Icons.receipt_long, size: 34, color: accent),
+                  ),
+                  const SizedBox(height: AppTheme.spaceXl),
+                  Text(
+                    'No transactions found',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppTheme.spaceSm),
+                  Text(
+                    'Try changing the filter or add a new transaction',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             ),
           );
         }
 
         return ListView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppTheme.screenPadding),
           itemCount: grouped.keys.length,
           itemBuilder: (context, index) {
             final dateKey = grouped.keys.elementAt(index);
@@ -352,7 +387,7 @@ class _DateGroup extends StatelessWidget {
       children: [
         // Date Header
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceSm),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -383,7 +418,7 @@ class _DateGroup extends StatelessWidget {
               category: t.category,
               isIncoming: t.isIncoming,
             )),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppTheme.spaceLg),
       ],
     );
   }
@@ -466,7 +501,9 @@ class _TypeFilterDialogState extends State<_TypeFilterDialog> {
         children: [
           Text('Type', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
             children: [
               ChoiceChip(
                 label: const Text('All'),
@@ -475,8 +512,11 @@ class _TypeFilterDialogState extends State<_TypeFilterDialog> {
                   setState(() => _selectedFilter = TransactionTypeFilter.all);
                 },
                 selectedColor: theme.colorScheme.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                ),
+                side: BorderSide(color: theme.colorScheme.outlineVariant),
               ),
-              const SizedBox(width: 8),
               ChoiceChip(
                 label: const Text('Income'),
                 selected: _selectedFilter == TransactionTypeFilter.income,
@@ -485,8 +525,11 @@ class _TypeFilterDialogState extends State<_TypeFilterDialog> {
                       () => _selectedFilter = TransactionTypeFilter.income);
                 },
                 selectedColor: const Color(0xFF4CAF50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                ),
+                side: BorderSide(color: theme.colorScheme.outlineVariant),
               ),
-              const SizedBox(width: 8),
               ChoiceChip(
                 label: const Text('Expenses'),
                 selected: _selectedFilter == TransactionTypeFilter.expense,
@@ -495,6 +538,10 @@ class _TypeFilterDialogState extends State<_TypeFilterDialog> {
                       () => _selectedFilter = TransactionTypeFilter.expense);
                 },
                 selectedColor: Colors.red,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                ),
+                side: BorderSide(color: theme.colorScheme.outlineVariant),
               ),
             ],
           ),

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../animations/animation_utils.dart';
+import '../constants/app_spacing.dart';
+import '../theme/app_theme.dart';
 
 class CustomButton extends StatefulWidget {
   final String text;
@@ -53,6 +56,8 @@ class _CustomButtonState extends State<CustomButton>
   @override
   Widget build(BuildContext context) {
     final isDisabled = widget.isLoading || widget.onPressed == null;
+    final theme = Theme.of(context);
+    final reduceMotion = useReducedMotion(context);
 
     return SizedBox(
       width: widget.width ?? double.infinity,
@@ -68,16 +73,24 @@ class _CustomButtonState extends State<CustomButton>
           _pressController.reverse();
         },
         child: ScaleTransition(
-          scale: _pressAnimation,
+          scale: reduceMotion
+              ? const AlwaysStoppedAnimation<double>(1)
+              : _pressAnimation,
           child: ElevatedButton(
             onPressed: widget.isLoading ? null : widget.onPressed,
             style: ElevatedButton.styleFrom(
-              backgroundColor: widget.color ?? Theme.of(context).colorScheme.primary,
+              backgroundColor: widget.color ?? theme.colorScheme.primary,
               foregroundColor: widget.textColor ?? Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppBorderRadius.sm),
               ),
-              elevation: 2,
+              minimumSize: const Size(64, AppTheme.buttonHeight),
+              elevation: 0,
+              shadowColor: const Color(0x1A000000),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.lg,
+              ),
             ),
             child: widget.isLoading
                 ? SizedBox(
@@ -99,9 +112,10 @@ class _CustomButtonState extends State<CustomButton>
                       ],
                       Text(
                         widget.text,
-                        style: const TextStyle(
+                        style: theme.textTheme.labelLarge?.copyWith(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
+                          color: widget.textColor ?? Colors.white,
                         ),
                       ),
                     ],

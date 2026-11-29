@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../animations/animation_utils.dart';
+import '../theme/app_theme.dart';
 
 /// A statistics card widget with large number display, trend indicator, and gradient accent.
 ///
@@ -103,7 +105,7 @@ class StatCard extends StatelessWidget {
     this.onTap,
     this.width,
     this.height,
-    this.borderRadius = 16,
+    this.borderRadius = AppTheme.radiusMd,
     this.iconSize = 24,
     this.iconBackgroundSize = 48,
     this.titleStyle,
@@ -130,18 +132,23 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final effectiveBackgroundColor = backgroundColor ?? theme.colorScheme.surface;
+    final reduceMotion = useReducedMotion(context);
+    final effectiveDuration = reduceMotion ? Duration.zero : animationDuration;
+    final effectiveBackgroundColor =
+        backgroundColor ?? theme.colorScheme.surface;
     final effectiveIconGradientColors = iconGradientColors ??
         [
           theme.colorScheme.primary,
           theme.colorScheme.primary.withOpacity(0.7),
         ];
-    final effectiveShadowColor = shadowColor ?? effectiveIconGradientColors.first;
+    // Tinted icon tile instead of a saturated gradient on every stat.
+    final accent = effectiveIconGradientColors.first;
+    final effectiveShadowColor = shadowColor ?? accent;
 
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: animationDuration,
+        duration: effectiveDuration,
         width: width,
         height: height,
         decoration: BoxDecoration(
@@ -150,9 +157,9 @@ class StatCard extends StatelessWidget {
           boxShadow: onTap != null
               ? [
                   BoxShadow(
-                    color: effectiveShadowColor.withOpacity(0.15),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+                    color: effectiveShadowColor.withOpacity(0.10),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ]
               : [],
@@ -165,7 +172,7 @@ class StatCard extends StatelessWidget {
             splashColor: effectiveIconGradientColors.first.withOpacity(0.1),
             highlightColor: effectiveIconGradientColors.first.withOpacity(0.05),
             child: Padding(
-              padding: padding ?? const EdgeInsets.all(16),
+              padding: padding ?? const EdgeInsets.all(AppTheme.cardPadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -178,7 +185,8 @@ class StatCard extends StatelessWidget {
                         title,
                         style: titleStyle ??
                             theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurface.withOpacity(0.6),
+                              color:
+                                  theme.colorScheme.onSurface.withOpacity(0.6),
                               fontWeight: FontWeight.w500,
                             ),
                       ),
@@ -187,22 +195,19 @@ class StatCard extends StatelessWidget {
                           width: iconBackgroundSize,
                           height: iconBackgroundSize,
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: effectiveIconGradientColors,
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(12),
+                            color: accent.withOpacity(0.12),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusSm),
                           ),
                           child: Icon(
                             icon,
-                            color: Colors.white,
+                            color: accent,
                             size: iconSize,
                           ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppTheme.spaceMd),
                   // Value display
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -241,14 +246,16 @@ class StatCard extends StatelessWidget {
                   ),
                   // Trend indicator
                   if (trendValue != null && trendDirection != null) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppTheme.spaceSm),
                     _TrendIndicator(
                       value: trendValue!,
                       direction: trendDirection!,
                       style: trendStyle,
                     ).animate().fadeIn(
-                          duration: animationDuration,
-                          delay: const Duration(milliseconds: 100),
+                          duration: effectiveDuration,
+                          delay: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 100),
                         ),
                   ],
                 ],
@@ -256,7 +263,7 @@ class StatCard extends StatelessWidget {
             ),
           ),
         ),
-      ).animate().fadeIn(duration: animationDuration),
+      ).animate().fadeIn(duration: effectiveDuration),
     );
   }
 }
@@ -409,7 +416,7 @@ class CompactStatCard extends StatelessWidget {
     this.onTap,
     this.width,
     this.height,
-    this.borderRadius = 12,
+    this.borderRadius = AppTheme.radiusSm,
     this.iconSize = 20,
     this.titleStyle,
     this.valueStyle,
@@ -421,12 +428,16 @@ class CompactStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final effectiveBackgroundColor = backgroundColor ?? theme.colorScheme.surface;
+    final reduceMotion = useReducedMotion(context);
+    final effectiveDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 300);
+    final effectiveBackgroundColor =
+        backgroundColor ?? theme.colorScheme.surface;
 
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: effectiveDuration,
         width: width,
         height: height,
         decoration: BoxDecoration(
@@ -435,7 +446,7 @@ class CompactStatCard extends StatelessWidget {
           boxShadow: onTap != null
               ? [
                   BoxShadow(
-                    color: color.withOpacity(0.15),
+                    color: color.withOpacity(0.10),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -450,7 +461,7 @@ class CompactStatCard extends StatelessWidget {
             splashColor: color.withOpacity(0.1),
             highlightColor: color.withOpacity(0.05),
             child: Padding(
-              padding: padding ?? const EdgeInsets.all(12),
+              padding: padding ?? const EdgeInsets.all(AppTheme.spaceMd),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -464,7 +475,8 @@ class CompactStatCard extends StatelessWidget {
                           title,
                           style: titleStyle ??
                               theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                color: theme.colorScheme.onSurface
+                                    .withOpacity(0.6),
                                 fontWeight: FontWeight.w500,
                                 fontSize: 12,
                               ),
@@ -476,7 +488,8 @@ class CompactStatCard extends StatelessWidget {
                           height: 32,
                           decoration: BoxDecoration(
                             color: color.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusXs),
                           ),
                           child: Icon(
                             icon,
@@ -486,7 +499,7 @@ class CompactStatCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppTheme.spaceSm),
                   // Value display
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -517,7 +530,7 @@ class CompactStatCard extends StatelessWidget {
             ),
           ),
         ),
-      ).animate().fadeIn(duration: const Duration(milliseconds: 300)),
+      ).animate().fadeIn(duration: effectiveDuration),
     );
   }
 }

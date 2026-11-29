@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../animations/animation_utils.dart';
+import '../theme/app_theme.dart';
 
 /// A category chip widget with icon, color coding, and selection animations.
 ///
@@ -112,8 +114,13 @@ class _CategoryChipState extends State<CategoryChip> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final effectiveBackgroundColor = widget.backgroundColor ?? theme.colorScheme.surface;
-    final effectiveSelectedBorderColor = widget.selectedBorderColor ?? widget.color;
+    final reduceMotion = useReducedMotion(context);
+    // Tinted resting tile + solid selected tile keeps category color semantic
+    // without relying on a full-color block for every chip.
+    final effectiveBackgroundColor =
+        widget.backgroundColor ?? widget.color.withOpacity(0.08);
+    final effectiveSelectedBorderColor =
+        widget.selectedBorderColor ?? widget.color;
 
     return GestureDetector(
       onTapDown: _handleTapDown,
@@ -127,16 +134,16 @@ class _CategoryChipState extends State<CategoryChip> {
         decoration: BoxDecoration(
           color: widget.isSelected ? widget.color : effectiveBackgroundColor,
           borderRadius: BorderRadius.circular(widget.borderRadius),
-          border: widget.isSelected
-              ? Border.all(
-                  color: effectiveSelectedBorderColor,
-                  width: widget.borderWidth,
-                )
-              : null,
-          boxShadow: widget.isSelected && !_isPressed
+          border: Border.all(
+            color: widget.isSelected
+                ? effectiveSelectedBorderColor
+                : widget.color.withOpacity(0.2),
+            width: widget.isSelected ? widget.borderWidth : 1,
+          ),
+          boxShadow: widget.isSelected && !_isPressed && !reduceMotion
               ? [
                   BoxShadow(
-                    color: widget.color.withOpacity(0.3),
+                    color: widget.color.withOpacity(0.16),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -151,11 +158,16 @@ class _CategoryChipState extends State<CategoryChip> {
             splashColor: widget.color.withOpacity(0.2),
             highlightColor: widget.color.withOpacity(0.1),
             child: Padding(
-              padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: widget.padding ??
+                  const EdgeInsets.symmetric(
+                    horizontal: AppTheme.spaceLg,
+                    vertical: AppTheme.spaceSm + AppTheme.spaceXs,
+                  ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (widget.showIcon && widget.iconPosition == IconPosition.left) ...[
+                  if (widget.showIcon &&
+                      widget.iconPosition == IconPosition.left) ...[
                     Icon(
                       widget.icon,
                       color: widget.isSelected ? Colors.white : widget.color,
@@ -167,11 +179,16 @@ class _CategoryChipState extends State<CategoryChip> {
                     widget.label,
                     style: widget.labelStyle ??
                         theme.textTheme.bodyMedium?.copyWith(
-                          color: widget.isSelected ? Colors.white : theme.colorScheme.onSurface,
-                          fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.normal,
+                          color: widget.isSelected
+                              ? Colors.white
+                              : theme.colorScheme.onSurface,
+                          fontWeight: widget.isSelected
+                              ? FontWeight.w600
+                              : FontWeight.normal,
                         ),
                   ),
-                  if (widget.showIcon && widget.iconPosition == IconPosition.right) ...[
+                  if (widget.showIcon &&
+                      widget.iconPosition == IconPosition.right) ...[
                     const SizedBox(width: 8),
                     Icon(
                       widget.icon,
@@ -184,7 +201,9 @@ class _CategoryChipState extends State<CategoryChip> {
             ),
           ),
         ),
-      ).animate().fadeIn(duration: const Duration(milliseconds: 200)),
+      ).animate().fadeIn(
+            duration: Duration(milliseconds: reduceMotion ? 0 : 200),
+          ),
     );
   }
 }
@@ -284,7 +303,9 @@ class _CategoryChipCircleState extends State<CategoryChipCircle> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final effectiveSelectedBorderColor = widget.selectedBorderColor ?? widget.color;
+    final reduceMotion = useReducedMotion(context);
+    final effectiveSelectedBorderColor =
+        widget.selectedBorderColor ?? widget.color;
 
     return GestureDetector(
       onTapDown: _handleTapDown,
@@ -299,7 +320,8 @@ class _CategoryChipCircleState extends State<CategoryChipCircle> {
             width: widget.size,
             height: widget.size,
             decoration: BoxDecoration(
-              color: widget.isSelected ? widget.color : theme.colorScheme.surface,
+              color:
+                  widget.isSelected ? widget.color : theme.colorScheme.surface,
               shape: BoxShape.circle,
               border: widget.isSelected
                   ? Border.all(
@@ -310,12 +332,12 @@ class _CategoryChipCircleState extends State<CategoryChipCircle> {
                       color: widget.color.withOpacity(0.3),
                       width: 1,
                     ),
-              boxShadow: widget.isSelected && !_isPressed
+              boxShadow: widget.isSelected && !_isPressed && !reduceMotion
                   ? [
                       BoxShadow(
-                        color: widget.color.withOpacity(0.4),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+                        color: widget.color.withOpacity(0.16),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ]
                   : [],
@@ -334,15 +356,20 @@ class _CategoryChipCircleState extends State<CategoryChipCircle> {
                 ),
               ),
             ),
-          ).animate().fadeIn(duration: const Duration(milliseconds: 200)),
+          ).animate().fadeIn(
+                duration: Duration(milliseconds: reduceMotion ? 0 : 200),
+              ),
           if (widget.label != null) ...[
             const SizedBox(height: 8),
             Text(
               widget.label!,
               style: widget.labelStyle ??
                   theme.textTheme.bodySmall?.copyWith(
-                    color: widget.isSelected ? widget.color : theme.colorScheme.onSurface,
-                    fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.normal,
+                    color: widget.isSelected
+                        ? widget.color
+                        : theme.colorScheme.onSurface,
+                    fontWeight:
+                        widget.isSelected ? FontWeight.w600 : FontWeight.normal,
                   ),
             ),
           ],

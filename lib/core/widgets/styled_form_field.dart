@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:ui';
+import '../theme/app_theme.dart';
 
 class StyledFormField extends StatelessWidget {
   final TextEditingController? controller;
@@ -81,35 +82,36 @@ class StyledFormField extends StatelessWidget {
         helperText: helperText,
         helperStyle: helperStyle,
         alignLabelWithHint: alignLabelWithHint,
-        // Glassmorphism-inspired styling
+        // Restrained, consistent field surface — controller/focus/validation
+        // wiring above is intentionally untouched.
         filled: true,
-        fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(0.25),
+        fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(0.35),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           borderSide: BorderSide(
-            color: theme.colorScheme.outline.withOpacity(0.3),
-            width: 1.5,
+            color: theme.colorScheme.outline.withOpacity(0.4),
+            width: 1,
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           borderSide: BorderSide(
             color: theme.colorScheme.primary,
             width: 2,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           borderSide: BorderSide(
             color: theme.colorScheme.error,
             width: 2,
           ),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           borderSide: BorderSide(
             color: theme.colorScheme.error,
-            width: 2.5,
+            width: 2,
           ),
         ),
         errorStyle: TextStyle(
@@ -117,7 +119,10 @@ class StyledFormField extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w500,
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.spaceLg,
+          vertical: AppTheme.spaceMd,
+        ),
       ),
     );
   }

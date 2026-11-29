@@ -41,6 +41,7 @@ import '../../../../features/search/presentation/screens/search_screen.dart';
 import '../../../../services/odoo/real_time_sync_service.dart';
 import '../../../../services/odoo/odoo_service.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../providers/dashboard_provider.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -60,6 +61,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   /// Premium section entrance: fadeIn + slideX (left-to-right) + scale,
   /// staggered by [delayMs]. Slow, premium left-to-right sweep.
   Widget _buildSection(int delayMs, Widget child) {
+    if (useReducedMotion(context)) return child;
     return child
         .animate()
         .fadeIn(
@@ -285,7 +287,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                     // Content
                     SliverPadding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppTheme.screenPadding),
                       sliver: SliverList(
                         delegate: SliverChildListDelegate([
                           // Section 0: Entity Switcher + Period Selector
@@ -293,54 +295,54 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             0,
                             const EntitySwitcher(),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppTheme.spaceMd),
 
                           _buildSection(
                             50,
                             const PeriodSelector(),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppTheme.spaceLg),
 
                           // Section 1: Net Worth Card
                           _buildSection(
                             100,
                             const NetWorthCard(),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppTheme.spaceLg),
 
                           // Section 2: Safe to Spend
                           _buildSection(
                             200,
                             const SafeToSpendCard(),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppTheme.spaceLg),
 
                           // Section 3: Period Comparison
                           _buildSection(
                             260,
                             const PeriodComparisonCard(),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppTheme.spaceLg),
 
                           // Section 4: Quick Actions
                           _buildSection(
                             300,
                             const QuickActions(),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: AppTheme.spaceXl),
 
                           // Section 5: Cash Flow Chart
                           _buildSection(
                             400,
                             const CashFlowChart(),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppTheme.spaceLg),
 
                           _buildSection(
                             450,
                             const ExpenseBreakdown(),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppTheme.spaceLg),
 
                           _buildSection(
                             500,
@@ -359,40 +361,48 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           ], // Stack children
         ), // Stack
       ), // Container
-      floatingActionButton: PulseGlow(
-        glowColor: kVenturesPrimary,
-        child: FloatingActionButton.extended(
-          onPressed: () {
-            _showQuickAddMenu(context);
-            setState(() {
-              _isFABExpanded = !_isFABExpanded;
-            });
-          },
-          backgroundColor: theme.colorScheme.primary,
-          foregroundColor: Colors.white,
-          elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          heroTag: 'main_fab',
-          icon: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            transitionBuilder: (child, anim) => ScaleTransition(
-              scale: anim,
-              child: child,
-            ),
-            child: Icon(
-              _isFABExpanded ? Icons.close : Icons.add,
-              key: ValueKey<bool>(_isFABExpanded),
-            ),
-          ),
-          label: Text(_isFABExpanded ? 'Close' : 'Add'),
-        ),
-      )
-          .animate()
-          .fadeIn(delay: 600.ms, duration: 400.ms)
-          .scale(begin: const Offset(0.8, 0.8), end: const Offset(1.0, 1.0)),
+      floatingActionButton: _buildFab(theme),
     );
+  }
+
+  /// Single primary CTA for the dashboard. Visual shape/motion only —
+  /// the onPressed handler is unchanged.
+  Widget _buildFab(ThemeData theme) {
+    final fab = PulseGlow(
+      glowColor: kVenturesPrimary,
+      child: FloatingActionButton.extended(
+        onPressed: () {
+          _showQuickAddMenu(context);
+          setState(() {
+            _isFABExpanded = !_isFABExpanded;
+          });
+        },
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: Colors.white,
+        elevation: AppTheme.elevationLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        ),
+        heroTag: 'main_fab',
+        icon: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          transitionBuilder: (child, anim) => ScaleTransition(
+            scale: anim,
+            child: child,
+          ),
+          child: Icon(
+            _isFABExpanded ? Icons.close : Icons.add,
+            key: ValueKey<bool>(_isFABExpanded),
+          ),
+        ),
+        label: Text(_isFABExpanded ? 'Close' : 'Add'),
+      ),
+    );
+    if (useReducedMotion(context)) return fab;
+    return fab
+        .animate()
+        .fadeIn(delay: 600.ms, duration: 400.ms)
+        .scale(begin: const Offset(0.8, 0.8), end: const Offset(1.0, 1.0));
   }
 
   void _showQuickAddMenu(BuildContext context) async {
@@ -403,239 +413,252 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       builder: (context) => Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppTheme.radiusLg),
+          ),
         ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 24),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ).animate().fadeIn(duration: 200.ms).slideY(begin: -0.2, end: 0),
-            Text(
-              'Add New',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+        padding: const EdgeInsets.all(AppTheme.spaceXl),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.8,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 24),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-            )
-                .animate(delay: 50.ms)
-                .fadeIn(duration: 250.ms)
-                .slideY(begin: -0.1, end: 0),
-            const SizedBox(height: 16),
-            ListTile(
-              leading: Icon(Icons.add_circle,
-                  color: Theme.of(context).colorScheme.primary),
-              title: const Text('Add Income'),
-              onTap: () {
-                Navigator.pop(context);
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => const AddIncomeSheet(),
-                );
-              },
-            )
-                .animate(delay: 100.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading:
-                  const Icon(Icons.remove_circle, color: AppColors.primaryRed),
-              title: const Text('Add Expense'),
-              onTap: () {
-                Navigator.pop(context);
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => const AddExpenseSheet(),
-                );
-              },
-            )
-                .animate(delay: 150.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading: Icon(Icons.trending_up,
-                  color: Theme.of(context).colorScheme.primary),
-              title: const Text('Add Investment'),
-              onTap: () {
-                Navigator.pop(context);
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => const AddInvestmentSheet(),
-                );
-              },
-            )
-                .animate(delay: 200.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading: Icon(Icons.savings,
-                  color: Theme.of(context).colorScheme.primary),
-              title: const Text('Add Savings'),
-              onTap: () {
-                Navigator.pop(context);
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => const AddSavingsSheet(),
-                );
-              },
-            )
-                .animate(delay: 250.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            const Divider().animate(delay: 300.ms).fadeIn(duration: 250.ms),
-            Text(
-              'Go To',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            )
-                .animate(delay: 350.ms)
-                .fadeIn(duration: 250.ms)
-                .slideY(begin: -0.1, end: 0),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.list_alt, color: AppColors.primary),
-              title: const Text('Transactions'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const TransactionsScreen());
-              },
-            )
-                .animate(delay: 400.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading: const Icon(Icons.arrow_downward,
-                  color: AppColors.incomeColor),
-              title: const Text('Income'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const IncomeListScreen());
-              },
-            )
-                .animate(delay: 450.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading:
-                  const Icon(Icons.arrow_upward, color: AppColors.expenseColor),
-              title: const Text('Expenses'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const ExpenseListScreen());
-              },
-            )
-                .animate(delay: 500.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading: const Icon(Icons.account_balance_wallet,
-                  color: AppColors.primaryOrange),
-              title: const Text('Debts Owed'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const CreditorsScreen());
-              },
-            )
-                .animate(delay: 550.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading: const Icon(Icons.sentiment_satisfied,
-                  color: AppColors.primaryPurple),
-              title: const Text('Money Owed to You'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const DebtorsScreen());
-              },
-            )
-                .animate(delay: 600.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading: Icon(Icons.business,
-                  color: Theme.of(context).colorScheme.primary),
-              title: const Text('Businesses'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const BusinessesScreen());
-              },
-            )
-                .animate(delay: 650.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading: const Icon(Icons.note, color: AppColors.insuranceColor),
-              title: const Text('Planning Notes'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const PlanningNotesScreen());
-              },
-            )
-                .animate(delay: 700.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading:
-                  const Icon(Icons.pie_chart, color: AppColors.businessColor),
-              title: const Text('Budgets'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const BudgetsScreen());
-              },
-            )
-                .animate(delay: 750.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading: const Icon(Icons.account_balance_wallet,
-                  color: AppColors.primaryOrange),
-              title: const Text('Accounts'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const AccountsScreen());
-              },
-            )
-                .animate(delay: 800.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            ListTile(
-              leading: const Icon(Icons.category, color: AppColors.primary),
-              title: const Text('Categories & Tags'),
-              onTap: () {
-                Navigator.pop(context);
-                NavigatorExtension.pushSlideRight(
-                    context, const CategoriesTagsScreen());
-              },
-            )
-                .animate(delay: 850.ms)
-                .fadeIn(duration: 250.ms)
-                .slideX(begin: 0.1, end: 0),
-            const SizedBox(height: 16),
-          ],
+                )
+                    .animate()
+                    .fadeIn(duration: 200.ms)
+                    .slideY(begin: -0.2, end: 0),
+                Text(
+                  'Add New',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                )
+                    .animate(delay: 50.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideY(begin: -0.1, end: 0),
+                const SizedBox(height: AppTheme.spaceLg),
+                ListTile(
+                  leading: Icon(Icons.add_circle,
+                      color: Theme.of(context).colorScheme.primary),
+                  title: const Text('Add Income'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (context) => const AddIncomeSheet(),
+                    );
+                  },
+                )
+                    .animate(delay: 100.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: const Icon(Icons.remove_circle,
+                      color: AppColors.primaryRed),
+                  title: const Text('Add Expense'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (context) => const AddExpenseSheet(),
+                    );
+                  },
+                )
+                    .animate(delay: 150.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: Icon(Icons.trending_up,
+                      color: Theme.of(context).colorScheme.primary),
+                  title: const Text('Add Investment'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (context) => const AddInvestmentSheet(),
+                    );
+                  },
+                )
+                    .animate(delay: 200.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: Icon(Icons.savings,
+                      color: Theme.of(context).colorScheme.primary),
+                  title: const Text('Add Savings'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (context) => const AddSavingsSheet(),
+                    );
+                  },
+                )
+                    .animate(delay: 250.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                const Divider().animate(delay: 300.ms).fadeIn(duration: 250.ms),
+                Text(
+                  'Go To',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                )
+                    .animate(delay: 350.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideY(begin: -0.1, end: 0),
+                const SizedBox(height: 8),
+                ListTile(
+                  leading: const Icon(Icons.list_alt, color: AppColors.primary),
+                  title: const Text('Transactions'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const TransactionsScreen());
+                  },
+                )
+                    .animate(delay: 400.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: const Icon(Icons.arrow_downward,
+                      color: AppColors.incomeColor),
+                  title: const Text('Income'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const IncomeListScreen());
+                  },
+                )
+                    .animate(delay: 450.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: const Icon(Icons.arrow_upward,
+                      color: AppColors.expenseColor),
+                  title: const Text('Expenses'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const ExpenseListScreen());
+                  },
+                )
+                    .animate(delay: 500.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: const Icon(Icons.account_balance_wallet,
+                      color: AppColors.primaryOrange),
+                  title: const Text('Debts Owed'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const CreditorsScreen());
+                  },
+                )
+                    .animate(delay: 550.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: const Icon(Icons.sentiment_satisfied,
+                      color: AppColors.primaryPurple),
+                  title: const Text('Money Owed to You'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const DebtorsScreen());
+                  },
+                )
+                    .animate(delay: 600.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: Icon(Icons.business,
+                      color: Theme.of(context).colorScheme.primary),
+                  title: const Text('Businesses'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const BusinessesScreen());
+                  },
+                )
+                    .animate(delay: 650.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading:
+                      const Icon(Icons.note, color: AppColors.insuranceColor),
+                  title: const Text('Planning Notes'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const PlanningNotesScreen());
+                  },
+                )
+                    .animate(delay: 700.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: const Icon(Icons.pie_chart,
+                      color: AppColors.businessColor),
+                  title: const Text('Budgets'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const BudgetsScreen());
+                  },
+                )
+                    .animate(delay: 750.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: const Icon(Icons.account_balance_wallet,
+                      color: AppColors.primaryOrange),
+                  title: const Text('Accounts'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const AccountsScreen());
+                  },
+                )
+                    .animate(delay: 800.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                ListTile(
+                  leading: const Icon(Icons.category, color: AppColors.primary),
+                  title: const Text('Categories & Tags'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    NavigatorExtension.pushSlideRight(
+                        context, const CategoriesTagsScreen());
+                  },
+                )
+                    .animate(delay: 850.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideX(begin: 0.1, end: 0),
+                const SizedBox(height: AppTheme.spaceLg),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -736,7 +759,7 @@ class _LockScreenOverlayState extends State<_LockScreenOverlay> {
                 ),
 
                 if (_isError) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppTheme.spaceLg),
                   Text(
                     'Incorrect PIN',
                     style: TextStyle(

@@ -14,6 +14,7 @@ import '../../../dashboard/presentation/widgets/add_expense_sheet.dart';
 import '../../../../core/state/entity_context_provider.dart';
 import '../../../../core/state/state_refresh_service.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/animations/animation_utils.dart';
 
 enum ExpenseSortOption { dateDesc, dateAsc, amountDesc, amountAsc, category }
 
@@ -41,6 +42,7 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
     final theme = Theme.of(context);
     final db = DriftService.instance;
     final entityId = ref.watch(entityContextProvider);
+    final reduceMotion = useReducedMotion(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -77,7 +79,11 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                       )
                     : null,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.spaceLg,
+                  vertical: AppTheme.spaceMd,
                 ),
                 filled: true,
                 fillColor: theme.colorScheme.surfaceContainerHighest,
@@ -105,34 +111,36 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
               );
               final count = filteredExpenses.length;
 
-              return Container(
-                margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.all(20),
+              final card = Container(
+                margin: const EdgeInsets.all(AppTheme.screenPadding),
+                padding: const EdgeInsets.all(AppTheme.spaceXl),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.expenseColor,
-                      AppColors.primaryRedDark,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.expenseColor,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  boxShadow: AppTheme.shadowSubtle,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _SummaryItem(
-                      label: 'Total Expenses',
-                      value: CurrencyFormatter.format(totalExpense),
-                      icon: Icons.arrow_upward,
+                    Expanded(
+                      child: _SummaryItem(
+                        label: 'Total Expenses',
+                        value: CurrencyFormatter.format(totalExpense),
+                        icon: Icons.arrow_upward,
+                      ),
                     ),
-                    _SummaryItem(
-                      label: 'Entries',
-                      value: count.toString(),
-                      icon: Icons.receipt_long,
+                    Expanded(
+                      child: _SummaryItem(
+                        label: 'Entries',
+                        value: count.toString(),
+                        icon: Icons.receipt_long,
+                      ),
                     ),
                   ],
                 ),
-              )
+              );
+              if (reduceMotion) return card;
+              return card
                   .animate()
                   .fadeIn(duration: AppTheme.normalAnimation)
                   .slideY(begin: 0.1, end: 0, curve: AppTheme.easeOutCurve);
@@ -156,31 +164,47 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                 final expenses = _filterAndSortExpenses(allExpenses);
 
                 if (expenses.isEmpty) {
+                  final accent = AppColors.expenseColor;
+                  final tile = Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: accent.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                    ),
+                    child: Icon(Icons.money_off, size: 34, color: accent),
+                  );
                   return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.money_off,
-                          size: 64,
-                          color: theme.colorScheme.outlineVariant,
-                        )
-                            .animate()
-                            .fadeIn(duration: 500.ms)
-                            .scale(begin: const Offset(0.9, 0.9)),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No expenses recorded',
-                          style: theme.textTheme.titleMedium,
-                        ).animate().fadeIn(delay: 100.ms, duration: 300.ms),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Tap + to add an expense',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTheme.screenPadding),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (reduceMotion)
+                            tile
+                          else
+                            tile
+                                .animate()
+                                .fadeIn(duration: 500.ms)
+                                .scale(begin: const Offset(0.9, 0.9)),
+                          const SizedBox(height: AppTheme.spaceXl),
+                          Text(
+                            'No expenses recorded',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                        ).animate().fadeIn(delay: 200.ms, duration: 300.ms),
-                      ],
+                          const SizedBox(height: AppTheme.spaceSm),
+                          Text(
+                            'Tap + to add an expense',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }
@@ -190,7 +214,9 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                   itemCount: expenses.length,
                   itemBuilder: (context, index) {
                     final expense = expenses[index];
-                    return _ExpenseCard(expense: expense)
+                    final card = _ExpenseCard(expense: expense);
+                    if (reduceMotion) return card;
+                    return card
                         .animate(delay: (index * 80).ms)
                         .fadeIn(duration: AppTheme.normalAnimation)
                         .slideX(
@@ -205,21 +231,29 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddExpenseSheet(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Expense'),
-        backgroundColor: AppColors.expenseColor,
-        foregroundColor: Colors.white,
-      )
-          .animate()
-          .fadeIn(delay: 300.ms, duration: AppTheme.normalAnimation)
-          .scale(
-            begin: const Offset(0.5, 0.5),
-            end: const Offset(1.0, 1.0),
-            curve: AppTheme.easeOutCurve,
-            duration: AppTheme.normalAnimation,
+      floatingActionButton: () {
+        final fab = FloatingActionButton.extended(
+          onPressed: () => _showAddExpenseSheet(context),
+          icon: const Icon(Icons.add),
+          label: const Text('Add Expense'),
+          backgroundColor: AppColors.expenseColor,
+          foregroundColor: Colors.white,
+          elevation: AppTheme.elevationLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           ),
+        );
+        if (reduceMotion) return fab;
+        return fab
+            .animate()
+            .fadeIn(delay: 300.ms, duration: AppTheme.normalAnimation)
+            .scale(
+              begin: const Offset(0.5, 0.5),
+              end: const Offset(1.0, 1.0),
+              curve: AppTheme.easeOutCurve,
+              duration: AppTheme.normalAnimation,
+            );
+      }(),
     );
   }
 
@@ -390,9 +424,18 @@ class _SummaryItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: Colors.white, size: 24),
-        const SizedBox(height: 4),
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.16),
+            borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+          ),
+          child: Icon(icon, color: Colors.white, size: 22),
+        ),
+        const SizedBox(height: AppTheme.spaceSm),
         Text(
           label,
           style: const TextStyle(
@@ -400,9 +443,10 @@ class _SummaryItem extends StatelessWidget {
             fontSize: 12,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppTheme.spaceXs / 2),
         Text(
           value,
+          textAlign: TextAlign.center,
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -468,17 +512,17 @@ class _ExpenseCard extends ConsumerWidget {
         ],
       ),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: const EdgeInsets.only(bottom: AppTheme.spaceMd),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(
-            color: theme.colorScheme.outlineVariant.withOpacity(0.3),
+            color: theme.colorScheme.outlineVariant.withOpacity(0.5),
           ),
         ),
         child: InkWell(
           onTap: () => _showEditExpense(context),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -491,14 +535,14 @@ class _ExpenseCard extends ConsumerWidget {
                       height: 48,
                       decoration: BoxDecoration(
                         color: AppColors.expenseColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                       ),
                       child: Icon(
                         _getCategoryIcon(expense.category),
                         color: AppColors.expenseColor,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: AppTheme.spaceLg),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -529,15 +573,15 @@ class _ExpenseCard extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppTheme.spaceMd),
                 Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
+                          horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                       ),
                       child: Text(
                         _getCategoryDisplayName(expense.category),
@@ -553,7 +597,8 @@ class _ExpenseCard extends ConsumerWidget {
                             horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: AppColors.primaryBlue.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSm),
                         ),
                         child: Text(
                           'Planned',
