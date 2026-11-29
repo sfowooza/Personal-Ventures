@@ -112,6 +112,16 @@ class _ProgressCircleState extends State<ProgressCircle>
       ),
     );
 
+    // MediaQuery is not available in initState; defer to didChangeDependencies.
+  }
+
+  bool _animationStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_animationStarted) return;
+    _animationStarted = true;
     // Reduced motion: jump straight to the measured value.
     if (useReducedMotion(context)) {
       _controller.value = 1;

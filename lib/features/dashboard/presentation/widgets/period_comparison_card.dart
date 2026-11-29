@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:widget_and_text_animator/widget_and_text_animator.dart';
@@ -80,6 +81,7 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     // Listen for period and entity changes to reload data
     ref.listen(periodFilterNotifierProvider, (_, __) => _loadComparison());
@@ -87,10 +89,10 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
 
     if (_isLoading) {
       return Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppTheme.cardPadding),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
           border: Border.all(
             color: theme.colorScheme.outlineVariant.withOpacity(0.5),
           ),
@@ -104,7 +106,7 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   ),
                   child: Icon(
                     Icons.compare_arrows,
@@ -112,7 +114,7 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
                     color: theme.colorScheme.primary,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppTheme.spaceMd),
                 TextAnimator(
                   'Period Comparison',
                   incomingEffect:
@@ -121,16 +123,18 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
                   ),
                   characterDelay: const Duration(milliseconds: 20),
                   style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.cardPadding),
             const Center(child: CircularProgressIndicator()),
           ],
         ),
-      ).animate().fadeIn(duration: 400.ms);
+      )
+          .animate()
+          .fadeIn(duration: Duration(milliseconds: reduceMotion ? 0 : 400));
     }
 
     if (_error != null || _comparison == null) {
@@ -142,33 +146,19 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
     final periodLabel = _getPeriodLabel(periodState.period);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppTheme.cardPadding),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
         border: Border.all(
           color: theme.colorScheme.primary.withOpacity(0.15),
           width: 1,
         ),
+        boxShadow: AppTheme.shadowSubtle,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  theme.colorScheme.surface.withOpacity(0.75),
-                  theme.colorScheme.surface.withOpacity(0.45),
-                ],
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           // Header
           Row(
             children: [
@@ -176,7 +166,7 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 ),
                 child: Icon(
                   Icons.compare_arrows,
@@ -184,7 +174,7 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
                   color: theme.colorScheme.primary,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,14 +187,14 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
                       ),
                       characterDelay: const Duration(milliseconds: 20),
                       style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     Text(
                       'vs previous $periodLabel',
                       style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -212,7 +202,7 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
             ],
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: AppTheme.cardPadding),
 
           // Delta cards
           Row(
@@ -226,7 +216,7 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
                   theme: theme,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               Expanded(
                 child: _DeltaTile(
                   label: 'Expenses',
@@ -236,7 +226,7 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
                   theme: theme,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTheme.spaceMd),
               Expanded(
                 child: _DeltaTile(
                   label: 'Savings Rate',
@@ -251,10 +241,16 @@ class _PeriodComparisonCardState extends ConsumerState<PeriodComparisonCard> {
           ),
         ],
       ),
-    ),
-  ),
-),
-).animate().fadeIn(duration: 400.ms, curve: Curves.easeOutCubic).slideY(begin: 0.15, end: 0, duration: 400.ms, curve: Curves.easeOutCubic);
+    )
+        .animate()
+        .fadeIn(
+            duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+            curve: Curves.easeOutCubic)
+        .slideY(
+            begin: 0.15,
+            end: 0,
+            duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+            curve: Curves.easeOutCubic);
   }
 
   String _getPeriodLabel(PeriodFilter period) {
@@ -320,8 +316,8 @@ class _DeltaTile extends StatelessWidget {
         Text(
           label,
           style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 4),
         Row(
@@ -332,9 +328,9 @@ class _DeltaTile extends StatelessWidget {
               child: Text(
                 deltaStr,
                 style: theme.textTheme.titleSmall?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -345,8 +341,8 @@ class _DeltaTile extends StatelessWidget {
           Text(
             percentStr,
             style: theme.textTheme.bodySmall?.copyWith(
-                  color: color.withOpacity(0.8),
-                ),
+              color: color.withOpacity(0.8),
+            ),
           ),
         ],
       ],

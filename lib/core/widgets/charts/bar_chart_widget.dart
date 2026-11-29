@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../../theme/app_theme.dart';
 
 class BarChartWidget extends StatelessWidget {
   final List<double> data;
@@ -48,11 +49,13 @@ class BarChartWidget extends StatelessWidget {
               barRods: [
                 BarChartRodData(
                   toY: data[index],
-                  color: barColors.length > index ? barColors[index] : defaultColor,
+                  color: barColors.length > index
+                      ? barColors[index]
+                      : defaultColor,
                   width: 16,
                   borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(6),
-                    topRight: Radius.circular(6),
+                    topLeft: Radius.circular(AppTheme.radiusXs),
+                    topRight: Radius.circular(AppTheme.radiusXs),
                   ),
                 ),
               ],
@@ -64,7 +67,10 @@ class BarChartWidget extends StatelessWidget {
             horizontalInterval: _calculateInterval(),
             getDrawingHorizontalLine: (value) {
               return FlLine(
-                color: Theme.of(context).colorScheme.outlineVariant,
+                color: Theme.of(context)
+                    .colorScheme
+                    .outlineVariant
+                    .withOpacity(0.5),
                 strokeWidth: 1,
               );
             },
@@ -119,8 +125,7 @@ class BarChartWidget extends StatelessWidget {
           barTouchData: BarTouchData(
             enabled: true,
             touchTooltipData: BarTouchTooltipData(
-              getTooltipColor: (group) =>
-                  Theme.of(context).colorScheme.surface,
+              getTooltipColor: (group) => Theme.of(context).colorScheme.surface,
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 return BarTooltipItem(
                   _formatValue(rod.toY),

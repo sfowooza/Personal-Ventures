@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
@@ -282,6 +284,7 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     final isEditing = widget.savings != null;
 
@@ -291,23 +294,11 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
       child: Container(
         height: MediaQuery.of(context).size.height * 0.85,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              theme.colorScheme.surface,
-              theme.colorScheme.surfaceContainerLowest,
-            ],
+          color: theme.colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppTheme.radiusLg),
           ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.15),
-              blurRadius: 20,
-              spreadRadius: 0,
-              offset: const Offset(0, -5),
-            ),
-          ],
+          boxShadow: AppTheme.shadowSubtle,
         ),
         child: Column(
           children: [
@@ -320,16 +311,33 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                 color: theme.colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(2),
               ),
-            ).animate().fadeIn(duration: 200.ms).slideY(begin: -0.3, end: 0),
+            )
+                .animate()
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 200))
+                .slideY(
+                    begin: -0.3,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
 
             // Header
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.screenPadding),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.savings,
-                    color: theme.colorScheme.primary,
+                  Container(
+                    width: AppTheme.touchTargetMin,
+                    height: AppTheme.touchTargetMin,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                    ),
+                    child: Icon(
+                      Icons.savings,
+                      color: theme.colorScheme.primary,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -353,18 +361,25 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                 ],
               ),
             )
-                .animate(delay: 50.ms)
-                .fadeIn(duration: 250.ms)
-                .slideY(begin: -0.2, end: 0),
+                .animate(delay: Duration(milliseconds: reduceMotion ? 0 : 50))
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 250))
+                .slideY(
+                    begin: -0.2,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
 
-            const Divider().animate(delay: 100.ms).fadeIn(duration: 200.ms),
+            const Divider()
+                .animate(delay: Duration(milliseconds: reduceMotion ? 0 : 100))
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 200)),
 
             // Form
             Expanded(
               child: Form(
                 key: _formKey,
                 child: ListView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppTheme.screenPadding),
                   children: [
                     // Account Name
                     StyledFormField(
@@ -379,9 +394,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                         return null;
                       },
                     )
-                        .animate(delay: 150.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 150))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Current Balance
@@ -402,9 +425,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                         return null;
                       },
                     )
-                        .animate(delay: 200.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 200))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 24),
 
                     // Target Amount
@@ -419,9 +450,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       hintText: '0',
                       prefixIcon: Icons.flag,
                     )
-                        .animate(delay: 250.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 250))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 24),
 
                     // Opening Date Picker
@@ -446,9 +485,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                         child: Text(_formatDate(_openingDate)),
                       ),
                     )
-                        .animate(delay: 300.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Maturity Date Picker
@@ -476,9 +523,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                             : 'Select date'),
                       ),
                     )
-                        .animate(delay: 350.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 350))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Savings Type Dropdown
@@ -519,9 +574,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                         }
                       },
                     )
-                        .animate(delay: 400.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 400))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // ── NSSF-specific fields ──
@@ -550,7 +613,13 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                             ),
                           ],
                         ),
-                      ).animate(delay: 420.ms).fadeIn(duration: 300.ms),
+                      )
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 420))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                       const SizedBox(height: 12),
 
                       // NSSF Member Number
@@ -560,9 +629,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                         hintText: 'e.g., 123456789',
                         prefixIcon: Icons.badge,
                       )
-                          .animate(delay: 440.ms)
-                          .fadeIn(duration: 300.ms)
-                          .slideY(begin: 0.1, end: 0),
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 440))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300))
+                          .slideY(
+                              begin: 0.1,
+                              end: 0,
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                       const SizedBox(height: 16),
 
                       // Employer Name
@@ -572,9 +649,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                         hintText: 'e.g., MTN Uganda',
                         prefixIcon: Icons.business,
                       )
-                          .animate(delay: 460.ms)
-                          .fadeIn(duration: 300.ms)
-                          .slideY(begin: 0.1, end: 0),
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 460))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300))
+                          .slideY(
+                              begin: 0.1,
+                              end: 0,
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                       const SizedBox(height: 16),
 
                       // Gross Monthly Salary (for contribution calc)
@@ -594,9 +679,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                           color: theme.colorScheme.primary,
                         ),
                       )
-                          .animate(delay: 480.ms)
-                          .fadeIn(duration: 300.ms)
-                          .slideY(begin: 0.1, end: 0),
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 480))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300))
+                          .slideY(
+                              begin: 0.1,
+                              end: 0,
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                       const SizedBox(height: 16),
 
                       // Contribution rates display
@@ -636,7 +729,13 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                               ),
                             ],
                           ),
-                        ).animate(delay: 500.ms).fadeIn(duration: 300.ms),
+                        )
+                            .animate(
+                                delay: Duration(
+                                    milliseconds: reduceMotion ? 0 : 500))
+                            .fadeIn(
+                                duration: Duration(
+                                    milliseconds: reduceMotion ? 0 : 300)),
                       if (_grossSalaryController.text.isNotEmpty)
                         const SizedBox(height: 16),
 
@@ -658,9 +757,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                           setState(() => _selectedNssfBenefit = value);
                         },
                       )
-                          .animate(delay: 520.ms)
-                          .fadeIn(duration: 300.ms)
-                          .slideY(begin: 0.1, end: 0),
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 520))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300))
+                          .slideY(
+                              begin: 0.1,
+                              end: 0,
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                       const SizedBox(height: 12),
 
                       // Link to NSSF portal
@@ -695,7 +802,13 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                             ],
                           ),
                         ),
-                      ).animate(delay: 540.ms).fadeIn(duration: 300.ms),
+                      )
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 540))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                       const SizedBox(height: 16),
                     ],
 
@@ -724,7 +837,13 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                             ),
                           ],
                         ),
-                      ).animate(delay: 420.ms).fadeIn(duration: 300.ms),
+                      )
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 420))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                       const SizedBox(height: 16),
                     ],
 
@@ -748,9 +867,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                         }
                       },
                     )
-                        .animate(delay: 450.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 450))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Institution
@@ -760,9 +887,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       hintText: 'e.g., Equity Bank',
                       prefixIcon: Icons.business,
                     )
-                        .animate(delay: 500.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 500))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Account Number
@@ -771,9 +906,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       labelText: 'Account Number (Optional)',
                       prefixIcon: Icons.numbers,
                     )
-                        .animate(delay: 550.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 550))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Interest Rate
@@ -791,9 +934,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       ),
                       onChanged: (_) => setState(() {}),
                     )
-                        .animate(delay: 600.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 600))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Interest Frequency
@@ -821,9 +972,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                           setState(() => _selectedInterestFrequency = value);
                         },
                       )
-                          .animate(delay: 650.ms)
-                          .fadeIn(duration: 300.ms)
-                          .slideY(begin: 0.1, end: 0),
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 650))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300))
+                          .slideY(
+                              begin: 0.1,
+                              end: 0,
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                     if (_interestRateController.text.isNotEmpty)
                       const SizedBox(height: 16),
 
@@ -834,9 +993,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                       labelText: 'Notes (Optional)',
                       prefixIcon: Icons.note,
                     )
-                        .animate(delay: 700.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 700))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -845,15 +1012,20 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
 
             // Save Button
             Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppTheme.screenPadding),
               child: CustomButton(
                 text: isEditing ? 'Update Account' : 'Save Account',
                 onPressed: _saveSavings,
                 icon: Icons.check,
               )
-                  .animate(delay: 750.ms)
-                  .fadeIn(duration: 300.ms)
-                  .slideY(begin: 0.2, end: 0),
+                  .animate(
+                      delay: Duration(milliseconds: reduceMotion ? 0 : 750))
+                  .fadeIn(
+                      duration: Duration(milliseconds: reduceMotion ? 0 : 300))
+                  .slideY(
+                      begin: 0.2,
+                      end: 0,
+                      duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
             ),
           ],
         ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../../animations/animation_utils.dart';
+import '../../theme/app_theme.dart';
 
 class LineChartWidget extends StatefulWidget {
   final List<double> data;
@@ -35,7 +37,22 @@ class _LineChartWidgetState extends State<LineChartWidget>
     _animation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
     );
-    _controller.forward();
+    // MediaQuery is not available in initState; defer to didChangeDependencies.
+  }
+
+  bool _animationStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_animationStarted) return;
+    _animationStarted = true;
+    // Reduced motion: draw the final line immediately.
+    if (useReducedMotion(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
   }
 
   @override
@@ -79,7 +96,10 @@ class _LineChartWidgetState extends State<LineChartWidget>
                 horizontalInterval: _calculateInterval(),
                 getDrawingHorizontalLine: (value) {
                   return FlLine(
-                    color: Theme.of(context).colorScheme.outlineVariant.withOpacity(0.5),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .outlineVariant
+                        .withOpacity(0.35),
                     strokeWidth: 1,
                   );
                 },
@@ -104,9 +124,10 @@ class _LineChartWidgetState extends State<LineChartWidget>
                           padding: const EdgeInsets.only(top: 8.0),
                           child: Text(
                             widget.labels![index],
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
                           ),
                         );
                       }
@@ -124,9 +145,10 @@ class _LineChartWidgetState extends State<LineChartWidget>
                         padding: const EdgeInsets.only(right: 8.0),
                         child: Text(
                           _formatValue(value),
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                         ),
                       );
                     },
@@ -142,7 +164,9 @@ class _LineChartWidgetState extends State<LineChartWidget>
               maxY: _calculateMaxY(),
               lineBarsData: [
                 LineChartBarData(
-                  spots: spots.map((spot) => FlSpot(spot.x, spot.y * _animation.value)).toList(),
+                  spots: spots
+                      .map((spot) => FlSpot(spot.x, spot.y * _animation.value))
+                      .toList(),
                   isCurved: true,
                   curveSmoothness: 0.4,
                   gradient: LinearGradient(
@@ -187,7 +211,7 @@ class _LineChartWidgetState extends State<LineChartWidget>
                 touchSpotThreshold: 20,
                 touchTooltipData: LineTouchTooltipData(
                   getTooltipColor: (touchedSpot) => color.withOpacity(0.9),
-                  tooltipRoundedRadius: 12,
+                  tooltipRoundedRadius: AppTheme.radiusSm.toDouble(),
                   tooltipPadding: const EdgeInsets.all(12),
                   getTooltipItems: (touchedSpots) {
                     return touchedSpots.map((spot) {

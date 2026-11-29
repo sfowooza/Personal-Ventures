@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
+import '../animations/animation_utils.dart';
+import '../theme/app_theme.dart';
 
 /// A customizable shimmer loading skeleton widget.
 ///
@@ -42,7 +44,7 @@ class ShimmerWidget extends StatelessWidget {
     super.key,
     this.width,
     this.height,
-    this.borderRadius = 8,
+    this.borderRadius = AppTheme.radiusXs,
     this.baseColor,
     this.highlightColor,
     this.duration = const Duration(milliseconds: 1500),
@@ -56,7 +58,7 @@ class ShimmerWidget extends StatelessWidget {
   static Widget rectangular({
     double? width,
     double? height = 16,
-    double borderRadius = 8,
+    double borderRadius = AppTheme.radiusXs,
     Color? baseColor,
     Color? highlightColor,
     Duration duration = const Duration(milliseconds: 1500),
@@ -106,14 +108,16 @@ class ShimmerWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final effectiveBaseColor = baseColor ?? theme.colorScheme.surface;
-    final effectiveHighlightColor = highlightColor ?? theme.colorScheme.surface.withOpacity(0.8);
+    final effectiveHighlightColor =
+        highlightColor ?? theme.colorScheme.surface.withOpacity(0.8);
 
     return Shimmer.fromColors(
       baseColor: effectiveBaseColor,
       highlightColor: effectiveHighlightColor,
       period: duration,
       direction: direction,
-      enabled: enabled,
+      // Skeleton sweep steps aside when the OS requests reduced motion.
+      enabled: enabled && !useReducedMotion(context),
       child: Container(
         width: width,
         height: height,
@@ -174,7 +178,7 @@ class ShimmerCard extends StatelessWidget {
     this.linesOfText = 3,
     this.showActionButton = true,
     this.padding,
-    this.borderRadius = 12,
+    this.borderRadius = AppTheme.radiusSm,
     this.baseColor,
     this.highlightColor,
   });
@@ -185,7 +189,7 @@ class ShimmerCard extends StatelessWidget {
 
     return Container(
       width: width,
-      padding: padding ?? const EdgeInsets.all(16),
+      padding: padding ?? const EdgeInsets.all(AppTheme.cardPadding),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(borderRadius),
@@ -199,7 +203,7 @@ class ShimmerCard extends StatelessWidget {
               baseColor: baseColor,
               highlightColor: highlightColor,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTheme.spaceMd),
           ],
           Expanded(
             child: Column(
@@ -212,7 +216,7 @@ class ShimmerCard extends StatelessWidget {
                   baseColor: baseColor,
                   highlightColor: highlightColor,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppTheme.spaceSm),
                 // Text line placeholders
                 ...List.generate(
                   linesOfText,
@@ -280,13 +284,13 @@ class ShimmerList extends StatelessWidget {
     this.linesOfText = 2,
     this.showActionButton = false,
     this.padding,
-    this.spacing = 8,
+    this.spacing = AppTheme.spaceSm,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
-      padding: padding ?? const EdgeInsets.all(16),
+      padding: padding ?? const EdgeInsets.all(AppTheme.cardPadding),
       itemCount: itemCount,
       separatorBuilder: (context, index) => SizedBox(height: spacing),
       itemBuilder: (context, index) {
@@ -336,8 +340,8 @@ class ShimmerGrid extends StatelessWidget {
     required this.crossAxisCount,
     required this.itemCount,
     this.childAspectRatio = 1.0,
-    this.crossAxisSpacing = 8,
-    this.mainAxisSpacing = 8,
+    this.crossAxisSpacing = AppTheme.spaceSm,
+    this.mainAxisSpacing = AppTheme.spaceSm,
     this.padding,
     this.circularItems = false,
   });
@@ -345,7 +349,7 @@ class ShimmerGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
-      padding: padding ?? const EdgeInsets.all(16),
+      padding: padding ?? const EdgeInsets.all(AppTheme.cardPadding),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: crossAxisCount,
         childAspectRatio: childAspectRatio,

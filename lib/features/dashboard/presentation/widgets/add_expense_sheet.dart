@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
@@ -707,6 +709,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     final accounts =
         ref.watch(selectableAccountsProvider).value ?? const <AccountData>[];
@@ -742,23 +745,11 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
       child: Container(
         height: MediaQuery.of(context).size.height * 0.85,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              theme.colorScheme.surface,
-              theme.colorScheme.surfaceContainerLowest,
-            ],
+          color: theme.colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppTheme.radiusLg),
           ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.15),
-              blurRadius: 20,
-              spreadRadius: 0,
-              offset: const Offset(0, -5),
-            ),
-          ],
+          boxShadow: AppTheme.shadowSubtle,
         ),
         child: Column(
           children: [
@@ -771,16 +762,33 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                 color: theme.colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(2),
               ),
-            ).animate().fadeIn(duration: 200.ms).slideY(begin: -0.3, end: 0),
+            )
+                .animate()
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 200))
+                .slideY(
+                    begin: -0.3,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
 
             // Header
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.screenPadding),
               child: Row(
                 children: [
-                  Icon(
-                    _isEditMode ? Icons.edit : Icons.remove_circle,
-                    color: Colors.red,
+                  Container(
+                    width: AppTheme.touchTargetMin,
+                    height: AppTheme.touchTargetMin,
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                    ),
+                    child: Icon(
+                      _isEditMode ? Icons.edit : Icons.remove_circle,
+                      color: Colors.red,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -797,18 +805,25 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                 ],
               ),
             )
-                .animate(delay: 50.ms)
-                .fadeIn(duration: 250.ms)
-                .slideY(begin: -0.2, end: 0),
+                .animate(delay: Duration(milliseconds: reduceMotion ? 0 : 50))
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 250))
+                .slideY(
+                    begin: -0.2,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
 
-            const Divider().animate(delay: 100.ms).fadeIn(duration: 200.ms),
+            const Divider()
+                .animate(delay: Duration(milliseconds: reduceMotion ? 0 : 100))
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 200)),
 
             // Form
             Expanded(
               child: Form(
                 key: _formKey,
                 child: ListView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppTheme.screenPadding),
                   children: [
                     // Amount
                     TextFormField(
@@ -836,9 +851,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         return null;
                       },
                     )
-                        .animate(delay: 150.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 150))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Currency of the entered amount (reports convert to UGX)
@@ -885,9 +908,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         return null;
                       },
                     )
-                        .animate(delay: 200.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 200))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Date Picker
@@ -912,9 +943,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         child: Text(_formatDate(_selectedDate)),
                       ),
                     )
-                        .animate(delay: 250.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 250))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Live category list (enum fallback when empty/inactive).
@@ -933,9 +972,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         _selectedSubcategory = null;
                       }),
                     )
-                        .animate(delay: 300.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Subcategory Dropdown (DB children, else legacy map)
@@ -952,9 +999,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                           setState(() => _selectedSubcategory = value);
                         },
                       )
-                          .animate(delay: 350.ms)
-                          .fadeIn(duration: 300.ms)
-                          .slideY(begin: 0.1, end: 0),
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 350))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300))
+                          .slideY(
+                              begin: 0.1,
+                              end: 0,
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                     if (subItems.isNotEmpty) const SizedBox(height: 16),
 
                     // Payment Method Dropdown
@@ -977,9 +1032,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         }
                       },
                     )
-                        .animate(delay: 400.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 400))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Vendor
@@ -992,9 +1055,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         prefixIcon: Icon(Icons.store),
                       ),
                     )
-                        .animate(delay: 450.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 450))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Location
@@ -1007,9 +1078,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         prefixIcon: Icon(Icons.location_on),
                       ),
                     )
-                        .animate(delay: 500.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 500))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Planned Toggle
@@ -1022,9 +1101,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         setState(() => _isPlanned = value);
                       },
                     )
-                        .animate(delay: 550.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 550))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 8),
 
                     // Recurring Toggle
@@ -1037,9 +1124,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         setState(() => _isRecurring = value);
                       },
                     )
-                        .animate(delay: 600.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 600))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     if (_isRecurring) ...[
                       const SizedBox(height: 16),
                       DropdownButtonFormField<int>(
@@ -1060,9 +1155,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                           setState(() => _recurringDay = value);
                         },
                       )
-                          .animate(delay: 650.ms)
-                          .fadeIn(duration: 300.ms)
-                          .slideY(begin: 0.1, end: 0),
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 650))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300))
+                          .slideY(
+                              begin: 0.1,
+                              end: 0,
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                     ],
                     const SizedBox(height: 16),
 
@@ -1144,9 +1247,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         prefixIcon: Icon(Icons.note),
                       ),
                     )
-                        .animate(delay: 700.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 700))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Cross-cutting tags (v10) — also written as link rows.
@@ -1173,9 +1284,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         ),
                       ],
                     )
-                        .animate(delay: 750.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 750))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     if (_receiptPaths.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       SizedBox(
@@ -1231,7 +1350,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
 
             // Save Button
             Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppTheme.screenPadding),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1267,9 +1386,16 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                       theme.colorScheme.error.withOpacity(0.8),
                     ],
                   )
-                      .animate(delay: 800.ms)
-                      .fadeIn(duration: 300.ms)
-                      .slideY(begin: 0.2, end: 0),
+                      .animate(
+                          delay: Duration(milliseconds: reduceMotion ? 0 : 800))
+                      .fadeIn(
+                          duration:
+                              Duration(milliseconds: reduceMotion ? 0 : 300))
+                      .slideY(
+                          begin: 0.2,
+                          end: 0,
+                          duration:
+                              Duration(milliseconds: reduceMotion ? 0 : 300)),
                   if (_isEditMode) ...[
                     const SizedBox(height: 12),
                     GradientButton(
@@ -1278,9 +1404,17 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                       icon: Icons.delete,
                       gradientColors: [Colors.red, Colors.red.withOpacity(0.8)],
                     )
-                        .animate(delay: 850.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.2, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 850))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.2,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                   ],
                 ],
               ),

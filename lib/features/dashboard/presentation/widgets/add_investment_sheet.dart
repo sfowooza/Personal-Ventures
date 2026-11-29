@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' as drift;
@@ -254,6 +256,7 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     final isEditing = widget.investment != null;
 
@@ -263,23 +266,11 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
       child: Container(
         height: MediaQuery.of(context).size.height * 0.85,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              theme.colorScheme.surface,
-              theme.colorScheme.surfaceContainerLowest,
-            ],
+          color: theme.colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppTheme.radiusLg),
           ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.15),
-              blurRadius: 20,
-              spreadRadius: 0,
-              offset: const Offset(0, -5),
-            ),
-          ],
+          boxShadow: AppTheme.shadowSubtle,
         ),
         child: Column(
           children: [
@@ -292,16 +283,33 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                 color: theme.colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(2),
               ),
-            ).animate().fadeIn(duration: 200.ms).slideY(begin: -0.3, end: 0),
+            )
+                .animate()
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 200))
+                .slideY(
+                    begin: -0.3,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
 
             // Header
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.screenPadding),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.trending_up,
-                    color: theme.colorScheme.primary,
+                  Container(
+                    width: AppTheme.touchTargetMin,
+                    height: AppTheme.touchTargetMin,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                    ),
+                    child: Icon(
+                      Icons.trending_up,
+                      color: theme.colorScheme.primary,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -325,18 +333,25 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                 ],
               ),
             )
-                .animate(delay: 50.ms)
-                .fadeIn(duration: 250.ms)
-                .slideY(begin: -0.2, end: 0),
+                .animate(delay: Duration(milliseconds: reduceMotion ? 0 : 50))
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 250))
+                .slideY(
+                    begin: -0.2,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
 
-            const Divider().animate(delay: 100.ms).fadeIn(duration: 200.ms),
+            const Divider()
+                .animate(delay: Duration(milliseconds: reduceMotion ? 0 : 100))
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 200)),
 
             // Form
             Expanded(
               child: Form(
                 key: _formKey,
                 child: ListView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppTheme.screenPadding),
                   children: [
                     // Investment Name
                     TextFormField(
@@ -354,9 +369,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         return null;
                       },
                     )
-                        .animate(delay: 150.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 150))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Amount
@@ -385,9 +408,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         return null;
                       },
                     )
-                        .animate(delay: 200.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 200))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Start Date Picker
@@ -412,9 +443,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         child: Text(_formatDate(_startDate)),
                       ),
                     )
-                        .animate(delay: 250.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 250))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Maturity Date Picker
@@ -442,9 +481,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                             : 'Select date'),
                       ),
                     )
-                        .animate(delay: 300.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Investment Type Dropdown
@@ -467,9 +514,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         }
                       },
                     )
-                        .animate(delay: 350.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 350))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Risk Level Dropdown
@@ -492,9 +547,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         }
                       },
                     )
-                        .animate(delay: 400.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 400))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Status Dropdown
@@ -517,9 +580,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         }
                       },
                     )
-                        .animate(delay: 450.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 450))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Institution
@@ -532,9 +603,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         prefixIcon: Icon(Icons.business),
                       ),
                     )
-                        .animate(delay: 500.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 500))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Account Number
@@ -546,9 +625,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         prefixIcon: Icon(Icons.numbers),
                       ),
                     )
-                        .animate(delay: 550.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 550))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Expected Return / Interest Rate
@@ -569,9 +656,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                       ),
                       onChanged: (_) => setState(() {}),
                     )
-                        .animate(delay: 600.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 600))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 16),
 
                     // Interest Frequency
@@ -599,9 +694,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                           setState(() => _selectedInterestFrequency = value);
                         },
                       )
-                          .animate(delay: 650.ms)
-                          .fadeIn(duration: 300.ms)
-                          .slideY(begin: 0.1, end: 0),
+                          .animate(
+                              delay: Duration(
+                                  milliseconds: reduceMotion ? 0 : 650))
+                          .fadeIn(
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300))
+                          .slideY(
+                              begin: 0.1,
+                              end: 0,
+                              duration: Duration(
+                                  milliseconds: reduceMotion ? 0 : 300)),
                     if (_interestRateController.text.isNotEmpty)
                       const SizedBox(height: 16),
 
@@ -615,9 +718,17 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
                         prefixIcon: Icon(Icons.note),
                       ),
                     )
-                        .animate(delay: 700.ms)
-                        .fadeIn(duration: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 700))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300))
+                        .slideY(
+                            begin: 0.1,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 300)),
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -626,15 +737,20 @@ class _AddInvestmentSheetState extends ConsumerState<AddInvestmentSheet> {
 
             // Save Button
             Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppTheme.screenPadding),
               child: CustomButton(
                 text: isEditing ? 'Update Investment' : 'Save Investment',
                 onPressed: _saveInvestment,
                 icon: Icons.check,
               )
-                  .animate(delay: 750.ms)
-                  .fadeIn(duration: 300.ms)
-                  .slideY(begin: 0.2, end: 0),
+                  .animate(
+                      delay: Duration(milliseconds: reduceMotion ? 0 : 750))
+                  .fadeIn(
+                      duration: Duration(milliseconds: reduceMotion ? 0 : 300))
+                  .slideY(
+                      begin: 0.2,
+                      end: 0,
+                      duration: Duration(milliseconds: reduceMotion ? 0 : 300)),
             ),
           ],
         ),

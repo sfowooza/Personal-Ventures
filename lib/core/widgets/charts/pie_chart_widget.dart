@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../../animations/animation_utils.dart';
 
 class PieChartWidget extends StatefulWidget {
   final Map<String, double> data;
@@ -32,7 +33,22 @@ class _PieChartWidgetState extends State<PieChartWidget>
     _animation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
     );
-    _controller.forward();
+    // MediaQuery is not available in initState; defer to didChangeDependencies.
+  }
+
+  bool _animationStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_animationStarted) return;
+    _animationStarted = true;
+    // Reduced motion: show the final slices immediately.
+    if (useReducedMotion(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
   }
 
   @override
@@ -82,7 +98,9 @@ class _PieChartWidgetState extends State<PieChartWidget>
                 return PieChartSectionData(
                   color: color,
                   value: value * _animation.value,
-                  title: _animation.value > 0.8 ? '${percentage.toStringAsFixed(1)}%' : '',
+                  title: _animation.value > 0.8
+                      ? '${percentage.toStringAsFixed(1)}%'
+                      : '',
                   radius: 55,
                   titleStyle: TextStyle(
                     fontSize: 11,
@@ -140,7 +158,7 @@ class _Badge extends StatelessWidget {
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.5),
+            color: color.withOpacity(0.2),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),

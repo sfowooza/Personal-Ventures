@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../animations/animation_utils.dart';
+import '../theme/app_theme.dart';
 
 /// A glassmorphism card with blur backdrop, gradient border, and animated opacity.
 ///
@@ -56,7 +58,7 @@ class GlassCard extends StatefulWidget {
       Color(0xFFA78BFA),
     ],
     this.opacity = 0.7,
-    this.borderRadius = 16,
+    this.borderRadius = AppTheme.radiusMd,
     this.blurSigma = 10,
     this.width,
     this.height,
@@ -73,6 +75,7 @@ class GlassCard extends StatefulWidget {
 class _GlassCardState extends State<GlassCard> {
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = useReducedMotion(context);
     return MouseRegion(
       onEnter: (_) => setState(() {}),
       onExit: (_) => setState(() {}),
@@ -92,7 +95,7 @@ class _GlassCardState extends State<GlassCard> {
           ),
           border: widget.showBorder
               ? Border.all(
-                  color: widget.gradientColors.first.withOpacity(0.3),
+                  color: widget.gradientColors.first.withOpacity(0.18),
                   width: widget.borderWidth,
                 )
               : null,
@@ -100,7 +103,8 @@ class _GlassCardState extends State<GlassCard> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(widget.borderRadius),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: widget.blurSigma, sigmaY: widget.blurSigma),
+            filter: ImageFilter.blur(
+                sigmaX: widget.blurSigma, sigmaY: widget.blurSigma),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -113,11 +117,14 @@ class _GlassCardState extends State<GlassCard> {
                   end: Alignment.bottomRight,
                 ),
               ),
-              padding: widget.padding ?? const EdgeInsets.all(16),
-              child: widget.child.animate().fade(
-                duration: widget.animationDuration,
-                curve: Curves.easeInOut,
-              ),
+              padding:
+                  widget.padding ?? const EdgeInsets.all(AppTheme.cardPadding),
+              child: reduceMotion
+                  ? widget.child
+                  : widget.child.animate().fade(
+                        duration: widget.animationDuration,
+                        curve: Curves.easeInOut,
+                      ),
             ),
           ),
         ),
@@ -166,7 +173,7 @@ class GlassCardWithGradientBorder extends StatelessWidget {
       Color(0xFFA78BFA),
     ],
     this.opacity = 0.7,
-    this.borderRadius = 16,
+    this.borderRadius = AppTheme.radiusMd,
     this.blurSigma = 10,
     this.width,
     this.height,
@@ -176,6 +183,7 @@ class GlassCardWithGradientBorder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = useReducedMotion(context);
     final gradient = LinearGradient(
       colors: gradientColors,
       begin: Alignment.topLeft,
@@ -214,9 +222,9 @@ class GlassCardWithGradientBorder extends StatelessWidget {
           ),
         ],
       ).animate().fade(
-        duration: animationDuration,
-        curve: Curves.easeInOut,
-      ),
+            duration: reduceMotion ? Duration.zero : animationDuration,
+            curve: Curves.easeInOut,
+          ),
     );
   }
 }

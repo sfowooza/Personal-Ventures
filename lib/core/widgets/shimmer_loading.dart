@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
+import '../animations/animation_utils.dart';
+import '../theme/app_theme.dart';
 
 /// Shimmer loading widget for skeleton screens
 class ShimmerLoading extends StatelessWidget {
@@ -21,18 +23,22 @@ class ShimmerLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final defaultBaseColor = baseColor ?? theme.colorScheme.surfaceContainerHighest;
+    final defaultBaseColor =
+        baseColor ?? theme.colorScheme.surfaceContainerHighest;
     final defaultHighlightColor = highlightColor ?? theme.colorScheme.surface;
 
     return Shimmer.fromColors(
       baseColor: defaultBaseColor,
       highlightColor: defaultHighlightColor,
+      // The skeleton sweep steps aside when the OS requests reduced motion.
+      enabled: !useReducedMotion(context),
       child: Container(
         width: width,
         height: height,
         decoration: BoxDecoration(
           color: defaultBaseColor,
-          borderRadius: borderRadius ?? BorderRadius.circular(8),
+          borderRadius:
+              borderRadius ?? BorderRadius.circular(AppTheme.radiusXs),
         ),
       ),
     );
@@ -59,12 +65,14 @@ class SkeletonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final defaultPadding = padding ?? const EdgeInsets.all(16);
+    final defaultPadding =
+        padding ?? const EdgeInsets.all(AppTheme.cardPadding);
 
     return Card(
-      elevation: 2,
+      elevation: AppTheme.elevationNone,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        side: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
       ),
       child: Container(
         width: width,
@@ -136,7 +144,10 @@ class SkeletonListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.screenPadding,
+        vertical: AppTheme.spaceSm,
+      ),
       child: Row(
         children: [
           if (showLeading) ...[
@@ -208,7 +219,8 @@ class ShimmerProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final defaultProgressColor = progressColor ?? theme.colorScheme.primary;
-    final defaultBackgroundColor = backgroundColor ?? theme.colorScheme.surfaceContainerHighest;
+    final defaultBackgroundColor =
+        backgroundColor ?? theme.colorScheme.surfaceContainerHighest;
 
     return SizedBox(
       width: size,
@@ -227,6 +239,7 @@ class ShimmerProgress extends StatelessWidget {
           Shimmer.fromColors(
             baseColor: defaultProgressColor.withOpacity(0.6),
             highlightColor: defaultProgressColor,
+            enabled: !useReducedMotion(context),
             child: CircularProgressIndicator(
               value: progress,
               strokeWidth: 8,

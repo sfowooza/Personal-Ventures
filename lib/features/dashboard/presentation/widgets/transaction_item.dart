@@ -1,6 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -48,6 +50,7 @@ class TransactionItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     final splitCategories = _splitCategoryCount(ref);
 
@@ -65,7 +68,7 @@ class TransactionItem extends ConsumerWidget {
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
           color: AppColors.primaryRed,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         ),
         child: const Icon(
           Icons.delete,
@@ -73,16 +76,16 @@ class TransactionItem extends ConsumerWidget {
         ),
       ),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
+        margin: const EdgeInsets.only(bottom: AppTheme.spaceSm),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           border: Border.all(
             color: theme.colorScheme.primary.withOpacity(0.1),
             width: 1,
           ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
             child: Container(
@@ -98,9 +101,9 @@ class TransactionItem extends ConsumerWidget {
               ),
               child: InkWell(
                 onTap: () => _showDetails(context, ref),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppTheme.cardPadding),
                   child: Row(
                     children: [
                       // Icon
@@ -111,7 +114,8 @@ class TransactionItem extends ConsumerWidget {
                           color: isIncoming
                               ? AppColors.secondaryGreen.withOpacity(0.1)
                               : AppColors.primaryRed.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSm),
                         ),
                         child: Icon(
                           isIncoming
@@ -122,7 +126,7 @@ class TransactionItem extends ConsumerWidget {
                               : AppColors.primaryRed,
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppTheme.cardPadding),
 
                       // Details
                       Expanded(
@@ -148,7 +152,8 @@ class TransactionItem extends ConsumerWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(
+                                        AppTheme.radiusXs),
                                   ),
                                   child: Text(
                                     _formatCategory(category),
@@ -157,7 +162,7 @@ class TransactionItem extends ConsumerWidget {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppTheme.spaceSm),
                                 // Time
                                 Icon(
                                   Icons.access_time,
@@ -213,8 +218,16 @@ class TransactionItem extends ConsumerWidget {
             ),
           ),
         ),
-      ).animate().fadeIn(duration: 300.ms, curve: Curves.easeOutCubic).slideX(
-          begin: -0.2, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
+      )
+          .animate()
+          .fadeIn(
+              duration: Duration(milliseconds: reduceMotion ? 0 : 300),
+              curve: Curves.easeOutCubic)
+          .slideX(
+              begin: -0.2,
+              end: 0,
+              duration: Duration(milliseconds: reduceMotion ? 0 : 300),
+              curve: Curves.easeOutCubic),
     );
   }
 
@@ -310,9 +323,10 @@ class TransactionItem extends ConsumerWidget {
       builder: (context) => Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppTheme.radiusLg)),
         ),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppTheme.screenPadding),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -338,7 +352,7 @@ class TransactionItem extends ConsumerWidget {
                         : AppColors.primaryRed,
                   ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTheme.spaceSm),
 
             // Type badge
             Container(
@@ -347,7 +361,7 @@ class TransactionItem extends ConsumerWidget {
                 color: isIncoming
                     ? AppColors.secondaryGreen.withOpacity(0.1)
                     : AppColors.primaryRed.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppTheme.radiusLg),
               ),
               child: Text(
                 isIncoming ? 'Income' : 'Expense',
@@ -359,7 +373,7 @@ class TransactionItem extends ConsumerWidget {
                     ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppTheme.screenPadding),
 
             // Details
             _DetailRow(
@@ -389,7 +403,7 @@ class TransactionItem extends ConsumerWidget {
               value: DateFormat('HH:mm').format(date),
             ),
 
-            const SizedBox(height: 32),
+            const SizedBox(height: AppTheme.spaceXxl),
 
             // Delete button
             SizedBox(
@@ -407,7 +421,8 @@ class TransactionItem extends ConsumerWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryRed,
                   foregroundColor: AppColors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                      vertical: AppTheme.cardPadding),
                 ),
               ),
             ),
@@ -432,7 +447,7 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceSm),
       child: Row(
         children: [
           Icon(
@@ -440,14 +455,14 @@ class _DetailRow extends StatelessWidget {
             size: 20,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppTheme.spaceMd),
           Text(
             '$label:',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppTheme.spaceSm),
           Expanded(
             child: Text(
               value,

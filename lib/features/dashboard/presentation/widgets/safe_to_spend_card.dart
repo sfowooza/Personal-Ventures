@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:widget_and_text_animator/widget_and_text_animator.dart';
@@ -77,13 +79,14 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     // Listen for entity context changes to reload data
     ref.listen(entityContextProvider, (_, __) => _loadData());
 
     if (_isLoading) {
       return Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppTheme.cardPadding),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -93,7 +96,7 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
               theme.colorScheme.tertiary.withOpacity(0.7),
             ],
           ),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,7 +131,9 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
             ),
           ],
         ),
-      ).animate().fadeIn(duration: 400.ms);
+      )
+          .animate()
+          .fadeIn(duration: Duration(milliseconds: reduceMotion ? 0 : 400));
     }
 
     if (_result == null) return const SizedBox.shrink();
@@ -138,7 +143,7 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
     final amountColor = canSpend ? Colors.white : Colors.white.withOpacity(0.7);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppTheme.cardPadding),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -153,15 +158,15 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
                   AppColors.primaryPurple.withOpacity(0.7),
                 ],
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
         boxShadow: [
           BoxShadow(
             color: (canSpend
                     ? theme.colorScheme.tertiary
                     : AppColors.primaryPurple)
-                .withOpacity(0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
+                .withOpacity(0.12),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -197,7 +202,7 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXs),
                 ),
                 child: Text(
                   '${r.daysRemainingInMonth} days left',
@@ -220,10 +225,12 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
             ),
           )
               .animate()
-              .fadeIn(duration: 600.ms, curve: Curves.easeOutCubic)
+              .fadeIn(
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                  curve: Curves.easeOutCubic)
               .scale(
-                delay: 200.ms,
-                duration: 500.ms,
+                delay: Duration(milliseconds: reduceMotion ? 0 : 200),
+                duration: Duration(milliseconds: reduceMotion ? 0 : 500),
                 curve: Curves.easeOutCubic,
               ),
 
@@ -267,13 +274,18 @@ class _SafeToSpendCardState extends ConsumerState<SafeToSpendCard> {
       ),
     )
         .animate()
-        .fadeIn(duration: 600.ms, curve: Curves.easeOutCubic)
+        .fadeIn(
+            duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+            curve: Curves.easeOutCubic)
         .slideY(
-            begin: 0.2, end: 0, duration: 600.ms, curve: Curves.easeOutCubic)
+            begin: 0.2,
+            end: 0,
+            duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+            curve: Curves.easeOutCubic)
         .scale(
             begin: const Offset(0.97, 0.97),
             end: const Offset(1.0, 1.0),
-            duration: 600.ms,
+            duration: Duration(milliseconds: reduceMotion ? 0 : 600),
             curve: Curves.easeOutCubic);
   }
 

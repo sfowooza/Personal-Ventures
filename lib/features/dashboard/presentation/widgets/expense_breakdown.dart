@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:widget_and_text_animator/widget_and_text_animator.dart';
@@ -14,50 +15,33 @@ class ExpenseBreakdown extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     final dashboardAsync = ref.watch(dashboardNotifierProvider);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppTheme.cardPadding),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
         border: Border.all(
           color: core_colors.AppColors.expenseColor.withOpacity(0.15),
           width: 1,
         ),
+        boxShadow: AppTheme.shadowSubtle,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  theme.colorScheme.surface.withOpacity(0.75),
-                  theme.colorScheme.surface.withOpacity(0.45),
-                ],
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           // Header
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                width: AppTheme.touchTargetMin,
+                height: AppTheme.touchTargetMin,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      core_colors.AppColors.expenseColor.withOpacity(0.15),
-                      core_colors.AppColors.expenseColor.withOpacity(0.08),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
+                  color: core_colors.AppColors.expenseColor.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 ),
                 child: Icon(
                   Icons.pie_chart,
@@ -65,7 +49,7 @@ class ExpenseBreakdown extends ConsumerWidget {
                   color: core_colors.AppColors.expenseColor,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppTheme.spaceLg),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,25 +62,34 @@ class ExpenseBreakdown extends ConsumerWidget {
                       ),
                       characterDelay: const Duration(milliseconds: 20),
                       style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
-                          ),
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'By category',
                       style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
-          ).animate().fadeIn(duration: 400.ms, curve: Curves.easeOutCubic).slideX(begin: -0.3, end: 0, duration: 400.ms, curve: Curves.easeOutCubic),
+          )
+              .animate()
+              .fadeIn(
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+                  curve: Curves.easeOutCubic)
+              .slideX(
+                  begin: -0.3,
+                  end: 0,
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+                  curve: Curves.easeOutCubic),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.screenPadding),
 
           // Content
           dashboardAsync.when(
@@ -114,7 +107,8 @@ class ExpenseBreakdown extends ConsumerWidget {
                 chartColors[categoryName] = _getColorForCategory(entry.key);
               }
 
-              final totalExpenses = data.categoryBreakdown.values.reduce((a, b) => a + b);
+              final totalExpenses =
+                  data.categoryBreakdown.values.reduce((a, b) => a + b);
 
               return Column(
                 children: [
@@ -124,22 +118,44 @@ class ExpenseBreakdown extends ConsumerWidget {
                     child: PieChartWidget(
                       data: chartData,
                       colors: chartColors,
-                      centerText: CurrencyFormatter.formatCompact(totalExpenses),
-                    ).animate().fadeIn(delay: 200.ms, duration: 500.ms, curve: Curves.easeOutCubic).scale(
+                      centerText:
+                          CurrencyFormatter.formatCompact(totalExpenses),
+                    )
+                        .animate()
+                        .fadeIn(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 200),
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 500),
+                            curve: Curves.easeOutCubic)
+                        .scale(
                           begin: const Offset(0.85, 0.85),
                           end: const Offset(1.0, 1.0),
-                          duration: 500.ms,
+                          duration:
+                              Duration(milliseconds: reduceMotion ? 0 : 500),
                           curve: Curves.easeOutCubic,
                         ),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppTheme.screenPadding),
 
                   // Category list
-                  ..._buildCategoryList(data.categoryBreakdown, totalExpenses, theme)
-                      .animate(interval: 60.ms)
-                      .fadeIn(delay: 400.ms, duration: 400.ms, curve: Curves.easeOutCubic)
-                      .slideX(begin: -0.2, end: 0, duration: 400.ms, curve: Curves.easeOutCubic),
+                  ..._buildCategoryList(
+                          data.categoryBreakdown, totalExpenses, theme)
+                      .animate(
+                          interval:
+                              Duration(milliseconds: reduceMotion ? 0 : 60))
+                      .fadeIn(
+                          delay: Duration(milliseconds: reduceMotion ? 0 : 400),
+                          duration:
+                              Duration(milliseconds: reduceMotion ? 0 : 400),
+                          curve: Curves.easeOutCubic)
+                      .slideX(
+                          begin: -0.2,
+                          end: 0,
+                          duration:
+                              Duration(milliseconds: reduceMotion ? 0 : 400),
+                          curve: Curves.easeOutCubic),
                 ],
               );
             },
@@ -165,12 +181,12 @@ class ExpenseBreakdown extends ConsumerWidget {
                       size: 48,
                       color: theme.colorScheme.error,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppTheme.spaceMd),
                     Text(
                       'Failed to load breakdown',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.error,
-                          ),
+                        color: theme.colorScheme.error,
+                      ),
                     ),
                   ],
                 ),
@@ -179,10 +195,7 @@ class ExpenseBreakdown extends ConsumerWidget {
           ),
         ],
       ),
-    ),
-  ),
-),
-);
+    );
   }
 
   Widget _buildEmptyState(ThemeData theme) {
@@ -197,12 +210,12 @@ class ExpenseBreakdown extends ConsumerWidget {
               size: 48,
               color: theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTheme.spaceMd),
             Text(
               'No expenses yet',
               style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -229,16 +242,12 @@ class ExpenseBreakdown extends ConsumerWidget {
       final color = _getColorForCategory(category);
 
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.spaceMd, vertical: AppTheme.spaceSm),
+        margin: const EdgeInsets.only(bottom: AppTheme.spaceSm),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              color.withOpacity(0.08),
-              color.withOpacity(0.04),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(12),
+          color: color.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           border: Border.all(
             color: color.withOpacity(0.2),
             width: 1,
@@ -250,20 +259,11 @@ class ExpenseBreakdown extends ConsumerWidget {
               width: 16,
               height: 16,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [color, color.withOpacity(0.7)],
-                ),
+                color: color,
                 shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withOpacity(0.3),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppTheme.spaceLg),
             Expanded(
               child: Row(
                 children: [
@@ -272,13 +272,13 @@ class ExpenseBreakdown extends ConsumerWidget {
                     size: 18,
                     color: color,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppTheme.spaceSm),
                   Expanded(
                     child: Text(
                       category.displayName,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -287,21 +287,17 @@ class ExpenseBreakdown extends ConsumerWidget {
             Text(
               CurrencyFormatter.format(amount),
               style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTheme.spaceMd),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.spaceSm, vertical: 5),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    color.withOpacity(0.2),
-                    color.withOpacity(0.1),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(10),
+                color: color.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 border: Border.all(
                   color: color.withOpacity(0.3),
                   width: 1,
@@ -310,9 +306,9 @@ class ExpenseBreakdown extends ConsumerWidget {
               child: Text(
                 '${percentage.toStringAsFixed(1)}%',
                 style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
               ),
             ),
           ],

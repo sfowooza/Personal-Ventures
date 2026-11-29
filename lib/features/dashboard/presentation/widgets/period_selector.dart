@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/constants/text_styles.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../providers/period_filter_provider.dart';
@@ -22,44 +24,32 @@ class PeriodSelector extends ConsumerWidget {
     final notifier = ref.read(periodFilterNotifierProvider.notifier);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.spaceMd,
+        vertical: AppTheme.spaceSm,
+      ),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         border: Border.all(
           color: theme.colorScheme.primary.withOpacity(0.15),
           width: 1,
         ),
+        boxShadow: AppTheme.shadowSubtle,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  theme.colorScheme.surface.withOpacity(0.8),
-                  theme.colorScheme.surface.withOpacity(0.5),
-                ],
-              ),
-            ),
-            child: Column(
-              children: _buildPeriodContent(theme, periodState, notifier),
-            ),
-          ),
-        ),
+      child: Column(
+        children: _buildPeriodContent(context, theme, periodState, notifier),
       ),
     );
   }
 
   List<Widget> _buildPeriodContent(
+    BuildContext context,
     ThemeData theme,
     PeriodFilterState periodState,
     PeriodFilterNotifier notifier,
   ) {
+    final reduceMotion = useReducedMotion(context);
     return [
       // Granularity chips
       Row(
@@ -67,24 +57,32 @@ class PeriodSelector extends ConsumerWidget {
           final selected = periodState.period == p;
           return Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
+              padding: const EdgeInsets.symmetric(horizontal: AppTheme.spaceXs),
               child: ChoiceChip(
                 label: Center(child: Text(p.displayName)),
                 selected: selected,
                 onSelected: (_) => notifier.setPeriod(p),
                 selectedColor: theme.colorScheme.primary,
-                labelStyle: TextStyle(
-                  color: selected ? Colors.white : theme.colorScheme.onSurfaceVariant,
+                labelStyle: AppTextStyles.label(context).copyWith(
+                  color: selected
+                      ? Colors.white
+                      : theme.colorScheme.onSurfaceVariant,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  fontSize: 12,
                 ),
-                visualDensity: VisualDensity.compact,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  side: BorderSide(
+                    color: selected
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.outlineVariant,
+                  ),
+                ),
               ),
             ),
           );
         }).toList(),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppTheme.spaceSm),
       // Prev / Label / Next row
       Row(
         children: [
@@ -92,7 +90,6 @@ class PeriodSelector extends ConsumerWidget {
             icon: const Icon(Icons.chevron_left, size: 22),
             onPressed: notifier.previous,
             tooltip: 'Previous ${periodState.period.displayName}',
-            visualDensity: VisualDensity.compact,
             color: theme.colorScheme.onSurfaceVariant,
           ),
           Expanded(
@@ -104,14 +101,14 @@ class PeriodSelector extends ConsumerWidget {
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
-              ).animate().fadeIn(duration: 200.ms),
+              ).animate().fadeIn(
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 200)),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.chevron_right, size: 22),
             onPressed: notifier.next,
             tooltip: 'Next ${periodState.period.displayName}',
-            visualDensity: VisualDensity.compact,
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ],
@@ -122,10 +119,12 @@ class PeriodSelector extends ConsumerWidget {
           child: TextButton.icon(
             onPressed: notifier.resetToNow,
             icon: const Icon(Icons.today, size: 16),
-            label: const Text('Today', style: TextStyle(fontSize: 12)),
+            label: Text('Today', style: AppTextStyles.label(context)),
             style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spaceMd,
+                vertical: AppTheme.spaceXs,
+              ),
             ),
           ),
         ),

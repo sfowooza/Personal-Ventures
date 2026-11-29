@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:widget_and_text_animator/widget_and_text_animator.dart';
@@ -18,183 +19,164 @@ class RecentTransactions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     final dashboardAsync = ref.watch(dashboardNotifierProvider);
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
         border: Border.all(
           color: theme.colorScheme.primary.withOpacity(0.15),
           width: 1,
         ),
+        boxShadow: AppTheme.shadowSubtle,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  theme.colorScheme.surface.withOpacity(0.75),
-                  theme.colorScheme.surface.withOpacity(0.45),
-                ],
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header — fade-in on load
+          Padding(
+            padding: const EdgeInsets.all(AppTheme.cardPadding),
+            child: Row(
               children: [
-                // Header — fade-in on load
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
+                Container(
+                  width: AppTheme.touchTargetMin,
+                  height: AppTheme.touchTargetMin,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                  ),
+                  child: Icon(
+                    Icons.receipt_long,
+                    size: 22,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: AppTheme.spaceLg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              theme.colorScheme.primaryContainer,
-                              theme.colorScheme.primaryContainer
-                                  .withOpacity(0.7),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(14),
+                      TextAnimator(
+                        'Recent Transactions',
+                        incomingEffect:
+                            WidgetTransitionEffects.incomingSlideInFromLeft(
+                          duration: const Duration(milliseconds: 500),
                         ),
-                        child: Icon(
-                          Icons.receipt_long,
-                          size: 22,
-                          color: theme.colorScheme.primary,
+                        characterDelay: const Duration(milliseconds: 20),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextAnimator(
-                              'Recent Transactions',
-                              incomingEffect: WidgetTransitionEffects
-                                  .incomingSlideInFromLeft(
-                                duration: const Duration(milliseconds: 500),
-                              ),
-                              characterDelay: const Duration(milliseconds: 20),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Latest activity',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () {
-                          NavigatorExtension.pushSlideRight(
-                            context,
-                            const TransactionsScreen(),
-                          );
-                        },
-                        icon: const Icon(Icons.arrow_forward, size: 16),
-                        label: const Text('See all'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: theme.colorScheme.primary,
-                          textStyle:
-                              const TextStyle(fontWeight: FontWeight.w600),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Latest activity',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
-                  )
-                      .animate()
-                      .fadeIn(duration: 400.ms, curve: Curves.easeOutCubic)
-                      .slideX(
-                          begin: -0.3,
-                          end: 0,
-                          duration: 400.ms,
-                          curve: Curves.easeOutCubic),
+                  ),
                 ),
-
-                // Transaction list
-                dashboardAsync.when(
-                  data: (data) {
-                    if (data.recentTransactions.isEmpty) {
-                      return _buildEmptyState(theme, context);
-                    }
-
-                    return Column(
-                      children: [
-                        ...data.recentTransactions
-                            .take(5)
-                            .toList()
-                            .asMap()
-                            .entries
-                            .map((entry) {
-                          final index = entry.key;
-                          final transaction = entry.value;
-                          return _TransactionListItem(
-                            transaction: transaction,
-                            index: index,
-                          );
-                        }),
-                        const SizedBox(height: 8),
-                      ],
+                TextButton.icon(
+                  onPressed: () {
+                    NavigatorExtension.pushSlideRight(
+                      context,
+                      const TransactionsScreen(),
                     );
                   },
-                  loading: () => Padding(
-                    padding: const EdgeInsets.all(40),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          theme.colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  error: (_, __) => Padding(
-                    padding: const EdgeInsets.all(40),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            size: 48,
-                            color: theme.colorScheme.error,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Failed to load transactions',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.error,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  icon: const Icon(Icons.arrow_forward, size: 16),
+                  label: const Text('See all'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.primary,
+                    textStyle: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
+            )
+                .animate()
+                .fadeIn(
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+                    curve: Curves.easeOutCubic)
+                .slideX(
+                    begin: -0.3,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+                    curve: Curves.easeOutCubic),
+          ),
+
+          // Transaction list
+          dashboardAsync.when(
+            data: (data) {
+              if (data.recentTransactions.isEmpty) {
+                return _buildEmptyState(theme, context);
+              }
+
+              return Column(
+                children: [
+                  ...data.recentTransactions
+                      .take(5)
+                      .toList()
+                      .asMap()
+                      .entries
+                      .map((entry) {
+                    final index = entry.key;
+                    final transaction = entry.value;
+                    return _TransactionListItem(
+                      transaction: transaction,
+                      index: index,
+                    );
+                  }),
+                  const SizedBox(height: AppTheme.spaceSm),
+                ],
+              );
+            },
+            loading: () => Padding(
+              padding: const EdgeInsets.all(AppTheme.spaceXxl),
+              child: Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+            ),
+            error: (_, __) => Padding(
+              padding: const EdgeInsets.all(AppTheme.spaceXxl),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: theme.colorScheme.error,
+                    ),
+                    const SizedBox(height: AppTheme.spaceMd),
+                    Text(
+                      'Failed to load transactions',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildEmptyState(ThemeData theme, BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(40),
+      padding: const EdgeInsets.all(AppTheme.spaceXxl),
       child: Center(
         child: Column(
           children: [
@@ -203,14 +185,14 @@ class RecentTransactions extends ConsumerWidget {
               size: 48,
               color: theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTheme.spaceMd),
             Text(
               'No transactions yet',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTheme.spaceSm),
             TextButton.icon(
               onPressed: () {
                 NavigatorExtension.pushSlideRight(
@@ -306,6 +288,7 @@ class _TransactionListItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final reduceMotion = useReducedMotion(context);
     final isCredit = transaction.type == 'income';
     final color =
         isCredit ? theme.colorScheme.primary : theme.colorScheme.error;
@@ -330,7 +313,7 @@ class _TransactionListItem extends ConsumerWidget {
             foregroundColor: theme.colorScheme.primary,
             icon: Icons.edit,
             label: 'Edit',
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           ),
           SlidableAction(
             onPressed: (_) => _deleteTransaction(context, ref),
@@ -338,21 +321,18 @@ class _TransactionListItem extends ConsumerWidget {
             foregroundColor: theme.colorScheme.error,
             icon: Icons.delete,
             label: 'Delete',
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           ),
         ],
       ),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        margin: const EdgeInsets.symmetric(
+            horizontal: AppTheme.spaceMd, vertical: AppTheme.spaceSm),
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.cardPadding, vertical: AppTheme.spaceMd),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              color.withOpacity(0.05),
-              color.withOpacity(0.02),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(16),
+          color: color.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(
             color: color.withOpacity(0.15),
             width: 1,
@@ -365,13 +345,8 @@ class _TransactionListItem extends ConsumerWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    color.withOpacity(0.15),
-                    color.withOpacity(0.08),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(12),
+                color: color.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               ),
               child: Icon(
                 _getIconForTransaction(transaction),
@@ -380,7 +355,7 @@ class _TransactionListItem extends ConsumerWidget {
               ),
             ),
 
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTheme.spaceMd),
 
             // Details — Expanded prevents right overflow
             Expanded(
@@ -401,7 +376,7 @@ class _TransactionListItem extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppTheme.spaceSm),
                       // Income / Expense badge
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -410,7 +385,8 @@ class _TransactionListItem extends ConsumerWidget {
                         ),
                         decoration: BoxDecoration(
                           color: color.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusXs),
                         ),
                         child: Text(
                           isCredit ? 'INCOME' : 'EXPENSE',
@@ -446,7 +422,7 @@ class _TransactionListItem extends ConsumerWidget {
                       ),
 
                       if (transaction.category != null) ...[
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppTheme.spaceSm),
                         // Category chip
                         Flexible(
                           child: Container(
@@ -455,16 +431,12 @@ class _TransactionListItem extends ConsumerWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  color.withOpacity(0.12),
-                                  color.withOpacity(0.06),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(6),
+                              color: color.withOpacity(0.12),
+                              borderRadius:
+                                  BorderRadius.circular(AppTheme.radiusXs),
                               border: Border.all(
                                 color: color.withOpacity(0.2),
-                                width: 0.5,
+                                width: 1,
                               ),
                             ),
                             child: Text(
@@ -486,7 +458,7 @@ class _TransactionListItem extends ConsumerWidget {
               ),
             ),
 
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTheme.spaceMd),
 
             // Amount — wrapped in Flexible to prevent overflow
             Flexible(
@@ -494,16 +466,11 @@ class _TransactionListItem extends ConsumerWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      color.withOpacity(0.15),
-                      color.withOpacity(0.08),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(10),
+                  color: color.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   border: Border.all(
                     color: color.withOpacity(0.3),
-                    width: 1.5,
+                    width: 1,
                   ),
                 ),
                 child: Text(
@@ -522,10 +489,15 @@ class _TransactionListItem extends ConsumerWidget {
         ),
       ),
     )
-        .animate(delay: staggerDelay)
-        .fadeIn(duration: 400.ms, curve: Curves.easeOutCubic)
+        .animate(delay: reduceMotion ? Duration.zero : staggerDelay)
+        .fadeIn(
+            duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+            curve: Curves.easeOutCubic)
         .slideX(
-            begin: -0.2, end: 0, duration: 400.ms, curve: Curves.easeOutCubic);
+            begin: -0.2,
+            end: 0,
+            duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+            curve: Curves.easeOutCubic);
   }
 
   IconData _getIconForTransaction(UnifiedTransaction transaction) {

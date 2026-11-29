@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:widget_and_text_animator/widget_and_text_animator.dart';
@@ -26,6 +28,7 @@ class QuickActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
 
     return Column(
@@ -40,11 +43,11 @@ class QuickActions extends ConsumerWidget {
             ),
             characterDelay: const Duration(milliseconds: 20),
             style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppTheme.cardPadding),
         Row(
           children: [
             Expanded(
@@ -54,8 +57,23 @@ class QuickActions extends ConsumerWidget {
                 color: core_colors.AppColors.savingsColor,
                 onTap: () => _navigateToSavings(context),
               ),
-            ).animate().fadeIn(delay: 0.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.25, end: 0, duration: 600.ms, curve: Curves.easeOutCubic).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic),
-            const SizedBox(width: 16),
+            )
+                .animate()
+                .fadeIn(
+                    delay: Duration(milliseconds: reduceMotion ? 0 : 0),
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 500),
+                    curve: Curves.easeOutCubic)
+                .slideX(
+                    begin: -0.25,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                    curve: Curves.easeOutCubic)
+                .scale(
+                    begin: const Offset(0.95, 0.95),
+                    end: const Offset(1.0, 1.0),
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                    curve: Curves.easeOutCubic),
+            const SizedBox(width: AppTheme.spaceMd),
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.show_chart,
@@ -63,8 +81,23 @@ class QuickActions extends ConsumerWidget {
                 color: core_colors.AppColors.investmentColor,
                 onTap: () => _navigateToInvestments(context),
               ),
-            ).animate().fadeIn(delay: 100.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.25, end: 0, duration: 600.ms, curve: Curves.easeOutCubic).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic),
-            const SizedBox(width: 16),
+            )
+                .animate()
+                .fadeIn(
+                    delay: Duration(milliseconds: reduceMotion ? 0 : 100),
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 500),
+                    curve: Curves.easeOutCubic)
+                .slideX(
+                    begin: -0.25,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                    curve: Curves.easeOutCubic)
+                .scale(
+                    begin: const Offset(0.95, 0.95),
+                    end: const Offset(1.0, 1.0),
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                    curve: Curves.easeOutCubic),
+            const SizedBox(width: AppTheme.spaceMd),
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.receipt_long_outlined,
@@ -72,8 +105,23 @@ class QuickActions extends ConsumerWidget {
                 color: theme.colorScheme.primary,
                 onTap: () => _navigateToTransactions(context),
               ),
-            ).animate().fadeIn(delay: 200.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.25, end: 0, duration: 600.ms, curve: Curves.easeOutCubic).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic),
-            const SizedBox(width: 16),
+            )
+                .animate()
+                .fadeIn(
+                    delay: Duration(milliseconds: reduceMotion ? 0 : 200),
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 500),
+                    curve: Curves.easeOutCubic)
+                .slideX(
+                    begin: -0.25,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                    curve: Curves.easeOutCubic)
+                .scale(
+                    begin: const Offset(0.95, 0.95),
+                    end: const Offset(1.0, 1.0),
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                    curve: Curves.easeOutCubic),
+            const SizedBox(width: AppTheme.spaceMd),
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.apps,
@@ -81,7 +129,22 @@ class QuickActions extends ConsumerWidget {
                 color: theme.colorScheme.secondary,
                 onTap: () => _showMoreSheet(context),
               ),
-            ).animate().fadeIn(delay: 300.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.25, end: 0, duration: 600.ms, curve: Curves.easeOutCubic).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic),
+            )
+                .animate()
+                .fadeIn(
+                    delay: Duration(milliseconds: reduceMotion ? 0 : 300),
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 500),
+                    curve: Curves.easeOutCubic)
+                .slideX(
+                    begin: -0.25,
+                    end: 0,
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                    curve: Curves.easeOutCubic)
+                .scale(
+                    begin: const Offset(0.95, 0.95),
+                    end: const Offset(1.0, 1.0),
+                    duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                    curve: Curves.easeOutCubic),
           ],
         ),
       ],
@@ -181,16 +244,18 @@ class QuickActions extends ConsumerWidget {
       builder: (context) => Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppTheme.radiusLg)),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        padding: const EdgeInsets.fromLTRB(AppTheme.cardPadding,
+            AppTheme.spaceMd, AppTheme.cardPadding, AppTheme.spaceXxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 40,
               height: 4,
-              margin: const EdgeInsets.only(bottom: 16),
+              margin: const EdgeInsets.only(bottom: AppTheme.cardPadding),
               decoration: BoxDecoration(
                 color: theme.colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(2),
@@ -202,8 +267,8 @@ class QuickActions extends ConsumerWidget {
                 Text(
                   'More Features',
                   style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -219,8 +284,8 @@ class QuickActions extends ConsumerWidget {
               itemCount: items.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
+                mainAxisSpacing: AppTheme.spaceMd,
+                crossAxisSpacing: AppTheme.spaceMd,
                 childAspectRatio: 0.95,
               ),
               itemBuilder: (context, index) {
@@ -322,14 +387,14 @@ class QuickActions extends ConsumerWidget {
           color: Theme.of(context).colorScheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppTheme.screenPadding),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 40,
               height: 4,
-              margin: const EdgeInsets.only(bottom: 24),
+              margin: const EdgeInsets.only(bottom: AppTheme.screenPadding),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(2),
@@ -341,9 +406,10 @@ class QuickActions extends ConsumerWidget {
                     fontWeight: FontWeight.bold,
                   ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.cardPadding),
             ListTile(
-              leading: Icon(Icons.add_circle, color: Theme.of(context).colorScheme.primary),
+              leading: Icon(Icons.add_circle,
+                  color: Theme.of(context).colorScheme.primary),
               title: const Text('Add Income'),
               onTap: () {
                 Navigator.pop(context);
@@ -368,7 +434,7 @@ class QuickActions extends ConsumerWidget {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.cardPadding),
           ],
         ),
       ),
@@ -419,22 +485,23 @@ class _QuickActionButtonState extends State<_QuickActionButton>
 
   void _handleTapDown(TapDownDetails details) {
     setState(() => _isPressed = true);
-    _iconController.forward();
+    if (!useReducedMotion(context)) _iconController.forward();
   }
 
   void _handleTapUp(TapUpDetails details) {
     setState(() => _isPressed = false);
-    _iconController.reverse();
+    if (!useReducedMotion(context)) _iconController.reverse();
   }
 
   void _handleTapCancel() {
     setState(() => _isPressed = false);
-    _iconController.reverse();
+    if (!useReducedMotion(context)) _iconController.reverse();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final reduceMotion = useReducedMotion(context);
 
     return GestureDetector(
       onTapDown: _handleTapDown,
@@ -442,31 +509,26 @@ class _QuickActionButtonState extends State<_QuickActionButton>
       onTapCancel: _handleTapCancel,
       onTap: widget.onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 150),
         curve: Curves.easeInOut,
-        transform: Matrix4.identity()..scale(_isPressed ? 0.95 : 1.0),
-        padding: const EdgeInsets.symmetric(vertical: 18),
+        transform: Matrix4.identity()
+          ..scale(reduceMotion || !_isPressed ? 1.0 : 0.95),
+        padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceLg),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              widget.color.withOpacity(0.15),
-              widget.color.withOpacity(0.08),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(16),
+          color: widget.color.withOpacity(0.10),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(
-            color: widget.color.withOpacity(_isPressed ? 0.6 : 0.3),
-            width: _isPressed ? 2 : 1,
+            color: widget.color.withOpacity(_isPressed ? 0.4 : 0.18),
+            width: 1,
           ),
-          boxShadow: _isPressed
+          boxShadow: _isPressed || reduceMotion
               ? []
               : [
                   BoxShadow(
-                    color: widget.color.withOpacity(0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+                    color: widget.color.withOpacity(0.08),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
                   ),
                 ],
         ),
@@ -478,41 +540,31 @@ class _QuickActionButtonState extends State<_QuickActionButton>
                 return Transform.scale(
                   scale: _iconAnimation.value,
                   child: Container(
-                    padding: const EdgeInsets.all(12),
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          widget.color,
-                          widget.color.withOpacity(0.8),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: widget.color.withOpacity(0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      color: widget.color.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                     ),
                     child: Icon(
                       widget.icon,
-                      color: Colors.white,
-                      size: 26,
+                      color: widget.color,
+                      size: 24,
                     ),
                   ),
                 );
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppTheme.spaceSm),
             Text(
               widget.label,
               style: theme.textTheme.bodySmall?.copyWith(
-                    color: widget.color,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
-                  ),
+                color: widget.color,
+                fontWeight: FontWeight.w600,
+              ),
               textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -558,6 +610,7 @@ class _MoreFeatureCardState extends State<_MoreFeatureCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final reduceMotion = useReducedMotion(context);
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _isPressed = true),
@@ -565,61 +618,44 @@ class _MoreFeatureCardState extends State<_MoreFeatureCard> {
       onTapCancel: () => setState(() => _isPressed = false),
       onTap: widget.onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 150),
         curve: Curves.easeInOut,
-        transform: Matrix4.identity()..scale(_isPressed ? 0.95 : 1.0),
+        transform: Matrix4.identity()
+          ..scale(reduceMotion || !_isPressed ? 1.0 : 0.95),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              widget.color.withOpacity(0.15),
-              widget.color.withOpacity(0.08),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(16),
+          color: widget.color.withOpacity(0.10),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(
-            color: widget.color.withOpacity(_isPressed ? 0.6 : 0.3),
-            width: _isPressed ? 2 : 1,
+            color: widget.color.withOpacity(_isPressed ? 0.4 : 0.18),
+            width: 1,
           ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    widget.color,
-                    widget.color.withOpacity(0.8),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: widget.color.withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: widget.color.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               ),
               child: Icon(
                 widget.icon,
-                color: Colors.white,
+                color: widget.color,
                 size: 22,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTheme.spaceSm),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 widget.label,
                 style: theme.textTheme.bodySmall?.copyWith(
-                      color: widget.color,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2,
-                    ),
+                  color: widget.color,
+                  fontWeight: FontWeight.w600,
+                ),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

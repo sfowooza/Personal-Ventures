@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:widget_and_text_animator/widget_and_text_animator.dart';
@@ -11,50 +12,33 @@ class CashFlowChart extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     final dashboardAsync = ref.watch(dashboardNotifierProvider);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppTheme.cardPadding),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
         border: Border.all(
           color: theme.colorScheme.primary.withOpacity(0.15),
           width: 1,
         ),
+        boxShadow: AppTheme.shadowSubtle,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  theme.colorScheme.surface.withOpacity(0.75),
-                  theme.colorScheme.surface.withOpacity(0.45),
-                ],
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           // Header
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                width: AppTheme.touchTargetMin,
+                height: AppTheme.touchTargetMin,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.primaryContainer,
-                      theme.colorScheme.primaryContainer.withOpacity(0.7),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 ),
                 child: Icon(
                   Icons.show_chart,
@@ -62,7 +46,7 @@ class CashFlowChart extends ConsumerWidget {
                   color: theme.colorScheme.primary,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppTheme.spaceLg),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,26 +59,35 @@ class CashFlowChart extends ConsumerWidget {
                       ),
                       characterDelay: const Duration(milliseconds: 20),
                       style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
-                          ),
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Last 6 months',
                       style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
               ),
               _buildLegend(theme),
             ],
-          ).animate().fadeIn(duration: 400.ms, curve: Curves.easeOutCubic).slideX(begin: -0.3, end: 0, duration: 400.ms, curve: Curves.easeOutCubic),
+          )
+              .animate()
+              .fadeIn(
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+                  curve: Curves.easeOutCubic)
+              .slideX(
+                  begin: -0.3,
+                  end: 0,
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 400),
+                  curve: Curves.easeOutCubic),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.screenPadding),
 
           // Chart
           dashboardAsync.when(
@@ -106,11 +99,25 @@ class CashFlowChart extends ConsumerWidget {
               return SizedBox(
                 height: 200,
                 child: LineChartWidget(
-                  data: data.monthlyIncomeExpenseData.map((d) => d.income).toList(),
+                  data: data.monthlyIncomeExpenseData
+                      .map((d) => d.income)
+                      .toList(),
                   labels: labels,
                   lineColor: theme.colorScheme.primary,
                   showArea: true,
-                ).animate().fadeIn(delay: 200.ms, duration: 600.ms, curve: Curves.easeOutCubic).slideX(begin: -0.2, end: 0, duration: 700.ms, curve: Curves.easeOutCubic),
+                )
+                    .animate()
+                    .fadeIn(
+                        delay: Duration(milliseconds: reduceMotion ? 0 : 200),
+                        duration:
+                            Duration(milliseconds: reduceMotion ? 0 : 600),
+                        curve: Curves.easeOutCubic)
+                    .slideX(
+                        begin: -0.2,
+                        end: 0,
+                        duration:
+                            Duration(milliseconds: reduceMotion ? 0 : 700),
+                        curve: Curves.easeOutCubic),
               );
             },
             loading: () => SizedBox(
@@ -139,8 +146,8 @@ class CashFlowChart extends ConsumerWidget {
                     Text(
                       'Failed to load chart',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.error,
-                          ),
+                        color: theme.colorScheme.error,
+                      ),
                     ),
                   ],
                 ),
@@ -148,7 +155,7 @@ class CashFlowChart extends ConsumerWidget {
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: AppTheme.cardPadding),
 
           // Summary stats
           dashboardAsync.when(
@@ -157,6 +164,7 @@ class CashFlowChart extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: _buildSummaryStat(
+                      context: context,
                       icon: Icons.arrow_downward,
                       label: 'Avg Income',
                       value: _getAverageIncome(data),
@@ -181,6 +189,7 @@ class CashFlowChart extends ConsumerWidget {
                   ),
                   Expanded(
                     child: _buildSummaryStat(
+                      context: context,
                       icon: Icons.arrow_upward,
                       label: 'Avg Expense',
                       value: _getAverageExpense(data),
@@ -189,24 +198,23 @@ class CashFlowChart extends ConsumerWidget {
                     ),
                   ),
                 ],
-              ).animate().fadeIn(delay: 400.ms);
+              ).animate().fadeIn(
+                  delay: Duration(milliseconds: reduceMotion ? 0 : 400),
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 300));
             },
             loading: () => const SizedBox.shrink(),
             error: (_, __) => const SizedBox.shrink(),
           ),
         ],
       ),
-    ),
-  ),
-),
-);
+    );
   }
 
   Widget _buildLegend(ThemeData theme) {
     return Row(
       children: [
         _buildLegendItem('Income', theme.colorScheme.primary, theme),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppTheme.spaceSm),
         _buildLegendItem('Expense', theme.colorScheme.error, theme),
       ],
     );
@@ -217,40 +225,33 @@ class CashFlowChart extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 14,
-          height: 14,
+          width: 12,
+          height: 12,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [color, color.withOpacity(0.7)],
-            ),
+            color: color,
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: color.withOpacity(0.3),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppTheme.spaceXs),
         Text(
           label,
           style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
   }
 
   Widget _buildSummaryStat({
+    required BuildContext context,
     required IconData icon,
     required String label,
     required double value,
     required Color color,
     required ThemeData theme,
   }) {
+    final reduceMotion = useReducedMotion(context);
     return Column(
       children: [
         Row(
@@ -260,32 +261,32 @@ class CashFlowChart extends ConsumerWidget {
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(AppTheme.radiusXs),
               ),
               child: Icon(icon, size: 14, color: color),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppTheme.spaceXs),
             Text(
               label,
               style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 8),
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: value),
-          duration: 800.ms,
+          duration: Duration(milliseconds: reduceMotion ? 0 : 800),
           builder: (context, animatedValue, child) {
             return Text(
               _formatCompactValue(animatedValue),
               style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                    letterSpacing: -0.5,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: color,
+                letterSpacing: -0.5,
+              ),
             );
           },
         ),
@@ -304,13 +305,17 @@ class CashFlowChart extends ConsumerWidget {
 
   double _getAverageIncome(DashboardData data) {
     if (data.monthlyIncomeExpenseData.isEmpty) return 0;
-    final total = data.monthlyIncomeExpenseData.map((d) => d.income).reduce((a, b) => a + b);
+    final total = data.monthlyIncomeExpenseData
+        .map((d) => d.income)
+        .reduce((a, b) => a + b);
     return total / data.monthlyIncomeExpenseData.length;
   }
 
   double _getAverageExpense(DashboardData data) {
     if (data.monthlyIncomeExpenseData.isEmpty) return 0;
-    final total = data.monthlyIncomeExpenseData.map((d) => d.expense).reduce((a, b) => a + b);
+    final total = data.monthlyIncomeExpenseData
+        .map((d) => d.expense)
+        .reduce((a, b) => a + b);
     return total / data.monthlyIncomeExpenseData.length;
   }
 

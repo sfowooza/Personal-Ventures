@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:personal_ventures/core/animations/animation_utils.dart';
+import 'package:personal_ventures/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:widget_and_text_animator/widget_and_text_animator.dart';
@@ -24,11 +26,26 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
     _pulseController = AnimationController(
       duration: const Duration(seconds: 2),
       vsync: this,
-    )..repeat(reverse: true);
+    );
 
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.005).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+    // The MediaQuery needed by useReducedMotion() is not available in
+    // initState — defer the decision to didChangeDependencies().
+  }
+
+  bool _pulseStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_pulseStarted) return;
+    _pulseStarted = true;
+    // Reduced motion: leave the card at its natural scale.
+    if (!useReducedMotion(context)) {
+      _pulseController.repeat(reverse: true);
+    }
   }
 
   @override
@@ -39,6 +56,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = useReducedMotion(context);
     final theme = Theme.of(context);
     final dashboardAsync = ref.watch(dashboardNotifierProvider);
 
@@ -50,7 +68,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
             return Transform.scale(
               scale: _pulseAnimation.value,
               child: Container(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(AppTheme.screenPadding),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
@@ -62,12 +80,12 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
                     ],
                     stops: const [0.0, 0.5, 1.0],
                   ),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                   boxShadow: [
                     BoxShadow(
-                      color: theme.colorScheme.primary.withOpacity(0.2),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      color: theme.colorScheme.primary.withOpacity(0.12),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
@@ -81,7 +99,8 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusSm),
                             border: Border.all(
                               color: Colors.white.withOpacity(0.3),
                               width: 1,
@@ -102,29 +121,51 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
                           ),
                           characterDelay: const Duration(milliseconds: 20),
                           style: theme.textTheme.titleMedium?.copyWith(
-                                color: Colors.white.withOpacity(0.95),
-                                fontWeight: FontWeight.w600,
-                              ),
+                            color: Colors.white.withOpacity(0.95),
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         const Spacer(),
-                        _buildPercentageBadge(data.savingsRate, theme),
+                        _buildPercentageBadge(context, data.savingsRate, theme),
                       ],
-                    ).animate().fadeIn(duration: 400.ms, curve: Curves.easeOutCubic).slideX(begin: -0.3, end: 0, duration: 400.ms, curve: Curves.easeOutCubic),
+                    )
+                        .animate()
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 400),
+                            curve: Curves.easeOutCubic)
+                        .slideX(
+                            begin: -0.3,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 400),
+                            curve: Curves.easeOutCubic),
 
                     const SizedBox(height: 20),
 
                     // Net Worth Amount with animated counting
                     _AnimatedCounter(
                       value: data.netWorth,
-                      duration: 1200.ms,
+                      duration: Duration(milliseconds: reduceMotion ? 0 : 1200),
                       style: theme.textTheme.headlineLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.5,
-                          ),
-                    ).animate(delay: 200.ms)
-                     .fadeIn(duration: 500.ms, curve: Curves.easeOutCubic)
-                     .scale(begin: const Offset(0.85, 0.85), end: const Offset(1.0, 1.0), duration: 500.ms, curve: Curves.easeOutCubic),
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -0.5,
+                      ),
+                    )
+                        .animate(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 200))
+                        .fadeIn(
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 500),
+                            curve: Curves.easeOutCubic)
+                        .scale(
+                            begin: const Offset(0.85, 0.85),
+                            end: const Offset(1.0, 1.0),
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 500),
+                            curve: Curves.easeOutCubic),
 
                     const SizedBox(height: 24),
 
@@ -165,7 +206,20 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
                           ),
                         ),
                       ],
-                    ).animate().fadeIn(delay: 400.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.2, end: 0, duration: 600.ms, curve: Curves.easeOutCubic),
+                    )
+                        .animate()
+                        .fadeIn(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 400),
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 500),
+                            curve: Curves.easeOutCubic)
+                        .slideX(
+                            begin: -0.2,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 600),
+                            curve: Curves.easeOutCubic),
 
                     const SizedBox(height: 16),
 
@@ -194,16 +248,40 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
                             theme: theme,
                           ),
                       ],
-                    ).animate().fadeIn(delay: 600.ms, duration: 500.ms, curve: Curves.easeOutCubic).slideX(begin: -0.2, end: 0, duration: 600.ms, curve: Curves.easeOutCubic),
+                    )
+                        .animate()
+                        .fadeIn(
+                            delay:
+                                Duration(milliseconds: reduceMotion ? 0 : 600),
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 500),
+                            curve: Curves.easeOutCubic)
+                        .slideX(
+                            begin: -0.2,
+                            end: 0,
+                            duration:
+                                Duration(milliseconds: reduceMotion ? 0 : 600),
+                            curve: Curves.easeOutCubic),
                   ],
                 ),
               ),
             );
           },
-        ).animate()
-         .fadeIn(duration: 600.ms, curve: Curves.easeOutCubic)
-         .slideX(begin: -0.2, end: 0, duration: 700.ms, curve: Curves.easeOutCubic)
-         .scale(begin: const Offset(0.97, 0.97), end: const Offset(1.0, 1.0), duration: 600.ms, curve: Curves.easeOutCubic);
+        )
+            .animate()
+            .fadeIn(
+                duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                curve: Curves.easeOutCubic)
+            .slideX(
+                begin: -0.2,
+                end: 0,
+                duration: Duration(milliseconds: reduceMotion ? 0 : 700),
+                curve: Curves.easeOutCubic)
+            .scale(
+                begin: const Offset(0.97, 0.97),
+                end: const Offset(1.0, 1.0),
+                duration: Duration(milliseconds: reduceMotion ? 0 : 600),
+                curve: Curves.easeOutCubic);
       },
       loading: () => _buildLoadingCard(theme),
       error: (_, __) => _buildErrorCard(theme),
@@ -217,6 +295,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
     required Color color,
     required ThemeData theme,
   }) {
+    final reduceMotion = useReducedMotion(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -226,7 +305,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(AppTheme.radiusXs),
               ),
               child: Icon(icon, size: 12, color: color),
             ),
@@ -234,21 +313,21 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
             Text(
               label,
               style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withOpacity(0.8),
-                    fontWeight: FontWeight.w500,
-                  ),
+                color: Colors.white.withOpacity(0.8),
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 6),
         _AnimatedCounter(
           value: value,
-          duration: 800.ms,
+          duration: Duration(milliseconds: reduceMotion ? 0 : 800),
           style: theme.textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
-              ),
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+          ),
         ),
       ],
     );
@@ -265,7 +344,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
         border: Border.all(
           color: Colors.white.withOpacity(0.2),
           width: 1,
@@ -277,31 +356,36 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
           Icon(
             icon,
             size: 14,
-            color: isNegative ? Colors.red.shade300 : Colors.white.withOpacity(0.8),
+            color: isNegative
+                ? Colors.red.shade300
+                : Colors.white.withOpacity(0.8),
           ),
           const SizedBox(width: 6),
           Text(
             '$label: ',
             style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withOpacity(0.8),
-                  fontWeight: FontWeight.w500,
-                ),
+              color: Colors.white.withOpacity(0.8),
+              fontWeight: FontWeight.w500,
+            ),
           ),
           Text(
             CurrencyFormatter.format(value.abs()),
             style: theme.textTheme.bodySmall?.copyWith(
-                  color: isNegative
-                      ? Colors.red.shade200
-                      : Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
+              color: isNegative ? Colors.red.shade200 : Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPercentageBadge(double savingsRate, ThemeData theme) {
+  Widget _buildPercentageBadge(
+    BuildContext context,
+    double savingsRate,
+    ThemeData theme,
+  ) {
+    final reduceMotion = useReducedMotion(context);
     final isPositive = savingsRate >= 0;
     final color = isPositive ? Colors.green : Colors.red;
 
@@ -314,10 +398,10 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
             color.withOpacity(0.15),
           ],
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
         border: Border.all(
           color: color.withOpacity(0.5),
-          width: 1.5,
+          width: 1,
         ),
       ),
       child: Row(
@@ -325,7 +409,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
         children: [
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
-            duration: 600.ms,
+            duration: Duration(milliseconds: reduceMotion ? 0 : 600),
             builder: (context, value, child) {
               return Transform.scale(
                 scale: value,
@@ -342,10 +426,10 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
           Text(
             '${savingsRate.abs().toStringAsFixed(1)}% saved',
             style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
-                ),
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+            ),
           ),
         ],
       ),
@@ -354,7 +438,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
 
   Widget _buildLoadingCard(ThemeData theme) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppTheme.screenPadding),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -364,7 +448,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
             theme.colorScheme.primary.withOpacity(0.3),
           ],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
       ),
       child: const Center(
         child: SizedBox(
@@ -381,10 +465,10 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
 
   Widget _buildErrorCard(ThemeData theme) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppTheme.screenPadding),
       decoration: BoxDecoration(
         color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
       ),
       child: Row(
         children: [
@@ -396,8 +480,8 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard>
           Text(
             'Failed to load net worth',
             style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
+              color: theme.colorScheme.error,
+            ),
           ),
         ],
       ),
@@ -418,6 +502,7 @@ class _AnimatedCounter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = useReducedMotion(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value),
       duration: duration,
