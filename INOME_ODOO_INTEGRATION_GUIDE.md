@@ -9,13 +9,13 @@ This document covers the full integration between the **Inome Flutter app** (Inc
 
 | Item | Value |
 |------|-------|
-| Odoo URL | `http://62.171.181.181:7071/` |
-| SSH | `root@62.171.181.181` (passwordless key auth) |
-| Docker (Odoo) | `odoo18-7071-odoo` (Odoo 18) |
-| Docker (PostgreSQL) | `odoo18-7071-postgresql` |
-| Database | `pharma` |
-| Addons path | `/root/Odoo18-7071/addons/` |
-| Inome module | `/root/Odoo18-7071/addons/inome/` |
+| Odoo URL | `http://62.171.181.181:7013/` (corrected 2026-11-30 — the old `:7071` was stale; 7013 is the published Odoo port) |
+| SSH | `root@62.171.181.181` (key auth; ufw allowlist must include the current client IP) |
+| Docker (Odoo) | `pharma-odoo18-7013` (Odoo 18; host ports 7013 web / 7014 longpolling) |
+| Docker (PostgreSQL) | `pharma-odoo18-7013-db` |
+| Database | `pharma` (rebuilt clean 2026-11-30 with `base` + `inome` installed) |
+| Addons path on server | `/root/pharmacy/odoo-organized/current/port7013/addons/` (includes `inome`) |
+| Inome module | `/root/pharmacy/odoo-organized/current/port7013/addons/inome/` |
 | Odoo admin user | `fssendowooza@gmail.com` |
 | Master password | `248413@#Sf` |
 
@@ -106,17 +106,17 @@ inome/
 ## 3. Module Upgrade Command
 
 ```bash
-ssh root@62.171.181.181 "docker exec odoo18-7071-odoo odoo \
+ssh root@62.171.181.181 "docker exec pharma-odoo18-7013 odoo \
   --config=/etc/odoo/odoo.conf \
   --database=pharma \
-  --db_host=postgresql --db_port=5432 \
+  --db_host=db --db_port=5432 \
   --db_user=odoo --db_password=odoo \
   -u inome --stop-after-init"
 ```
 
 After upgrade, restart the container:
 ```bash
-ssh root@62.171.181.181 "docker restart odoo18-7071-odoo"
+ssh root@62.171.181.181 "docker restart pharma-odoo18-7013"
 ```
 
 ---
@@ -178,7 +178,7 @@ ssh root@62.171.181.181 "docker restart odoo18-7071-odoo"
 
 ### Issue 1: Module not installed on cloud Odoo
 - **Cause**: Module files were only local, not on the cloud server
-- **Fix**: Uploaded module to `/root/Odoo18-7071/addons/inome/` and upgraded
+- **Fix**: Uploaded module to `/root/pharmacy/odoo-organized/current/port7013/addons/inome/` and upgraded
 
 ### Issue 2: Missing `inome.business` model
 - **Cause**: Business model file didn't exist on cloud server

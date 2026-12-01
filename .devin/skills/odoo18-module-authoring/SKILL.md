@@ -94,16 +94,16 @@ access_inome_income_user,inome.income.user,model_inome_income,base.group_user,1,
 ### Upgrade workflow (CRITICAL — do this after every model/view change)
 ```bash
 # 1. Upload changed files to the server
-scp -r odoo_module/* root@62.171.181.181:/root/Odoo18-7071/addons/inome/
+scp -r odoo_module/* root@62.171.181.181:/root/pharmacy/odoo-organized/current/port7013/addons/inome/
 
 # 2. Upgrade the module (no need to restart Odoo for data changes, but restart for code)
-ssh root@62.171.181.181 "docker exec odoo18-7071-odoo odoo \
+ssh root@62.171.181.181 "docker exec pharma-odoo18-7013 odoo \
   --config=/etc/odoo/odoo.conf --database=pharma \
-  --db_host=postgresql --db_port=5432 --db_user=odoo --db_password=odoo \
+  --db_host=db --db_port=5432 --db_user=odoo --db_password=odoo \
   -u inome --stop-after-init"
 
 # 3. Restart the container (needed for Python code changes)
-ssh root@62.171.181.181 "docker restart odoo18-7071-odoo"
+ssh root@62.171.181.181 "docker restart pharma-odoo18-7013"
 ```
 - `-u inome` = upgrade only this module (fast).
 - Always restart after Python model changes; view-only changes take effect on upgrade without restart.

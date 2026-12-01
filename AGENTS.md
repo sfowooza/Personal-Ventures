@@ -66,7 +66,7 @@ test/             unit, widget, integration, services
 9. **Backup system runs at startup** — `main.dart` loads `BackupRegistry`, ticks `BackupScheduler`, and auto-backs-up on app version change. Don't add manual backup calls elsewhere; use the existing `BackupService` API.
 10. **Adding features ≠ adding buttons** — when adding new features to the dashboard, use a "More" bottom sheet (`_showMoreSheet` pattern in `quick_actions.dart`) instead of cramming all features into the main UI row. Preserves the sleek feel. The main Quick Actions row stays at 5 buttons: Savings, Investments, View All, Add, More.
 11. **Service initialization belongs at app startup** — `GoogleSheetsService.initialize()` is called in `main.dart` before `runApp()`. Never move it back to a screen's `initState`.
-12. **Never bundle `.env` in production assets** — `.env` is NOT in `pubspec.yaml` `flutter.assets` (removed in the Phase 0 security slice; do not re-add `- .env`). Runtime resolves the client ID via `String.fromEnvironment('GOOGLE_CLIENT_ID')` — pass `--dart-define=GOOGLE_CLIENT_ID=...` at build time. The local `.env` file is a dev-only fallback loaded via `flutter_dotenv`, and `GoogleSheetsService.initialize()` tolerates its absence.
+12. **`.env` is bundled as an asset, but it must contain only the PUBLIC OAuth client ID** — `- .env` stays in `pubspec.yaml` `flutter.assets`. On Flutter 3.44.6, `--dart-define=GOOGLE_CLIENT_ID=...` did NOT reliably populate `String.fromEnvironment`, so `flutter_dotenv` loads the bundled `.env` at runtime; `GoogleSheetsService` also has a public client-ID fallback. NEVER put a client secret, API key, password or private key in `.env` — it ships in the APK. See `docs/GOOGLE_SHEETS_SYNC_SETUP.md`.
 13. **Don't manually provide `serverClientId` to `GoogleSignIn`** — `google-services.json` with `client_type:3` auto-detects the web client ID. Manual provision conflicts.
 14. **Drive UUID changes break Gradle caches** — if the disk mount UUID changes (e.g. `7DBE-F4CB13` → `7DBE-F4CB14`), run `flutter clean` + clear `~/.gradle/caches/jars-9/<hash>` to fix cached absolute paths.
 15. **Use `AppColors` constants, never hardcoded `Color(0xFF...)` or `Colors.xxx`** — `lib/core/constants/colors.dart` defines all brand colors as `static const`. For category colors/icons, use the shared `CategoryColors` helper (`lib/core/constants/category_colors.dart`) — `colorFor()`, `iconFor()`, `planningNoteColorFor()`, `stableColorFor()`. Never copy-paste a `_getCategoryColor` map; route through `CategoryColors` so colors stay consistent app-wide.
@@ -89,7 +89,7 @@ test/             unit, widget, integration, services
 ## Environment
 
 - Copy `.env.example` → `.env` and fill `GOOGLE_CLIENT_ID` for Google Sheets export.
-- Odoo sync target: `http://62.171.181.181:7071/` (db `pharma`, module `inome`). See `INOME_ODOO_INTEGRATION_GUIDE.md`.
+- Odoo sync target: `http://62.171.181.181:7013/` (db `pharma`, module `inome`). See `INOME_ODOO_INTEGRATION_GUIDE.md`.
 - Android signing: `android/key.properties` (gitignored) points to the release keystore. See `flutter-app-release-signing` skill.
 
 ## Release flow (summary)

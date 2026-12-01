@@ -74,14 +74,26 @@ flutter pub run build_runner build --delete-conflicting-outputs
 flutter run -d emulator-5554 --debug
 ```
 
-For CI/release builds, use the compile-time constant instead:
+For CI/release builds, the compile-time constant is the intended path:
 
 ```bash
 flutter build apk --debug \
   --dart-define=GOOGLE_CLIENT_ID=xxxxxx-xxxxx.apps.googleusercontent.com
 ```
 
+> **Verified 2026-11-30:** on the current Flutter 3.44.6 toolchain neither `--dart-define` nor `--dart-define-from-file` populated `String.fromEnvironment('GOOGLE_CLIENT_ID')` in the installed APK — the app still reported "OAuth client ID not configured". The working configuration is `- .env` listed under `flutter.assets` in `pubspec.yaml` so `flutter_dotenv` can load it at runtime. `.env` is gitignored and contains only a public OAuth client ID (never a client secret). If you remove the asset entry, you must verify the define path on your toolchain before relying on it.
+
 > Never commit the `.env` file or a real client ID to git.
+
+### Live configuration used for this app (2026-11-30)
+
+| Item | Value |
+|---|---|
+| GCP project | `inome-sheets-sync` (number `599087924991`) |
+| Web client ID | `599087924991-dks6ui9aolmveet78smpjnj0242d20u6.apps.googleusercontent.com` |
+| Android client | `com.inome.inome`, SHA-1 `C8:F0:07:F3:5D:2A:8D:75:CA:98:3F:F2:74:90:98:B6:7E:1E:36:45` |
+
+The standard machine debug keystore SHA-1 was already registered to an inaccessible Android OAuth client (Google rejected it as "already in use"). This app therefore uses the gitignored `android/app/inome-debug.keystore` wired into `signingConfigs.debug` in `android/app/build.gradle`. A fresh clone must provision that keystore for debug builds.
 
 ---
 

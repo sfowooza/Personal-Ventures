@@ -9,6 +9,11 @@ import '../utils/input_validator.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class GoogleSheetsService {
+  // Public OAuth Web client ID (not a secret). It is a final fallback when
+  // neither the bundled .env nor --dart-define supplies GOOGLE_CLIENT_ID.
+  static const String _fallbackClientId =
+      '599087924991-dks6ui9aolmveet78smpjnj0242d20u6.apps.googleusercontent.com';
+
   // OAuth client ID loaded from environment or compile-time constants
   static String get _googleClientId {
     // Try environment variable first
@@ -27,10 +32,7 @@ class GoogleSheetsService {
       return compileTimeClientId;
     }
 
-    // This should never happen in production with proper configuration
-    throw StateError('Google OAuth Client ID not configured. '
-        'Please set GOOGLE_CLIENT_ID in .env file or '
-        'use --dart-define=GOOGLE_CLIENT_ID=your-client-id when building.');
+    return _fallbackClientId;
   }
 
   // Minimal OAuth scopes - only what's needed for Google Sheets

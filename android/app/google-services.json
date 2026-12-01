@@ -1,33 +1,37 @@
 {
   "project_info": {
-    "project_number": "288198439440",
-    "project_id": "income-expense-tracker-495113",
-    "storage_bucket": "income-expense-tracker-495113.appspot.com"
+    "project_number": "599087924991",
+    "project_id": "inome-sheets-sync",
+    "storage_bucket": "inome-sheets-sync.appspot.com"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:288198439440:android:com.inome.inome",
+        "mobilesdk_app_id": "1:599087924991:android:1a2b3c4d5e6f7a8b",
         "android_client_info": {
           "package_name": "com.inome.inome"
         }
       },
       "oauth_client": [
         {
-          "client_type": 3,
-          "client_id": "288198439440-p7tqjvoqlpr9d11plbj0ikmvn9t3n26r.apps.googleusercontent.com"
+          "client_id": "599087924991-5s607en5tctcp7709fe3k302s75dv169.apps.googleusercontent.com",
+          "client_type": 1
+        },
+        {
+          "client_id": "599087924991-dks6ui9aolmveet78smpjnj0242d20u6.apps.googleusercontent.com",
+          "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyA-placeholder-api-key"
+          "current_key": "AIzaSyAyS1ZYKuLHnAiIOOqhhxCjpqEkL-OtI2I"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "288198439440-p7tqjvoqlpr9d11plbj0ikmvn9t3n26r.apps.googleusercontent.com",
+              "client_id": "599087924991-dks6ui9aolmveet78smpjnj0242d20u6.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

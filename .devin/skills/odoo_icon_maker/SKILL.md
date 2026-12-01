@@ -12,11 +12,11 @@ description: This skill should be used when creating icons for Odoo modules. It 
 > ```
 > Then upload to the server and upgrade:
 > ```bash
-> scp odoo_module/static/description/icon.png root@62.171.181.181:/root/Odoo18-7071/addons/inome/static/description/icon.png
-> scp odoo_module/__manifest__.py root@62.171.181.181:/root/Odoo18-7071/addons/inome/__manifest__.py
-> scp odoo_module/views/inome_menu.xml root@62.171.181.181:/root/Odoo18-7071/addons/inome/views/inome_menu.xml
-> ssh root@62.171.181.181 "docker exec odoo18-7071-odoo odoo -c /etc/odoo/odoo.conf -d pharma -u inome --stop-after-init --db_host=postgresql --db_user=odoo --db_password=odoo"
-> ssh root@62.171.181.181 "docker restart odoo18-7071-odoo"
+> scp odoo_module/static/description/icon.png root@62.171.181.181:/root/pharmacy/odoo-organized/current/port7013/addons/inome/static/description/icon.png
+> scp odoo_module/__manifest__.py root@62.171.181.181:/root/pharmacy/odoo-organized/current/port7013/addons/inome/__manifest__.py
+> scp odoo_module/views/inome_menu.xml root@62.171.181.181:/root/pharmacy/odoo-organized/current/port7013/addons/inome/views/inome_menu.xml
+> ssh root@62.171.181.181 "docker exec pharma-odoo18-7013 odoo -c /etc/odoo/odoo.conf -d pharma -u inome --stop-after-init --db_host=db --db_user=odoo --db_password=odoo"
+> ssh root@62.171.181.181 "docker restart pharma-odoo18-7013"
 > ```
 
 # Odoo Icon Maker

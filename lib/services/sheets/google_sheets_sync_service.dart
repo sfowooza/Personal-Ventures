@@ -261,6 +261,10 @@ class GoogleSheetsSyncService {
         rowsWritten += entry.value.length - 1; // exclude header
       }
 
+      // Older spreadsheets were created with Google's empty default "Sheet1"
+      // as the first tab, so opening the sheet looked like nothing synced.
+      await _removeEmptyDefaultTab(sheetsApi, spreadsheetId);
+
       await _recordSync(email, scope);
 
       return SheetSyncResult.ok(
@@ -307,6 +311,13 @@ class GoogleSheetsSyncService {
       operation: () => api.spreadsheets.create(
         sheets.Spreadsheet(
           properties: sheets.SpreadsheetProperties(title: title),
+          // Seed the first tab with a real name so Google Sheets does not add
+          // its empty default "Sheet1" as the first (visible) tab.
+          sheets: [
+            sheets.Sheet(
+              properties: sheets.SheetProperties(title: 'Incomes'),
+            ),
+          ],
         ),
       ),
     );
@@ -331,6 +342,49 @@ class GoogleSheetsSyncService {
       SecureLogger.warning('Sheets permission grant failed (non-critical): $e');
     }
     return id;
+  }
+
+  /// Deletes Google's default "Sheet1" from pre-existing spreadsheets, but
+  /// only when it is empty — never touches a tab the user may have filled in.
+  static Future<void> _removeEmptyDefaultTab(
+    sheets.SheetsApi api,
+    String spreadsheetId,
+  ) async {
+    try {
+      final spreadsheet = await GoogleSheetsService.executeWithRetry(
+        operation: () => api.spreadsheets.get(
+          spreadsheetId,
+          $fields: 'sheets.properties.title,sheets.properties.sheetId',
+        ),
+      );
+      final defaultSheet = spreadsheet.sheets?.firstWhere(
+        (s) => s.properties?.title == 'Sheet1',
+        orElse: () => sheets.Sheet(),
+      );
+      final sheetId = defaultSheet?.properties?.sheetId;
+      if (sheetId == null) return;
+
+      final values = await GoogleSheetsService.executeWithRetry(
+        operation: () => api.spreadsheets.values.get(spreadsheetId, 'Sheet1'),
+      );
+      if (values.values != null && values.values!.isNotEmpty) return;
+
+      await GoogleSheetsService.executeWithRetry(
+        operation: () => api.spreadsheets.batchUpdate(
+          sheets.BatchUpdateSpreadsheetRequest(
+            requests: [
+              sheets.Request(
+                deleteSheet: sheets.DeleteSheetRequest(sheetId: sheetId),
+              ),
+            ],
+          ),
+          spreadsheetId,
+        ),
+      );
+    } catch (e) {
+      // Best-effort cleanup; never fail a sync over a leftover empty tab.
+      SecureLogger.warning('Could not remove default Sheet1: $e');
+    }
   }
 
   Future<Set<String>> _existingTabTitles(

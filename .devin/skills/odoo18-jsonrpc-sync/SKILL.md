@@ -11,12 +11,12 @@ Patterns from wiring this app's Drift local DB to a cloud Odoo 18 instance. The 
 
 | Item | Value |
 |------|-------|
-| Odoo URL | `http://62.171.181.181:7071/` |
+| Odoo URL | `http://62.171.181.181:7013/` |
 | JSON-RPC endpoint | `$_baseUrl/jsonrpc` |
-| Docker (Odoo) | `odoo18-7071-odoo` |
-| Docker (Postgres) | `odoo18-7071-postgresql` |
+| Docker (Odoo) | `pharma-odoo18-7013` |
+| Docker (Postgres) | `pharma-odoo18-7013-db` |
 | Database | `pharma` |
-| Module | `inome` (v18.0.3.0.0) at `/root/Odoo18-7071/addons/inome/` |
+| Module | `inome` (v18.0.3.0.0) at `/root/pharmacy/odoo-organized/current/port7013/addons/inome/` |
 | Auth | `login()` stores uid + credentials in `SecureStorage` |
 
 ## Key Rules
@@ -108,16 +108,16 @@ final res = await http.post(
 | Bug | Cause | Fix |
 |-----|-------|-----|
 | `type 'bool' is not a subtype of type 'String'` on pull | Odoo returns `false` for empty Char | `_safeStr`/`_safeDouble`/`_safeInt` on every field |
-| Module not found on cloud | Module only local | Upload to `/root/Odoo18-7071/addons/inome/`, upgrade |
+| Module not found on cloud | Module only local | Upload to `/root/pharmacy/odoo-organized/current/port7013/addons/inome/`, upgrade |
 | Missing fields after upgrade | Cloud had v1.0.0, app expected v3.0.0 | Upload all updated model files, `-u inome` |
 | Duplicate records on repeated push | No `local_id` match before create | Always `search_read` by `local_id` first, then `write` or `create` |
 | Forbidden `import json` in menu XML | Server action with Python import | Rewrite menu XML with `act_window` only |
 
 ## Module upgrade command (reference)
 ```bash
-ssh root@62.171.181.181 "docker exec odoo18-7071-odoo odoo \
+ssh root@62.171.181.181 "docker exec pharma-odoo18-7013 odoo \
   --config=/etc/odoo/odoo.conf --database=pharma \
-  --db_host=postgresql --db_port=5432 --db_user=odoo --db_password=odoo \
+  --db_host=db --db_port=5432 --db_user=odoo --db_password=odoo \
   -u inome --stop-after-init"
-ssh root@62.171.181.181 "docker restart odoo18-7071-odoo"
+ssh root@62.171.181.181 "docker restart pharma-odoo18-7013"
 ```

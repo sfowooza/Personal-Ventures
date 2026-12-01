@@ -922,6 +922,22 @@ class DriftService {
     } catch (_) {
       // Tables already exist — nothing to do.
     }
+    // v10 data fix: early builds seeded category timestamps in milliseconds,
+    // but Drift's dateTime() column reads seconds. Anything above 1e11 is a
+    // millisecond value (seconds stay ~1.8e9 for decades) — normalise once.
+    try {
+      // Normalise each column independently: an edited legacy row can have
+      // ms created_at but already-correct seconds updated_at.
+      rawDatabase.execute(
+          'UPDATE categories SET '
+          'created_at = CASE WHEN created_at > 100000000000 '
+          'THEN created_at / 1000 ELSE created_at END, '
+          'updated_at = CASE WHEN updated_at > 100000000000 '
+          'THEN updated_at / 1000 ELSE updated_at END '
+          'WHERE created_at > 100000000000 OR updated_at > 100000000000');
+    } catch (_) {
+      // Non-fatal; categories table may not exist yet on a fresh DB.
+    }
     _seedDefaultCategoriesIfEmpty(rawDatabase);
   }
 
@@ -936,7 +952,10 @@ class DriftService {
           .first['count'] as int;
       if (count != 0) return;
 
-      final now = DateTime.now().millisecondsSinceEpoch;
+      // Drift's dateTime() column stores seconds since epoch (it reads with
+      // fromMillisecondsSinceEpoch(value * 1000)). Writing raw milliseconds
+      // here yields year 58884 on read and breaks Sheets export.
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final statement = rawDatabase.prepare(
         'INSERT OR IGNORE INTO categories '
         '(kind, name, parent_id, is_active, created_at, updated_at) '
