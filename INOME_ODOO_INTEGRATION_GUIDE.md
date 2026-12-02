@@ -17,7 +17,7 @@ This document covers the full integration between the **Inome Flutter app** (Inc
 | Addons path on server | `/root/pharmacy/odoo-organized/current/port7013/addons/` (includes `inome`) |
 | Inome module | `/root/pharmacy/odoo-organized/current/port7013/addons/inome/` |
 | Odoo admin user | `fssendowooza@gmail.com` |
-| Master password | `248413@#Sf` |
+| Master password | Stored only in the server's `odoo.conf`; never commit it here. Rotate if it was ever exposed in git history. |
 
 ### SSH Key Setup (one-time)
 ```bash

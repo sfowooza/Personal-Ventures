@@ -81,7 +81,7 @@ flutter build apk --debug \
   --dart-define=GOOGLE_CLIENT_ID=xxxxxx-xxxxx.apps.googleusercontent.com
 ```
 
-> **Verified 2026-11-30:** on the current Flutter 3.44.6 toolchain neither `--dart-define` nor `--dart-define-from-file` populated `String.fromEnvironment('GOOGLE_CLIENT_ID')` in the installed APK — the app still reported "OAuth client ID not configured". The working configuration is `- .env` listed under `flutter.assets` in `pubspec.yaml` so `flutter_dotenv` can load it at runtime. `.env` is gitignored and contains only a public OAuth client ID (never a client secret). If you remove the asset entry, you must verify the define path on your toolchain before relying on it.
+> **Verified 2026-11-30 / 2026-12-02:** on Flutter 3.44.6 neither `--dart-define` nor `--dart-define-from-file` populated `String.fromEnvironment('GOOGLE_CLIENT_ID')` in the installed APK — the app still reported "OAuth client ID not configured". Bundling `.env` as an asset worked but violated rule 12; the supported configuration now is the **public** Web client ID constant in `GoogleSheetsService._fallbackClientId`. `- .env` is absent from `flutter.assets`, `dotenv.load()` failures are tolerated, and `--dart-define` remains an optional override. `.env` stays gitignored/dev-only and must never contain a secret.
 
 > Never commit the `.env` file or a real client ID to git.
 
